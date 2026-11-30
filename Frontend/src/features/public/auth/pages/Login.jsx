@@ -34,17 +34,23 @@ async function handleSubmit(event) {
 
     const role = data.user?.role?.toLowerCase();
 
-    if (role === "candidate") {
-      sessionStorage.setItem("token", data.token);
-      navigate(ROUTES.candidateProfile);
-    } else if (
-      ["company", "company_admin", "company_member", "employer", "recruiter"].includes(role)
-    ) {
-      sessionStorage.setItem("token", data.token);
-      navigate(ROUTES.companyProfile);
-    } else {
-      setMessage("This account does not have an HHS candidate or company role.");
-    }
+   if (role === "admin") {
+  sessionStorage.setItem("token", data.token);
+  navigate(ROUTES.adminDashboard);
+
+} else if (role === "candidate") {
+  sessionStorage.setItem("token", data.token);
+  navigate(ROUTES.candidateProfile);
+
+} else if (
+  ["company", "company_admin", "company_member", "employer", "recruiter"].includes(role)
+) {
+  sessionStorage.setItem("token", data.token);
+  navigate(ROUTES.companyProfile);
+
+} else {
+  setMessage("This account does not have a valid HHS role.");
+}
   } catch (error) {
     setMessage(error.message || "Login failed. Please try again.");
   } finally {

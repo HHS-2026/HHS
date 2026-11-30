@@ -108,3 +108,57 @@ export const registerUser = async (email, password, role) => {
     isEmailVerified: user.isEmailVerified,
   };
 };
+
+// Initialize the default admin account
+export const initializeAdmin = async () => {
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+
+  if (!email || !password) {
+    throw new Error("ADMIN_EMAIL or ADMIN_PASSWORD is missing from .env");
+  }
+
+  if (password.length < 8 || password.length > 128) {
+    throw new Error("Admin password must be between 8 and 128 characters.");
+  }
+
+ const existingUser = await User.findOne({ email }).select("+password");
+
+if (existingUser) {
+  if (existingUser.role !== "admin") {
+    throw new Error(
+      "ADMIN_EMAIL is already registered to a non-admin account."
+    );
+  }
+
+  const passwordMatches = await bcrypt.compare(
+    password,
+    existingUser.password
+  );
+
+  if (!passwordMatches) {
+    existingUser.password = await bcrypt.hash(password, 12);
+    existingUser.failedLoginAttempts = 0;
+    existingUser.lockedUntil = null;
+
+    await existingUser.save();
+
+    console.log("Admin password synchronized with .env.");
+  }
+
+  return;
+}
+
+  const hashedPassword = await bcrypt.hash(password, 12);
+
+  await User.create({
+    email,
+    password: hashedPassword,
+    role: "admin",
+    accountStatus: "active",
+    isEmailVerified: true,
+    emailVerifiedAt: new Date(),
+  });
+
+  console.log("Admin account initialized successfully.");
+};

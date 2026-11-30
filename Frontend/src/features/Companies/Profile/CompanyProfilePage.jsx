@@ -145,10 +145,12 @@ function CompanyProfilePage() {
   const hasSession = Boolean(sessionStorage.getItem("token"));
 
   const [company, setCompany] = useState(initialCompany);
-  const [recruiter, setRecruiter] = useState(initialRecruiter);
+ const [recruiter, setRecruiter] = useState(initialRecruiter);
+const [recruiterProfiles, setRecruiterProfiles] = useState([]);
+const [selectedRecruiterId, setSelectedRecruiterId] = useState(null);
 
   const [companyStatus, setCompanyStatus] = useState("not_submitted");
-  const [recruiterStatus, setRecruiterStatus] = useState("not_submitted");
+  // const [recruiterStatus, setRecruiterStatus] = useState("not_submitted");
 
   const [activeTab, setActiveTab] = useState("company");
   const [loading, setLoading] = useState(hasSession);
@@ -162,7 +164,7 @@ function CompanyProfilePage() {
     applicantIdentityEvidence: null,
   });
 
-  const [recruiterId, setRecruiterId] = useState(null);
+  // const [recruiterId, setRecruiterId] = useState(null);
 
   // Load company and recruiter profiles
   useEffect(() => {
@@ -172,7 +174,7 @@ function CompanyProfilePage() {
 
     const loadProfiles = async () => {
       try {
-        const [companyResult, recruiterProfiles] = await Promise.all([
+        const [companyResult, savedRecruiters] = await Promise.all([
           getCompanyProfile(),
           getRecruiterProfiles(),
         ]);
@@ -200,25 +202,20 @@ function CompanyProfilePage() {
           }));
         }
 
-        if (
-          Array.isArray(recruiterProfiles) &&
-          recruiterProfiles.length > 0
-        ) {
-          const savedRecruiter = recruiterProfiles[0];
+    if (Array.isArray(savedRecruiters) && savedRecruiters.length > 0) {
+  setRecruiterProfiles(savedRecruiters);
 
-          setRecruiterId(savedRecruiter._id);
+  const firstRecruiter = savedRecruiters[0];
 
-          setRecruiterStatus(
-            savedRecruiter.verificationStatus ?? "not_submitted"
-          );
+  setSelectedRecruiterId(firstRecruiter._id);
 
-          setRecruiter((current) => ({
-            ...current,
-            ...savedRecruiter,
-            affiliationProof: null,
-            identityEvidence: null,
-          }));
-        }
+  setRecruiter({
+    ...initialRecruiter,
+    ...firstRecruiter,
+    affiliationProof: null,
+    identityEvidence: null,
+  });
+}
       } catch (error) {
         if (active) {
           setMessage(error.message);
@@ -254,6 +251,40 @@ function CompanyProfilePage() {
     "approved",
     "verified",
   ].includes(companyStatus);
+
+  const selectedRecruiter = recruiterProfiles.find(
+  (profile) => profile._id === selectedRecruiterId
+);
+
+const recruiterStatus =
+  selectedRecruiter?.verificationStatus ?? "not_submitted";
+
+const recruiterLocked = [
+  "pending",
+  "under_review",
+  "approved",
+].includes(recruiterStatus);
+
+function handleSelectRecruiter(profile) {
+  setSelectedRecruiterId(profile._id);
+
+  setRecruiter({
+    ...initialRecruiter,
+    ...profile,
+    affiliationProof: null,
+    identityEvidence: null,
+  });
+
+  setMessage("");
+  setMessageType("");
+}
+
+function handleAddRecruiter() {
+  setSelectedRecruiterId(null);
+  setRecruiter({ ...initialRecruiter });
+  setMessage("");
+  setMessageType("");
+}
 
   // Save company application
   async function submitCompany(event) {
@@ -300,39 +331,57 @@ function CompanyProfilePage() {
   }
 
   // Save recruiter draft
-  async function handleSaveRecruiterDraft() {
-    if (!hasSession) {
-      setMessage("Please log in before saving your recruiter profile.");
-      setMessageType("error");
-      return;
-    }
+async function handleSaveRecruiterDraft() {
+  if (!hasSession) {
+    setMessage("Please log in before saving your recruiter profile.");
+    setMessageType("error");
+    return;
+  }
 
-    setSaving(true);
-    setMessage("");
+  setSaving(true);
+  setMessage("");
 
-    try {
-      const result = recruiterId
-        ? await updateRecruiterDraft(recruiterId, recruiter)
-        : await saveRecruiterDraft(recruiter);
+  try {
+    const result = selectedRecruiterId
+      ? await updateRecruiterDraft(selectedRecruiterId, recruiter)
+      : await saveRecruiterDraft(recruiter);
 
-      const savedRecruiter = result;
+    const savedRecruiter = result;
 
-      setRecruiterId(savedRecruiter._id);
-
-      setRecruiterStatus(
-        savedRecruiter.verificationStatus ?? "not_submitted"
+    setRecruiterProfiles((current) => {
+      const exists = current.some(
+        (profile) => profile._id === savedRecruiter._id
       );
 
-      setMessage("Your recruiter profile has been saved successfully.");
+      if (exists) {
+        return current.map((profile) =>
+          profile._id === savedRecruiter._id
+            ? savedRecruiter
+            : profile
+        );
+      }
 
-      setMessageType("success");
-    } catch (error) {
-      setMessage(error.message);
-      setMessageType("error");
-    } finally {
-      setSaving(false);
-    }
+      return [savedRecruiter, ...current];
+    });
+
+    setSelectedRecruiterId(savedRecruiter._id);
+
+    setRecruiter({
+      ...initialRecruiter,
+      ...savedRecruiter,
+      affiliationProof: null,
+      identityEvidence: null,
+    });
+
+    setMessage("Your recruiter profile has been saved successfully.");
+    setMessageType("success");
+  } catch (error) {
+    setMessage(error.message);
+    setMessageType("error");
+  } finally {
+    setSaving(false);
   }
+}
 
   // Submit recruiter application for review
   async function handleSubmitRecruiter(event) {
@@ -352,7 +401,7 @@ function CompanyProfilePage() {
       return;
     }
 
-    if (!recruiterId) {
+    if (!selectedRecruiterId) {
       setMessage("Please save your recruiter profile before submitting it.");
       setMessageType("error");
       return;
@@ -362,11 +411,21 @@ function CompanyProfilePage() {
     setMessage("");
 
     try {
-      const result = await submitRecruiterApplication(recruiterId);
+     const result = await submitRecruiterApplication(selectedRecruiterId);
 
-      setRecruiterStatus(
-        result.verificationStatus ?? "pending"
-      );
+const updatedRecruiter = {
+  ...selectedRecruiter,
+  ...result,
+  verificationStatus: result.verificationStatus ?? "pending",
+};
+
+setRecruiterProfiles((current) =>
+  current.map((profile) =>
+    profile._id === selectedRecruiterId
+      ? updatedRecruiter
+      : profile
+  )
+);
 
       setMessage(
         "Your recruiter application has been submitted successfully. Please wait for HHS review."
@@ -384,17 +443,27 @@ function CompanyProfilePage() {
   return (
     <main className="company-profile-page">
       <header className="company-profile-topbar">
-        <Link className="company-profile-brand" to={ROUTES.home}>
-          <span className="company-profile-mark" aria-hidden="true">
-            H
-          </span>
-          <span>HIRE AND HIRED STARS</span>
-        </Link>
+  <Link className="company-profile-brand" to={ROUTES.home}>
+    <span className="company-profile-mark" aria-hidden="true">
+      H
+    </span>
+    <span>HIRE AND HIRED STARS</span>
+  </Link>
 
-        <Link className="company-profile-back" to={ROUTES.companies}>
-          ← Companies
-        </Link>
-      </header>
+  <div className="company-profile-topbar-actions">
+    <Link
+      className="company-profile-jobs-link"
+      to={ROUTES.companyJobs}
+    >
+      Manage Jobs
+      <span aria-hidden="true">↗</span>
+    </Link>
+
+    <Link className="company-profile-back" to={ROUTES.companies}>
+      ← Companies
+    </Link>
+  </div>
+</header>
 
       <div className="company-profile-shell">
         <section className="company-profile-intro">
@@ -466,23 +535,20 @@ function CompanyProfilePage() {
               <StatusBadge status={companyStatus} />
             </button>
 
-            <button
-              className={`company-profile-tab${activeTab === "recruiter" ? " is-active" : ""}`}
-              type="button"
-              onClick={() => setActiveTab("recruiter")}
-            >
-              <span className="company-profile-tab-icon">02</span>
+           <button
+  className={`company-profile-tab${activeTab === "recruiter" ? " is-active" : ""}`}
+  type="button"
+  onClick={() => setActiveTab("recruiter")}
+>
+  <span className="company-profile-tab-icon">02</span>
 
-              <span>
-                <strong>My recruiter profile</strong>
-                <small>
-                  Complete your individual profile and submit after company
-                  verification
-                </small>
-              </span>
+  <span>
+    <strong>Recruiter profiles</strong>
+    <small>Manage individual recruiter applications</small>
+  </span>
 
-              <StatusBadge status={recruiterStatus} />
-            </button>
+  <StatusBadge status={recruiterStatus} />
+</button>
 
             <div className="company-profile-security-note">
               <span aria-hidden="true">◈</span>
@@ -838,7 +904,54 @@ function CompanyProfilePage() {
 
                   <StatusBadge status={recruiterStatus} />
                 </div>
+                <div className="recruiter-profile-manager">
+  <div className="recruiter-profile-manager-heading">
+   <div className="recruiter-manager-copy">
+  <h3>Your recruiters</h3>
+  <p>Select a profile or create a new recruiter application.</p>
+</div>
 
+    <button
+      type="button"
+      className="company-profile-submit"
+      onClick={handleAddRecruiter}
+      disabled={saving || loading}
+    >
+      + Add Recruiter
+    </button>
+  </div>
+
+  {recruiterProfiles.length > 0 && (
+    <div className="recruiter-profile-list">
+      {recruiterProfiles.map((profile) => (
+        <button
+          key={profile._id}
+          type="button"
+          className={`recruiter-profile-item${
+            selectedRecruiterId === profile._id ? " is-active" : ""
+          }`}
+          onClick={() => handleSelectRecruiter(profile)}
+          disabled={saving || loading}
+        >
+          <span>
+            <strong>{profile.fullName || "Unnamed recruiter"}</strong>
+            <small>{profile.jobTitle || "Job title not added"}</small>
+          </span>
+
+          <StatusBadge
+            status={profile.verificationStatus ?? "not_submitted"}
+          />
+        </button>
+      ))}
+    </div>
+  )}
+
+  {/* {!selectedRecruiterId && (
+    <p className="company-profile-verification-copy">
+      New recruiter profile — complete the form below and save it.
+    </p>
+  )} */}
+</div>
                 {recruiterStatus === "pending" && (
                   <div
                     className="company-profile-message is-success"
@@ -899,15 +1012,7 @@ function CompanyProfilePage() {
                   </div>
                 )}
 
-                <fieldset
-                  disabled={
-                    saving ||
-                    loading ||
-                    ["pending", "under_review", "approved", "verified"].includes(
-                      recruiterStatus
-                    )
-                  }
-                >
+               <fieldset disabled={saving || loading || recruiterLocked}>
                   <div className="company-profile-section">
                     <h3>Your details</h3>
 
@@ -1083,7 +1188,7 @@ function CompanyProfilePage() {
                         saving ||
                         loading ||
                         !verifiedCompany ||
-                        !recruiterId
+                        !selectedRecruiterId
                       }
                     >
                       Submit for Review

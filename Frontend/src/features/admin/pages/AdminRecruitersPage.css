@@ -1,0 +1,313 @@
+
+/* Recruiter Verification Page */
+
+.admin-recruiters-page .admin-page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 30px;
+  margin-bottom: 28px;
+}
+
+.admin-recruiters-page .admin-page-heading p {
+  margin: 0 0 9px;
+  color: var(--admin-dim, #737373);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.admin-recruiters-page .admin-page-heading h1 {
+  margin: 0;
+  color: var(--admin-text, #f1f1f1);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.admin-recruiters-page .admin-page-heading span {
+  display: block;
+  margin-top: 8px;
+  color: var(--admin-muted, #a2a2a2);
+  font-size: 13px;
+}
+
+/* Statistics */
+
+.admin-recruiters-page .admin-stats-grid {
+  margin-top: 0;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+/* Recruiter Applications */
+
+.admin-recruiter-section {
+  margin-top: 38px;
+}
+
+.admin-recruiter-section .admin-section-heading {
+  margin-bottom: 20px;
+}
+
+.admin-recruiter-section .admin-section-heading h2 {
+  color: var(--admin-text, #f1f1f1);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Search and Filter */
+
+.admin-recruiter-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.admin-recruiter-toolbar input,
+.admin-recruiter-toolbar select {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--admin-border, #292929);
+  border-radius: 8px;
+  outline: none;
+  background: var(--admin-panel, #101010);
+  color: var(--admin-text, #f1f1f1);
+  font-family: inherit;
+  font-size: 13px;
+  transition: border-color 0.2s ease;
+}
+
+.admin-recruiter-toolbar input {
+  width: 100%;
+  max-width: 360px;
+}
+
+.admin-recruiter-toolbar select {
+  width: 190px;
+  cursor: pointer;
+}
+
+.admin-recruiter-toolbar input::placeholder {
+  color: var(--admin-dim, #737373);
+}
+
+.admin-recruiter-toolbar input:focus,
+.admin-recruiter-toolbar select:focus {
+  border-color: #777;
+}
+
+/* Table Container */
+
+.admin-recruiter-table-wrapper {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--admin-border, #292929);
+  border-radius: 10px;
+  background: var(--admin-panel, #101010);
+  box-sizing: border-box;
+}
+
+.admin-recruiter-table {
+  width: 100%;
+  min-width: 850px;
+  table-layout: auto;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-recruiter-table th,
+.admin-recruiter-table td {
+  box-sizing: border-box;
+}
+
+.admin-recruiter-table thead {
+  background: #151515;
+}
+
+.admin-recruiter-table th {
+  padding: 15px 14px;
+  border-bottom: 1px solid var(--admin-border, #292929);
+  color: var(--admin-muted, #a2a2a2);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.admin-recruiter-table td {
+  padding: 16px 14px;
+  border-bottom: 1px solid var(--admin-border-soft, #202020);
+  color: var(--admin-text, #f1f1f1);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.admin-recruiter-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-recruiter-table tbody tr:hover {
+  background: #151515;
+}
+
+/* Keep Review button inside its column */
+
+.admin-recruiter-table th:last-child,
+.admin-recruiter-table td:last-child {
+  width: 110px;
+  text-align: center;
+}
+
+.admin-recruiter-review-btn {
+  min-width: 75px;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+
+/* Recruiter Identity */
+
+.admin-recruiter-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.admin-recruiter-identity strong {
+  color: var(--admin-text, #f1f1f1);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.admin-recruiter-identity span {
+  color: var(--admin-muted, #a2a2a2);
+  font-size: 11px;
+}
+
+/* Recruiter Status */
+
+.admin-recruiter-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid var(--admin-border, #292929);
+  border-radius: 5px;
+  background: #181818;
+  color: #c5c5c5;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-recruiter-status.status-pending {
+  border-color: rgba(234, 179, 8, 0.3);
+  background: rgba(234, 179, 8, 0.08);
+  color: #eab308;
+}
+
+.admin-recruiter-status.status-under_review {
+  border-color: rgba(96, 165, 250, 0.3);
+  background: rgba(96, 165, 250, 0.08);
+  color: #60a5fa;
+}
+
+.admin-recruiter-status.status-approved {
+  border-color: rgba(61, 220, 132, 0.3);
+  background: rgba(61, 220, 132, 0.08);
+  color: #3ddc84;
+}
+
+.admin-recruiter-status.status-rejected {
+  border-color: rgba(248, 113, 113, 0.3);
+  background: rgba(248, 113, 113, 0.08);
+  color: #f87171;
+}
+
+/* Review Button */
+
+.admin-recruiter-review-btn {
+  min-width: 85px;
+  padding: 9px 15px;
+  border: 1px solid #3ddc84;
+  border-radius: 6px;
+  background: rgba(61, 220, 132, 0.08);
+  color: #3ddc84;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.admin-recruiter-review-btn:hover {
+  background: #3ddc84;
+  color: #090909;
+}
+
+.admin-recruiter-review-btn:focus-visible {
+  outline: 2px solid #3ddc84;
+  outline-offset: 3px;
+}
+
+/* Empty State */
+
+.admin-recruiter-table .admin-empty-state {
+  padding: 45px 20px;
+  color: var(--admin-muted, #a2a2a2);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Responsive */
+
+@media (max-width: 1100px) {
+  .admin-recruiters-page .admin-stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-recruiters-page .admin-page-heading h1 {
+    font-size: 23px;
+  }
+
+  .admin-recruiters-page .admin-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-recruiter-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .admin-recruiter-toolbar input,
+  .admin-recruiter-toolbar select {
+    width: 100%;
+    max-width: none;
+  }
+
+  .admin-recruiter-section {
+    margin-top: 30px;
+  }
+}
+
+@media (max-width: 550px) {
+  .admin-recruiters-page .admin-page-heading {
+    margin-top: 24px;
+  }
+
+  .admin-recruiters-page .admin-page-heading h1 {
+    font-size: 21px;
+  }
+
+  .admin-recruiters-page .admin-stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-recruiter-table th,
+  .admin-recruiter-table td {
+    padding: 14px;
+  }
+}

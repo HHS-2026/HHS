@@ -10,7 +10,16 @@ import CandidateProfilePage from '../src/features/candidate/pages/CandidateProfi
 import Login from '../src/features/public/auth/pages/Login'
 import SignUp from "../src/features/public/auth/pages/SignUp";
 import CompanyProfilePage from '../src/features/Companies/Profile/CompanyProfilePage'
-// import RecruiterProfilePage from ''
+
+import AdminDashboardPage from '../src/features/admin/pages/AdminDashboardPage'
+import AdminCompaniesPage from '../src/features/admin/pages/AdminCompaniesPage'
+import AdminCompanyDetailsPage from '../src/features/admin/pages/AdminCompanyDetailsPage'
+import AdminRecruitersPage from '../src/features/admin/pages/AdminRecruitersPage'
+import AdminRecruiterDetailsPage from '../src/features/admin/pages/AdminRecruiterDetailsPage'
+import AdminCandidatesPage from '../src/features/admin/pages/AdminCandidatesPage'
+import AdminCandidateDetailsPage from '../src/features/admin/pages/AdminCandidateDetailsPage'
+import CompanyJobsPage from '../src/features/Companies/Jobs/pages/CompanyJobsPage'
+import CreateJobPage from '../src/features/Companies/Jobs/pages/CreateJobPage'
 
 import { ROUTES } from '../src/routes'
 
@@ -18,39 +27,88 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Default page
-        <Route
-          path={ROUTES.home}
-          element={<Navigate to={ROUTES.login} replace />}
-        /> */}
-
         {/* Authentication */}
         <Route
           path={ROUTES.login}
           element={<Login />}
         />
 
-        {/* Candidate profile */}
+        <Route
+          path={ROUTES.signup}
+          element={<SignUp />}
+        />
+
+        {/* Candidate Profile */}
         <Route
           path={ROUTES.candidateProfile}
           element={<CandidateProfilePage />}
         />
 
-        {/* Unknown routes */}
+        {/* Company Profile */}
+        <Route
+          path={ROUTES.companyProfile}
+          element={<CompanyProfilePage />}
+        />
+
+        {/* Admin Routes */}
+        <Route
+          path={ROUTES.adminDashboard}
+          element={<AdminDashboardPage />}
+        />
+
+        <Route
+          path="/admin/companies"
+          element={<AdminCompaniesPage />}
+        />
+
+        <Route
+          path="/admin/companies/:id"
+          element={<AdminCompanyDetailsPage />}
+        />
+
+        <Route
+          path={ROUTES.adminRecruiters}
+          element={<AdminRecruitersPage />}
+        />
+
+        <Route
+          path="/admin/recruiters/:id"
+          element={<AdminRecruiterDetailsPage />}
+        />
+
+        {/* Candidate Management */}
+<Route
+  path={ROUTES.adminCandidates}
+  element={<AdminCandidatesPage />}
+/>
+
+<Route
+  path={ROUTES.adminCandidateDetails}
+  element={<AdminCandidateDetailsPage />}
+/>
+
+        {/* Unknown Routes */}
         <Route
           path="*"
           element={<Navigate to={ROUTES.login} replace />}
         />
-        <Route path={ROUTES.signup} element={<SignUp />} />
-        <Route
+
+        {/* Company Profile */}
+<Route
   path={ROUTES.companyProfile}
   element={<CompanyProfilePage />}
 />
 
-{/* <Route
-  path={ROUTES.recruiterProfile}
-  element={<RecruiterProfilePage />}
-/> */}
+{/* Company Jobs */}
+<Route
+  path={ROUTES.companyJobs}
+  element={<CompanyJobsPage />}
+/>
+
+<Route
+  path={ROUTES.companyCreateJob}
+  element={<CreateJobPage />}
+/>
       </Routes>
     </BrowserRouter>
   )

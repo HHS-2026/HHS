@@ -37,7 +37,7 @@ const createDocumentData = (file) => {
   };
 };
 
-// Delete files uploaded during a failed request
+// Delete newly uploaded files if the request fails
 const deleteUploadedFiles = async (files = []) => {
   await Promise.all(
     files.map(async (file) => {
@@ -50,6 +50,42 @@ const deleteUploadedFiles = async (files = []) => {
       }
     })
   );
+};
+
+// Safely delete an old company document
+const deleteStoredDocument = async (document) => {
+  if (!document?.storageKey) return;
+
+  try {
+    const uploadRoot = path.resolve(
+      process.cwd(),
+      "uploads",
+      "companies"
+    );
+
+    const filePath = path.resolve(
+      process.cwd(),
+      document.storageKey
+    );
+
+    const relativePath = path.relative(uploadRoot, filePath);
+
+    // Prevent deletion outside the company uploads directory
+    if (
+      !relativePath ||
+      relativePath.startsWith("..") ||
+      path.isAbsolute(relativePath)
+    ) {
+      console.error("Invalid company document storage path.");
+      return;
+    }
+
+    await fs.unlink(filePath);
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      console.error("Old document cleanup failed:", error.message);
+    }
+  }
 };
 
 export const submitCompanyProfile = async (
@@ -77,7 +113,7 @@ export const submitCompanyProfile = async (
       throw error;
     }
 
-    // Only accept fields defined in the company profile schema
+    // Accept only allowed company fields
     const cleanData = {};
 
     for (const field of allowedCompanyFields) {
@@ -86,18 +122,25 @@ export const submitCompanyProfile = async (
       }
     }
 
-    // Preserve old documents when a rejected application is resubmitted
     const registrationDocument = uploadedFiles.evidenceFile?.[0];
     const identityDocument =
       uploadedFiles.applicantIdentityEvidence?.[0];
 
-    if (!company && (!registrationDocument || !identityDocument)) {
+    // Ensure both documents exist, either previously or newly uploaded
+    if (
+      !(registrationDocument || company?.evidenceFile) ||
+      !(identityDocument || company?.applicantIdentityEvidence)
+    ) {
       const error = new Error(
         "Both company registration and applicant identity documents are required."
       );
       error.statusCode = 400;
       throw error;
     }
+
+    // Keep references to old documents before replacing them
+    const oldRegistrationDocument = company?.evidenceFile;
+    const oldIdentityDocument = company?.applicantIdentityEvidence;
 
     if (registrationDocument) {
       cleanData.evidenceFile =
@@ -110,6 +153,7 @@ export const submitCompanyProfile = async (
     }
 
     const submittedAt = new Date();
+
     const reviewDeadline = new Date(
       submittedAt.getTime() + 3 * 24 * 60 * 60 * 1000
     );
@@ -123,7 +167,6 @@ export const submitCompanyProfile = async (
         reviewDeadline,
       });
     } else {
-      // Only rejected applications can reach this update branch
       Object.assign(company, cleanData);
 
       company.verificationStatus = "pending";
@@ -136,12 +179,21 @@ export const submitCompanyProfile = async (
 
     await company.save();
 
-    // Remove replaced old documents only after successful DB save
-    const oldDocuments = [];
+    // Delete replaced documents only after successful database save
+    if (
+      registrationDocument &&
+      oldRegistrationDocument?.storageKey !==
+        cleanData.evidenceFile?.storageKey
+    ) {
+      await deleteStoredDocument(oldRegistrationDocument);
+    }
 
-    if (registrationDocument && company.isNew === false) {
-      // Old document cleanup is handled separately in the next improvement
-      // to avoid deleting a document before its replacement is saved.
+    if (
+      identityDocument &&
+      oldIdentityDocument?.storageKey !==
+        cleanData.applicantIdentityEvidence?.storageKey
+    ) {
+      await deleteStoredDocument(oldIdentityDocument);
     }
 
     return company;

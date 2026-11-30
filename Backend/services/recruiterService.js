@@ -14,13 +14,21 @@ const getCompanyByUser = async (userId) => {
 };
 
 // Get all recruiters belonging to the company
+
 export const getRecruiterProfiles = async (userId) => {
-  const company = await getCompanyByUser(userId);
+  const company = await Company.findOne({ user: userId });
+
+  // A newly registered company may not have a profile yet.
+  // Return an empty list instead of throwing an error.
+  if (!company) {
+    return [];
+  }
 
   return Recruiter.find({ company: company._id })
     .populate("company", "legalName brandName verificationStatus")
     .sort({ createdAt: -1 });
 };
+
 
 // Get one recruiter belonging to the company
 export const getRecruiterProfile = async (userId, recruiterId) => {
@@ -39,7 +47,6 @@ export const saveRecruiterDraft = async (userId, profileData) => {
   const recruiter = await Recruiter.create({
     ...profileData,
     company: company._id,
-    companyEmail: company.companyEmail,
     companyEmail: company.companyEmail,
     verificationStatus: "not_submitted",
   });

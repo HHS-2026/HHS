@@ -38,6 +38,8 @@ const formatCompanyResponse = (company) => {
     ),
     verificationStatus: data.verificationStatus,
     submittedAt: data.submittedAt,
+    reviewedAt: data.reviewedAt,
+    reviewNotes: data.reviewNotes,
     reviewDeadline: data.reviewDeadline,
     createdAt: data.createdAt,
     updatedAt: data.updatedAt,
@@ -69,6 +71,7 @@ export const submitProfile = async (req, res, next) => {
 };
 
 // Get logged-in company's profile
+
 export const getMyProfile = async (req, res, next) => {
   try {
     const company = await getCompanyProfile(req.user.id);
@@ -80,6 +83,17 @@ export const getMyProfile = async (req, res, next) => {
       },
     });
   } catch (error) {
+    // A company may log in before creating its profile.
+    if (error.statusCode === 404) {
+      return res.status(200).json({
+        success: true,
+        data: {
+          company: null,
+        },
+      });
+    }
+
     next(error);
   }
 };
+

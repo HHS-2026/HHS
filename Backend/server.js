@@ -10,6 +10,9 @@ import candidateRoutes from "./routes/candidateRoutes.js";
 import authRoutes from './routes/authRoutes.js'
 import companyRoutes from "./routes/companyRoutes.js";
 import recruiterRoutes from "./routes/recruiterRoutes.js";
+import adminRoutes from "./routes/adminRoutes.js";
+import { initializeAdmin } from "./services/authService.js";
+import jobRoutes from "./routes/jobRoutes.js";
 
 dotenv.config();
 
@@ -43,6 +46,8 @@ app.use("/api/candidates", candidateRoutes);
 app.use('/api/auth', authRoutes)
 app.use("/api/companies", companyRoutes);
 app.use("/api/recruiters", recruiterRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/jobs", jobRoutes);
 
 
 // Health-check route
@@ -50,6 +55,21 @@ app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
     message: "HHS backend is running",
+  });
+});
+
+// Global Error Handler
+app.use((err, req, res, next) => {
+  console.error("API Error:", err);
+
+  const statusCode = err.statusCode || 500;
+
+  res.status(statusCode).json({
+    success: false,
+    message:
+      statusCode === 500
+        ? "Internal server error."
+        : err.message,
   });
 });
 
@@ -61,6 +81,9 @@ const startServer = async () => {
     }
 
     await connectDB();
+    // Initialize Admin Account
+    await initializeAdmin();
+
 
     app.listen(PORT, () => {
       console.log(`HHS backend running on port ${PORT}`);

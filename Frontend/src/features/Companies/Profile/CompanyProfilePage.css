@@ -281,6 +281,210 @@
 .company-profile-locked-note { color: #aaa; font-size: 0.78rem; line-height: 1.6; }
 .company-profile-page :focus-visible { outline: 2px solid #ddd; outline-offset: 3px; }
 
+
+/* ========================================
+   RECRUITER PROFILE MANAGER
+======================================== */
+
+.recruiter-profile-manager {
+  margin: 1.25rem 0 1.4rem;
+  padding: 1.15rem;
+  border: 1px solid #292929;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #151515, #101010);
+}
+
+.recruiter-profile-manager-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.recruiter-profile-manager-heading h3 {
+  margin: 0;
+  color: #f1f1f1;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.recruiter-profile-manager-heading p {
+  margin: 0.35rem 0 0;
+  color: #858585;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+/* Add Recruiter button */
+
+.recruiter-profile-manager-heading .company-profile-submit {
+  min-height: 38px;
+  flex: 0 0 auto;
+  gap: 0.4rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 7px;
+  font-size: 0.74rem;
+  white-space: nowrap;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.recruiter-profile-manager-heading .company-profile-submit:hover {
+  background: #fff;
+  transform: translateY(-1px);
+}
+
+.recruiter-profile-manager-heading .company-profile-submit:disabled {
+  transform: none;
+}
+
+/* Recruiter cards */
+
+.recruiter-profile-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin-top: 1.1rem;
+}
+
+.recruiter-profile-item {
+  min-width: 0;
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border: 1px solid #303030;
+  border-radius: 9px;
+  background: #0c0c0c;
+  color: var(--profile-text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease;
+}
+
+.recruiter-profile-item:hover {
+  border-color: #626262;
+  background: #171717;
+}
+
+.recruiter-profile-item.is-active {
+  border-color: #a0a0a0;
+  background: #1b1b1b;
+  box-shadow: inset 3px 0 0 #dedede;
+}
+
+.recruiter-profile-item:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.recruiter-profile-item > span:first-child {
+  min-width: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.recruiter-profile-item strong {
+  overflow: hidden;
+  color: #ededed;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recruiter-profile-item small {
+  overflow: hidden;
+  color: #858585;
+  font-size: 0.69rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recruiter-profile-item .verification-badge {
+  flex: 0 0 auto;
+  font-size: 0.59rem;
+}
+
+/* New profile helper text */
+
+.recruiter-profile-manager + .company-profile-verification-copy {
+  margin: 0.8rem 0 1.1rem;
+  padding: 0.75rem 0.85rem;
+  border-left: 2px solid #777;
+  border-radius: 0 6px 6px 0;
+  background: #151515;
+  color: #aaa;
+  font-size: 0.73rem;
+}
+
+/* Responsive */
+
+@media (max-width: 600px) {
+  .recruiter-profile-manager {
+    padding: 0.9rem;
+  }
+
+  .recruiter-profile-manager-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .recruiter-profile-manager-heading .company-profile-submit {
+    width: 100%;
+  }
+
+  .recruiter-profile-list {
+    grid-template-columns: 1fr;
+  }
+
+  .recruiter-profile-item {
+    min-height: 68px;
+  }
+}
+
+.company-profile-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.company-profile-jobs-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 11px 18px;
+  border: 1px solid #3ddc84;
+  border-radius: 8px;
+  background: #3ddc84;
+  color: #101010;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: 0.25s ease;
+}
+
+.company-profile-jobs-link:hover {
+  background: #2bc875;
+  border-color: #2bc875;
+}
+
+@media (max-width: 480px) {
+  .company-profile-topbar-actions {
+    gap: 8px;
+  }
+
+  .company-profile-jobs-link {
+    padding: 9px 11px;
+    font-size: 11px;
+  }
+}
+
 @media (max-width: 820px) {
   .company-profile-workspace { grid-template-columns: 1fr; }
   .company-profile-sidebar { position: static; }
@@ -307,4 +511,61 @@
   .company-form-heading { flex-direction: column; }
   .company-profile-submit-row { align-items: stretch; flex-direction: column; }
   .company-profile-submit { width: 100%; }
+}
+
+
+/* Recruiter manager heading alignment */
+
+.recruiter-profile-manager-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.recruiter-manager-copy {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.recruiter-manager-copy h3 {
+  margin: 0;
+  text-align: left;
+}
+
+.recruiter-manager-copy p {
+  margin: 0.4rem 0 0;
+  color: #858585;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+@media (max-width: 600px) {
+  .recruiter-profile-manager-heading {
+    align-items: flex-start;
+  }
+}
+
+
+.company-profile-form .recruiter-profile-manager .recruiter-profile-manager-heading .recruiter-manager-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+  min-width: 0;
+  text-align: left !important;
+}
+
+.company-profile-form .recruiter-profile-manager .recruiter-manager-copy h3 {
+  width: 100%;
+  margin: 0;
+  text-align: left !important;
+}
+
+.company-profile-form .recruiter-profile-manager .recruiter-manager-copy p {
+  width: 100%;
+  margin: 0.4rem 0 0;
+  text-align: left !important;
 }
