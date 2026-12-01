@@ -1,5 +1,5 @@
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 // Get authentication token
 const getToken = () => {
@@ -14,7 +14,7 @@ const adminRequest = async (endpoint, options = {}) => {
     throw new Error("Authentication required. Please login again.");
   }
 
-  const response = await fetch(`${API_URL}/api/admin${endpoint}`, {
+  const response = await fetch(`${API_URL}/admin${endpoint}`, {
     ...options,
     headers: {
       "Content-Type": "application/json",
@@ -72,7 +72,7 @@ export const getCompanyDocument = async (companyId, type) => {
   }
 
   const response = await fetch(
-    `${API_URL}/api/admin/companies/${companyId}/documents/${type}`,
+    `${API_URL}/admin/companies/${companyId}/documents/${type}`,
     {
       method: "GET",
       headers: {
@@ -114,7 +114,7 @@ export const getRecruiterDocument = async (recruiterId, type) => {
   }
 
   const response = await fetch(
-    `${API_URL}/api/admin/recruiters/${recruiterId}/documents/${type}`,
+    `${API_URL}/admin/recruiters/${recruiterId}/documents/${type}`,
     {
       method: "GET",
       headers: {
@@ -177,4 +177,27 @@ export const getCandidateById = async (candidateId) => {
   return adminRequest(`/candidates/${candidateId}`);
 };
 
+// =====================================
+// Admin Job Management APIs
+// =====================================
+
+// Get All Jobs with search, status filter and pagination
+export const getAllJobs = async (params = {}) => {
+  const queryParams = new URLSearchParams();
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      queryParams.append(key, value);
+    }
+  });
+
+  const query = queryParams.toString();
+
+  return adminRequest(`/jobs${query ? `?${query}` : ""}`);
+};
+
+// Get Single Job Details
+export const getJobById = async (jobId) => {
+  return adminRequest(`/jobs/${jobId}`);
+};
 

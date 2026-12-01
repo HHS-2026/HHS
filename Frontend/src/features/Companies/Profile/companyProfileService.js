@@ -1,6 +1,6 @@
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
-
+const API_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 // ==========================================
 // COMMON API REQUEST
 // ==========================================
@@ -140,7 +140,7 @@ function toRecruiterFormData(values) {
 // Get logged-in company's profile
 export async function getCompanyProfile() {
   try {
-    return await companyRequest("/api/companies/me");
+    return await companyRequest("/companies/me");
   } catch (error) {
     if (error.message === "Company profile not found.") {
       return null;
@@ -152,7 +152,7 @@ export async function getCompanyProfile() {
 
 // Save company profile
 export function saveCompanyProfile(profile) {
-  return companyRequest("/api/companies/profile", {
+  return companyRequest("/companies/profile", {
     method: "POST",
     body: toFormData(profile),
   });
@@ -164,12 +164,12 @@ export function saveCompanyProfile(profile) {
 
 // Get all recruiter profiles
 export function getRecruiterProfiles() {
-  return companyRequest("/api/recruiters/me");
+  return companyRequest("/recruiters/me");
 }
 
 // Create new recruiter draft
 export function saveRecruiterDraft(profile) {
-  return companyRequest("/api/recruiters/profile", {
+  return companyRequest("/recruiters/profile", {
     method: "POST",
     body: toRecruiterFormData(profile),
   });
@@ -177,7 +177,7 @@ export function saveRecruiterDraft(profile) {
 
 // Update existing recruiter draft
 export function updateRecruiterDraft(recruiterId, profile) {
-  return companyRequest(`/api/recruiters/profile/${recruiterId}`, {
+  return companyRequest(`/recruiters/profile/${recruiterId}`, {
     method: "PUT",
     body: toRecruiterFormData(profile),
   });
@@ -185,7 +185,7 @@ export function updateRecruiterDraft(recruiterId, profile) {
 
 // Submit recruiter application for review
 export function submitRecruiterApplication(recruiterId) {
-  return companyRequest(`/api/recruiters/submit/${recruiterId}`, {
+  return companyRequest(`/recruiters/submit/${recruiterId}`, {
     method: "POST",
   });
 }

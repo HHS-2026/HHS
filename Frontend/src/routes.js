@@ -23,4 +23,7 @@ adminCandidateDetails: '/admin/candidates/:id',
 // Company Job Routes
   companyJobs: '/company/jobs',
   companyCreateJob: '/company/jobs/create',
+
+  adminJobs: "/admin/jobs",
+adminJobDetails: "/admin/jobs/:id",
 });

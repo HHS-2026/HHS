@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { ROUTES } from "../../../../routes";
 import { loginUser } from '../services/authService'
 import "./Login.css";
@@ -9,6 +9,9 @@ function Login() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+const signupMessage = location.state?.message;
 
  
 
@@ -166,11 +169,17 @@ async function handleSubmit(event) {
                 {loading ? "Logging in..." : "Log in"}
                 {!loading && <span aria-hidden="true">↗</span>}
               </button>
-              {message && (
-                <p className="login-status" role="status">
-                  {message}
-                </p>
-              )}
+             {signupMessage && (
+  <p className="login-status" role="status">
+    {signupMessage}
+  </p>
+)}
+
+{message && (
+  <p className="login-status" role="alert">
+    {message}
+  </p>
+)}
             </form>
 
             <p className="login-signup">

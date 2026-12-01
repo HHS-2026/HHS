@@ -14,6 +14,8 @@ import {
   reviewRecruiter,
   getAllCandidates,
   getCandidateById,
+   getAllJobs,
+  getJobById,
 } from "../controllers/adminController.js";
 
 import {
@@ -79,5 +81,9 @@ router.patch(
 // Candidate management
 router.get("/candidates", getAllCandidates);
 router.get("/candidates/:id", getCandidateById);
+
+// Job Management
+router.get("/jobs", getAllJobs);
+router.get("/jobs/:id", getJobById);
 
 export default router;

@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link , useNavigate } from "react-router-dom";
 import { ROUTES } from "../../../../routes";
 import "./SignUp.css";
 import { registerUser } from "../services/authService";
 
 function SignUp() {
+  const navigate = useNavigate();
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [message, setMessage] = useState("");
   const [role, setRole] = useState("candidate");
@@ -36,6 +37,12 @@ function SignUp() {
       form.reset();
       setRole("candidate");
       setPasswordVisible(false);
+      // navigate(ROUTES.login);
+      navigate(ROUTES.login, {
+  state: {
+    message: "Account created successfully. Please log in."
+  }
+});
     } catch (error) {
       setMessage(error.message || "Something went wrong.");
     } finally {
