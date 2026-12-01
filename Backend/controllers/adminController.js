@@ -5,6 +5,7 @@ import Company from "../models/Company.js";
 import Recruiter from "../models/Recruiter.js";
 import Candidate from "../models/Candidate.js";
 import User from "../models/User.js";
+import Job from "../models/Job.js";
 
 // Remove internal storage keys before sending company data to frontend
 const sanitizeCompany = (company) => {
@@ -670,4 +671,138 @@ export const getCandidateById = async (req, res, next) => {
   }
 };
 
+
+// GET /api/admin/jobs
+export const getAllJobs = async (req, res, next) => {
+  try {
+    const page = Math.max(1, Number(req.query.page) || 1);
+
+    const limit = Math.min(
+      100,
+      Math.max(1, Number(req.query.limit) || 10)
+    );
+
+    const filter = {};
+
+    // Validate job status filter
+    const allowedStatuses = ["Draft", "Published", "Closed"];
+
+    if (req.query.status) {
+      if (!allowedStatuses.includes(req.query.status)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid job status.",
+        });
+      }
+
+      filter.status = req.query.status;
+    }
+
+    // Search by job title, location or company
+    if (req.query.search?.trim()) {
+      const search = req.query.search
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+      const matchingCompanies = await Company.find({
+        $or: [
+          { legalName: { $regex: search, $options: "i" } },
+          { brandName: { $regex: search, $options: "i" } },
+        ],
+      }).distinct("_id");
+
+      filter.$or = [
+        { title: { $regex: search, $options: "i" } },
+        { "location.city": { $regex: search, $options: "i" } },
+        { "location.country": { $regex: search, $options: "i" } },
+        { company: { $in: matchingCompanies } },
+      ];
+    }
+
+    const [
+      jobs,
+      total,
+      totalJobs,
+      publishedJobs,
+      draftJobs,
+      closedJobs,
+    ] = await Promise.all([
+      Job.find(filter)
+        .populate(
+          "company",
+          "legalName brandName companyEmail website country city verificationStatus"
+        )
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+
+      Job.countDocuments(filter),
+
+      Job.countDocuments(),
+
+      Job.countDocuments({ status: "Published" }),
+
+      Job.countDocuments({ status: "Draft" }),
+
+      Job.countDocuments({ status: "Closed" }),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Jobs fetched successfully.",
+      data: jobs,
+      stats: {
+        totalJobs,
+        publishedJobs,
+        draftJobs,
+        closedJobs,
+      },
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET /api/admin/jobs/:id
+export const getJobById = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid job ID.",
+      });
+    }
+
+    const job = await Job.findById(id)
+      .populate(
+        "company",
+        "legalName brandName companyEmail website country city verificationStatus"
+      )
+      .lean();
+
+    if (!job) {
+      return res.status(404).json({
+        success: false,
+        message: "Job not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Job details fetched successfully.",
+      data: job,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 

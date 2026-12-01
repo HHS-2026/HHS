@@ -167,14 +167,6 @@ function AdminDashboardPage() {
               <span className="admin-card-arrow">→</span>
             </button>
 
-          </div>
-
-        </section>
-
-      </main>
-    </div>
-  );
-}
 
 {/* Candidate Management */}
 <button
@@ -184,13 +176,53 @@ function AdminDashboardPage() {
 >
   <div>
     <h3>Candidate Management</h3>
-
     <p>
       View registered candidates and their profile information.
     </p>
   </div>
-
   <span className="admin-card-arrow">→</span>
 </button>
+
+{/* Job Management */}
+<button
+  type="button"
+  className="admin-management-card"
+  onClick={() => navigate("/admin/jobs")}
+>
+  <div>
+    <h3>Job Management</h3>
+    <p>
+      View and manage jobs posted by registered companies.
+    </p>
+  </div>
+  <span className="admin-card-arrow">→</span>
+</button>
+
+
+          </div>
+
+        </section>
+
+      </main>
+    </div>
+  );
+}
+
+// {/* Candidate Management */}
+// <button
+//   type="button"
+//   className="admin-management-card"
+//   onClick={() => navigate("/admin/candidates")}
+// >
+//   <div>
+//     <h3>Candidate Management</h3>
+
+//     <p>
+//       View registered candidates and their profile information.
+//     </p>
+//   </div>
+
+//   <span className="admin-card-arrow">→</span>
+// </button>
 
 export default AdminDashboardPage;

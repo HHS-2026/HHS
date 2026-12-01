@@ -20,7 +20,8 @@ import AdminCandidatesPage from '../src/features/admin/pages/AdminCandidatesPage
 import AdminCandidateDetailsPage from '../src/features/admin/pages/AdminCandidateDetailsPage'
 import CompanyJobsPage from '../src/features/Companies/Jobs/pages/CompanyJobsPage'
 import CreateJobPage from '../src/features/Companies/Jobs/pages/CreateJobPage'
-
+import AdminJobsPage from "./features/admin/pages/AdminJobsPage";
+import AdminJobDetailsPage from "./features/admin/pages/AdminJobDetailsPage";
 import { ROUTES } from '../src/routes'
 
 function App() {
@@ -93,11 +94,11 @@ function App() {
           element={<Navigate to={ROUTES.login} replace />}
         />
 
-        {/* Company Profile */}
+        {/* Company Profile
 <Route
   path={ROUTES.companyProfile}
   element={<CompanyProfilePage />}
-/>
+/> */}
 
 {/* Company Jobs */}
 <Route
@@ -108,6 +109,12 @@ function App() {
 <Route
   path={ROUTES.companyCreateJob}
   element={<CreateJobPage />}
+/>
+
+<Route path={ROUTES.adminJobs} element={<AdminJobsPage />} />
+<Route
+  path={ROUTES.adminJobDetails}
+  element={<AdminJobDetailsPage />}
 />
       </Routes>
     </BrowserRouter>
