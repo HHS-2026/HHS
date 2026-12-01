@@ -1,0 +1,411 @@
+
+/* Admin Candidate Management Page */
+
+/* Main Layout */
+.admin-layout {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  background: #090909;
+  color: #f1f1f1;
+  font-family: "Outfit", sans-serif;
+}
+
+/* Sidebar */
+.admin-layout .admin-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 250px;
+  height: 100vh;
+  min-height: 100vh;
+  overflow: hidden;
+  z-index: 100;
+}
+
+/* Main Content */
+.admin-layout .admin-main {
+  width: calc(100% - 250px);
+  min-width: 0;
+  height: 100vh;
+  margin-left: 250px;
+  padding: 35px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex: none;
+}
+
+/* Important: Override nested admin-dashboard layout */
+.admin-candidates-page {
+  display: block;
+  width: 100%;
+  min-height: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  color: var(--admin-text, #f1f1f1);
+  font-family: inherit;
+}
+
+/* Page Heading */
+.admin-candidates-page .admin-page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 30px;
+  margin-bottom: 28px;
+}
+
+.admin-candidates-page .admin-page-heading p {
+  margin: 0 0 9px;
+  color: var(--admin-dim, #737373);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.admin-candidates-page .admin-page-heading h1 {
+  margin: 0;
+  color: var(--admin-text, #f1f1f1);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.admin-candidates-page .admin-page-heading span {
+  display: block;
+  margin-top: 8px;
+  color: var(--admin-muted, #a2a2a2);
+  font-size: 13px;
+}
+
+/* Statistics */
+.admin-candidates-page .admin-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+  margin-top: 0;
+}
+
+.admin-candidates-page .admin-stat-card {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--admin-border, #292929);
+  border-radius: 10px;
+  background: var(--admin-panel, #101010);
+  transition: 0.2s ease;
+}
+
+.admin-candidates-page .admin-stat-card:hover {
+  background: #151515;
+  border-color: #414141;
+}
+
+.admin-candidates-page .admin-stat-card p {
+  margin: 0;
+  color: var(--admin-muted, #a2a2a2);
+  font-size: 12px;
+}
+
+.admin-candidates-page .admin-stat-card h2 {
+  margin: 17px 0 7px;
+  color: var(--admin-text, #f1f1f1);
+  font-size: 29px;
+  font-weight: 700;
+}
+
+.admin-candidates-page .admin-stat-card span {
+  color: var(--admin-dim, #737373);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* Candidate Records */
+.admin-candidate-section {
+  width: 100%;
+  margin-top: 38px;
+}
+
+.admin-candidate-section .admin-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.admin-candidate-section .admin-section-heading h2 {
+  margin: 0;
+  color: var(--admin-text, #f1f1f1);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Search and Filter */
+.admin-candidate-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.admin-candidate-toolbar input,
+.admin-candidate-toolbar select {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--admin-border, #292929);
+  border-radius: 8px;
+  outline: none;
+  background: var(--admin-panel, #101010);
+  color: var(--admin-text, #f1f1f1);
+  font-family: inherit;
+  font-size: 13px;
+  transition: border-color 0.2s ease;
+}
+
+.admin-candidate-toolbar input {
+  width: 100%;
+  max-width: 380px;
+}
+
+.admin-candidate-toolbar select {
+  width: 200px;
+  cursor: pointer;
+}
+
+.admin-candidate-toolbar input::placeholder {
+  color: var(--admin-dim, #737373);
+}
+
+.admin-candidate-toolbar input:focus,
+.admin-candidate-toolbar select:focus {
+  border-color: #3ddc84;
+}
+
+/* Table Container */
+.admin-candidate-table-wrapper {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--admin-border, #292929);
+  border-radius: 10px;
+  background: var(--admin-panel, #101010);
+  box-sizing: border-box;
+}
+
+.admin-candidate-table {
+  width: 100%;
+  min-width: 850px;
+  table-layout: auto;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-candidate-table th,
+.admin-candidate-table td {
+  box-sizing: border-box;
+}
+
+.admin-candidate-table thead {
+  background: #151515;
+}
+
+.admin-candidate-table th {
+  padding: 15px 14px;
+  border-bottom: 1px solid var(--admin-border, #292929);
+  color: var(--admin-muted, #a2a2a2);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.admin-candidate-table td {
+  padding: 16px 14px;
+  border-bottom: 1px solid var(--admin-border-soft, #202020);
+  color: var(--admin-text, #f1f1f1);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.admin-candidate-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-candidate-table tbody tr {
+  transition: background 0.2s ease;
+}
+
+.admin-candidate-table tbody tr:hover {
+  background: #151515;
+}
+
+/* Candidate Identity */
+.admin-candidate-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.admin-candidate-identity strong {
+  color: var(--admin-text, #f1f1f1);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.admin-candidate-identity span {
+  color: var(--admin-muted, #a2a2a2);
+  font-size: 11px;
+}
+
+/* Profile Status */
+.admin-candidate-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid var(--admin-border, #292929);
+  border-radius: 5px;
+  background: #181818;
+  color: #c5c5c5;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-candidate-status.status-complete {
+  border-color: rgba(61, 220, 132, 0.3);
+  background: rgba(61, 220, 132, 0.08);
+  color: #3ddc84;
+}
+
+.admin-candidate-status.status-incomplete {
+  border-color: rgba(234, 179, 8, 0.3);
+  background: rgba(234, 179, 8, 0.08);
+  color: #eab308;
+}
+
+/* Action Column */
+.admin-candidate-table th:last-child,
+.admin-candidate-table td:last-child {
+  width: 125px;
+  text-align: center;
+}
+
+/* View Profile Button */
+.admin-candidate-view-btn {
+  min-width: 95px;
+  padding: 9px 13px;
+  border: 1px solid #3ddc84;
+  border-radius: 6px;
+  background: rgba(61, 220, 132, 0.08);
+  color: #3ddc84;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.admin-candidate-view-btn:hover {
+  background: #3ddc84;
+  color: #090909;
+}
+
+.admin-candidate-view-btn:focus-visible {
+  outline: 2px solid #3ddc84;
+  outline-offset: 3px;
+}
+
+/* Empty State */
+.admin-candidate-table .admin-empty-state {
+  padding: 45px 20px;
+  color: var(--admin-muted, #a2a2a2);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Tablet */
+@media (max-width: 1100px) {
+  .admin-candidates-page .admin-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Small Screens */
+@media (max-width: 768px) {
+  .admin-layout .admin-sidebar {
+    width: 190px;
+  }
+
+  .admin-layout .admin-main {
+    width: calc(100% - 190px);
+    margin-left: 190px;
+    padding: 24px 18px;
+  }
+
+  .admin-candidates-page .admin-page-heading h1 {
+    font-size: 23px;
+  }
+
+  .admin-candidate-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .admin-candidate-toolbar input,
+  .admin-candidate-toolbar select {
+    width: 100%;
+    max-width: none;
+  }
+
+  .admin-candidate-section {
+    margin-top: 30px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 550px) {
+  .admin-layout {
+    flex-direction: column;
+  }
+
+  .admin-layout .admin-sidebar {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    height: auto;
+    min-height: auto;
+  }
+
+  .admin-layout .admin-main {
+    width: 100%;
+    height: auto;
+    min-height: 100vh;
+    margin-left: 0;
+    padding: 22px 16px;
+    overflow: visible;
+  }
+
+  .admin-candidates-page .admin-page-heading {
+    margin-top: 24px;
+  }
+
+  .admin-candidates-page .admin-page-heading h1 {
+    font-size: 21px;
+  }
+
+  .admin-candidates-page .admin-stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-candidate-table th,
+  .admin-candidate-table td {
+    padding: 14px;
+  }
+}
