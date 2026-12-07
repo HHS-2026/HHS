@@ -39,10 +39,11 @@ function SignUp() {
       setPasswordVisible(false);
       // navigate(ROUTES.login);
       navigate(ROUTES.login, {
-  state: {
-    message: "Account created successfully. Please log in."
-  }
-});
+        state: {
+          message:
+            result.message || "Account created successfully. Please log in.",
+        },
+      });
     } catch (error) {
       setMessage(error.message || "Something went wrong.");
     } finally {

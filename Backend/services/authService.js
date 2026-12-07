@@ -1,6 +1,44 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+import Plan from "../models/Plan.js";
+
+const ROLE_TO_PLAN_TYPE = {
+  candidate: "Candidate",
+  company: "Companies",
+};
+
+const findFreePlanForRole = async (role) => {
+  const planType = ROLE_TO_PLAN_TYPE[role];
+  if (!planType) return null;
+
+  const exactFreePlan = await Plan.findOne({
+    type: planType,
+    title: { $regex: /^free$/i },
+  })
+    .sort({ createdAt: -1 })
+    .lean();
+
+  if (exactFreePlan) return exactFreePlan;
+
+  return Plan.findOne({
+    type: planType,
+    title: { $regex: /\bfree\b/i },
+  })
+    .sort({ createdAt: -1 })
+    .lean();
+};
+
+const formatPlanSummary = (plan) => {
+  if (!plan) return null;
+
+  return {
+    id: plan._id.toString(),
+    type: plan.type,
+    title: plan.title,
+    detail: plan.detail,
+  };
+};
 
 export const loginUser = async (email, password) => {
   const normalizedEmail = email.trim().toLowerCase();
@@ -8,7 +46,9 @@ export const loginUser = async (email, password) => {
   // Password aur security fields explicitly select karna
   const user = await User.findOne({
     email: normalizedEmail,
-  }).select("+password +failedLoginAttempts +lockedUntil");
+  })
+    .select("+password +failedLoginAttempts +lockedUntil")
+    .populate("subscriptionPlan", "type title detail");
 
   if (!user) {
     throw new Error("Invalid email or password.");
@@ -71,6 +111,8 @@ export const loginUser = async (email, password) => {
       email: user.email,
       role: user.role,
       isEmailVerified: user.isEmailVerified,
+      subscriptionPlan: formatPlanSummary(user.subscriptionPlan),
+      subscriptionAssignedAt: user.subscriptionAssignedAt || null,
     },
   };
 };
@@ -90,14 +132,21 @@ export const registerUser = async (email, password, role) => {
     throw error;
   }
 
-  // Password ko hash karna
-  const hashedPassword = await bcrypt.hash(password, 12);
+  // Detect role (candidate/company) and find matching Free plan in subscription collection
+  const [hashedPassword, freePlan] = await Promise.all([
+    bcrypt.hash(password, 12),
+    findFreePlanForRole(role),
+  ]);
+
+  const subscriptionAssignedAt = freePlan ? new Date() : null;
 
   // Database mein user create karna
   const user = await User.create({
     email: normalizedEmail,
     password: hashedPassword,
     role,
+    subscriptionPlan: freePlan?._id || null,
+    subscriptionAssignedAt,
   });
 
   // Password response mein return nahi karna
@@ -106,6 +155,8 @@ export const registerUser = async (email, password, role) => {
     email: user.email,
     role: user.role,
     isEmailVerified: user.isEmailVerified,
+    subscriptionPlan: formatPlanSummary(freePlan),
+    subscriptionAssignedAt,
   };
 };
 

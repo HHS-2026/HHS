@@ -84,7 +84,9 @@ export const register = async (req, res, next) => {
 
     return res.status(201).json({
       success: true,
-      message: "Account created successfully. Please log in.",
+      message: user.subscriptionPlan
+        ? `Account created successfully with the ${user.subscriptionPlan.title} plan. Please log in.`
+        : "Account created successfully. Please log in.",
       data: { user },
     });
   } catch (error) {

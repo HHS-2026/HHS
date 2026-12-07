@@ -14,6 +14,7 @@ import {
   reviewRecruiter,
   getAllCandidates,
   getCandidateById,
+  assignProjectToCandidate,
    getAllJobs,
   getJobById,
 } from "../controllers/adminController.js";
@@ -22,6 +23,24 @@ import {
   viewCompanyDocument,
   viewRecruiterDocument,
 } from "../controllers/adminDocumentController.js";
+
+import {
+  getAllProjects,
+  getProjectById,
+  createProject,
+  updateProject,
+  deleteProject,
+} from "../controllers/adminProjectController.js";
+
+import {
+  getAllPlans,
+  getPlanById,
+  createPlan,
+  updatePlan,
+  deletePlan,
+} from "../controllers/adminPlanController.js";
+
+import { analyzeCandidateProfile } from "../controllers/adminAiController.js";
 
 import {
   protect,
@@ -81,9 +100,25 @@ router.patch(
 // Candidate management
 router.get("/candidates", getAllCandidates);
 router.get("/candidates/:id", getCandidateById);
+router.patch("/candidates/:id/assign-project", assignProjectToCandidate);
+router.post("/candidates/:id/ai-analysis", analyzeCandidateProfile);
 
 // Job Management
 router.get("/jobs", getAllJobs);
 router.get("/jobs/:id", getJobById);
+
+// Project Management
+router.get("/projects", getAllProjects);
+router.get("/projects/:id", getProjectById);
+router.post("/projects", createProject);
+router.put("/projects/:id", updateProject);
+router.delete("/projects/:id", deleteProject);
+
+// Plan Management
+router.get("/plans", getAllPlans);
+router.get("/plans/:id", getPlanById);
+router.post("/plans", createPlan);
+router.put("/plans/:id", updatePlan);
+router.delete("/plans/:id", deletePlan);
 
 export default router;

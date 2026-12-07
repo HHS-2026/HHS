@@ -30,7 +30,8 @@ app.use(
 );
 
 // Parse JSON request bodies
-app.use(express.json({ limit: "10kb" }));
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
 // API rate limiting
 const apiLimiter = rateLimit({

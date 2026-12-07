@@ -1,10 +1,15 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import AdminSidebar from "../components/AdminSidebar";
 import AdminHeader from "../components/AdminHeader";
-import { getCandidateById } from "../services/adminService";
+import {
+  getCandidateById,
+  getAllProjects,
+  assignProjectToCandidate,
+  analyzeCandidateProfile,
+} from "../services/adminService";
 
 import "./AdminCandidateDetailsPage.css";
 
@@ -15,6 +20,22 @@ function AdminCandidateDetailsPage() {
   const [candidate, setCandidate] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [feedback, setFeedback] = useState({ type: "", message: "" });
+
+  // Assign Project Modal state
+  const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+  const [projects, setProjects] = useState([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
+  const [projectsError, setProjectsError] = useState("");
+  const [projectSearch, setProjectSearch] = useState("");
+  const [selectedProjectId, setSelectedProjectId] = useState("");
+  const [savingAssignment, setSavingAssignment] = useState(false);
+  const [selectedMonth, setSelectedMonth] = useState("All");
+
+  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState("");
+  const [aiResult, setAiResult] = useState(null);
 
   // Fetch candidate details from backend
   useEffect(() => {
@@ -49,6 +70,124 @@ function AdminCandidateDetailsPage() {
       isMounted = false;
     };
   }, [id]);
+
+  useEffect(() => {
+    if (!feedback.message) return;
+    const timer = setTimeout(() => {
+      setFeedback({ type: "", message: "" });
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+
+  useEffect(() => {
+    if (!isAssignModalOpen && !isAiModalOpen) return;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        if (isAssignModalOpen && !savingAssignment) {
+          setIsAssignModalOpen(false);
+        }
+        if (isAiModalOpen && !aiLoading) {
+          setIsAiModalOpen(false);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isAssignModalOpen, savingAssignment, isAiModalOpen, aiLoading]);
+
+  const runAiAnalysis = async () => {
+    setIsAiModalOpen(true);
+    setAiLoading(true);
+    setAiError("");
+    setAiResult(null);
+
+    try {
+      const response = await analyzeCandidateProfile(id);
+      setAiResult(response.data || null);
+    } catch (err) {
+      setAiError(err.message || "Unable to run AI analysis.");
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const closeAiModal = () => {
+    if (aiLoading) return;
+    setIsAiModalOpen(false);
+  };
+
+  const openAssignModal = async () => {
+    setIsAssignModalOpen(true);
+    setProjectsError("");
+    setProjectSearch("");
+    setSelectedProjectId("");
+
+    try {
+      setProjectsLoading(true);
+      const response = await getAllProjects({
+        page: 1,
+        limit: 100,
+        excludeCandidateId: id,
+      });
+      setProjects(response.data || []);
+    } catch (err) {
+      setProjectsError(err.message || "Unable to load projects.");
+      setProjects([]);
+    } finally {
+      setProjectsLoading(false);
+    }
+  };
+
+  const closeAssignModal = () => {
+    if (savingAssignment) return;
+    setIsAssignModalOpen(false);
+    setProjectsError("");
+  };
+
+  const handleSaveAssignedProject = async () => {
+    if (!selectedProjectId) {
+      setProjectsError("Please select a project first.");
+      return;
+    }
+
+    try {
+      setSavingAssignment(true);
+      setProjectsError("");
+
+      const response = await assignProjectToCandidate(id, selectedProjectId);
+
+      if (response.data) {
+        setCandidate(response.data);
+      }
+
+      setIsAssignModalOpen(false);
+      setFeedback({
+        type: "success",
+        message: response.message || "Project assigned successfully.",
+      });
+    } catch (err) {
+      setProjectsError(err.message || "Unable to assign project.");
+    } finally {
+      setSavingAssignment(false);
+    }
+  };
+
+  const filteredProjects = useMemo(() => {
+    const query = projectSearch.trim().toLowerCase();
+    if (!query) return projects;
+
+    return projects.filter((project) => {
+      const displayType = project.type || project.subType || "";
+      return (
+        (project.name || "").toLowerCase().includes(query) ||
+        (project.level || "").toLowerCase().includes(query) ||
+        displayType.toLowerCase().includes(query) ||
+        (project.description || "").toLowerCase().includes(query)
+      );
+    });
+  }, [projects, projectSearch]);
 
   const showValue = (value) => {
     if (value === 0) return "0";
@@ -96,6 +235,67 @@ function AdminCandidateDetailsPage() {
     ].filter(Boolean).join(" ");
   };
 
+  const assignedProjects = useMemo(() => {
+    if (!candidate) return [];
+    if (Array.isArray(candidate.assignedProjects) && candidate.assignedProjects.length > 0) {
+      return candidate.assignedProjects.filter((item) => item?.project);
+    }
+    if (candidate.assignedProject) {
+      return [
+        {
+          project: candidate.assignedProject,
+          assignedAt: candidate.assignedProjectAt || null,
+        },
+      ];
+    }
+    return [];
+  }, [candidate]);
+
+  const assignedProjectsByMonth = useMemo(() => {
+    const groupsMap = new Map();
+
+    const sorted = [...assignedProjects].sort((a, b) => {
+      const timeA = a.assignedAt ? new Date(a.assignedAt).getTime() : 0;
+      const timeB = b.assignedAt ? new Date(b.assignedAt).getTime() : 0;
+      return timeB - timeA;
+    });
+
+    for (const entry of sorted) {
+      const parsed = entry.assignedAt ? new Date(entry.assignedAt) : null;
+      const isValidDate = parsed && !Number.isNaN(parsed.getTime());
+
+      const key = isValidDate
+        ? `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}`
+        : "unknown";
+
+      const label = isValidDate
+        ? parsed.toLocaleDateString("en-GB", {
+            month: "long",
+            year: "numeric",
+          })
+        : "Unknown Date";
+
+      if (!groupsMap.has(key)) {
+        groupsMap.set(key, { key, label, items: [] });
+      }
+      groupsMap.get(key).items.push(entry);
+    }
+
+    return Array.from(groupsMap.values());
+  }, [assignedProjects]);
+
+  const visibleMonthGroups = useMemo(() => {
+    if (selectedMonth === "All") return assignedProjectsByMonth;
+    return assignedProjectsByMonth.filter((group) => group.key === selectedMonth);
+  }, [assignedProjectsByMonth, selectedMonth]);
+
+  const isPaidPlan = Boolean(candidate?.isPaidPlan);
+  const maxAssignedProjects = isPaidPlan
+    ? null
+    : candidate?.maxAssignedProjects ?? 1;
+  const canAssignMoreProjects =
+    isPaidPlan || assignedProjects.length < maxAssignedProjects;
+
   const InfoItem = ({ label, value }) => (
     <div className="recruiter-info-item">
       <span className="recruiter-info-label">{label}</span>
@@ -133,11 +333,48 @@ function AdminCandidateDetailsPage() {
             </div>
 
             {candidate && (
-              <span className="candidate-profile-status">
-                {formatStatus(candidate.profileStatus)}
-              </span>
+              <div className="candidate-header-actions">
+                <button
+                  type="button"
+                  className="candidate-ai-analysis-btn"
+                  onClick={runAiAnalysis}
+                  disabled={aiLoading}
+                >
+                  ✦ AI Analysis
+                </button>
+
+                {canAssignMoreProjects && (
+                  <button
+                    type="button"
+                    className="candidate-assign-project-btn"
+                    onClick={openAssignModal}
+                  >
+                    Assign Project
+                  </button>
+                )}
+
+                <span className="candidate-profile-status">
+                  {formatStatus(candidate.profileStatus)}
+                </span>
+              </div>
             )}
           </div>
+
+          {feedback.message && (
+            <div
+              role="status"
+              className={`candidate-assign-feedback feedback-${feedback.type}`}
+            >
+              <span>{feedback.message}</span>
+              <button
+                type="button"
+                aria-label="Dismiss notification"
+                onClick={() => setFeedback({ type: "", message: "" })}
+              >
+                ×
+              </button>
+            </div>
+          )}
 
           {/* Candidate ID */}
           <div className="recruiter-review-id">
@@ -174,6 +411,111 @@ function AdminCandidateDetailsPage() {
           {/* Candidate Details */}
           {!loading && !error && candidate && (
             <>
+              {/* Assigned Project(s) */}
+              <section className="recruiter-review-section">
+                <div className="candidate-assigned-header">
+                  <h2>{isPaidPlan ? "Assigned Projects" : "Assigned Project"}</h2>
+
+                  <div className="candidate-assigned-meta">
+                    {candidate.subscriptionPlan?.title && (
+                      <span
+                        className={`candidate-plan-badge ${
+                          isPaidPlan ? "plan-paid" : "plan-free"
+                        }`}
+                      >
+                        {candidate.subscriptionPlan.title}
+                      </span>
+                    )}
+
+                    {isPaidPlan && (
+                      <span className="candidate-project-quota">
+                        {assignedProjects.length}{" "}
+                        {assignedProjects.length === 1 ? "project" : "projects"} assigned
+                      </span>
+                    )}
+
+                    {assignedProjectsByMonth.length > 0 && (
+                      <select
+                        className="candidate-month-filter"
+                        aria-label="Filter assigned projects by month"
+                        value={selectedMonth}
+                        onChange={(e) => setSelectedMonth(e.target.value)}
+                      >
+                        <option value="All">All Months</option>
+                        {assignedProjectsByMonth.map((group) => (
+                          <option key={group.key} value={group.key}>
+                            {group.label} ({group.items.length})
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                </div>
+
+                {assignedProjects.length > 0 ? (
+                  <div className="candidate-assigned-month-groups">
+                    {visibleMonthGroups.map((group) => (
+                      <div className="candidate-month-group" key={group.key}>
+                        <div className="candidate-month-group-header">
+                          <span className="candidate-month-title">
+                            {group.label}
+                          </span>
+                          <span className="candidate-month-count">
+                            {group.items.length}{" "}
+                            {group.items.length === 1 ? "project" : "projects"}
+                          </span>
+                        </div>
+
+                        <div className="candidate-assigned-projects-list">
+                          {group.items.map((entry, index) => {
+                            const projectItem = entry.project;
+                            if (!projectItem) return null;
+
+                            return (
+                              <div
+                                className="candidate-assigned-project-card"
+                                key={projectItem._id || index}
+                              >
+                                <div className="candidate-assigned-project-top">
+                                  <div>
+                                    <h4>{showValue(projectItem.name)}</h4>
+                                    <span className="candidate-assigned-date">
+                                      Assigned on {formatDate(entry.assignedAt)}
+                                    </span>
+                                  </div>
+
+                                  <div className="candidate-assigned-badges">
+                                    <span
+                                      className={`candidate-project-level level-${(
+                                        projectItem.level || ""
+                                      ).toLowerCase()}`}
+                                    >
+                                      {showValue(projectItem.level)}
+                                    </span>
+
+                                    <span className="candidate-project-type">
+                                      {showValue(
+                                        projectItem.type || projectItem.subType
+                                      )}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="recruiter-section-description">
+                    {isPaidPlan
+                      ? 'No projects assigned yet. Click "Assign Project" to assign projects to this candidate.'
+                      : 'No project assigned yet. Click "Assign Project" to assign one to this candidate.'}
+                  </p>
+                )}
+              </section>
+
               {/* Personal Information */}
               <section className="recruiter-review-section">
                 <h2>Personal Information</h2>
@@ -505,6 +847,312 @@ function AdminCandidateDetailsPage() {
 
         </div>
       </main>
+
+      {/* AI Analysis Modal */}
+      {isAiModalOpen && (
+        <div
+          className="assign-project-modal-backdrop"
+          onClick={closeAiModal}
+        >
+          <div
+            className="assign-project-modal ai-analysis-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ai-analysis-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="assign-project-modal-header">
+              <div>
+                <p>AI PROFILE EVALUATION</p>
+                <h2 id="ai-analysis-modal-title">AI Candidate Analysis</h2>
+              </div>
+
+              <button
+                type="button"
+                className="assign-project-modal-close"
+                aria-label="Close modal"
+                disabled={aiLoading}
+                onClick={closeAiModal}
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="ai-analysis-content">
+              {aiLoading ? (
+                <div className="ai-analysis-loading">
+                  <div className="ai-analysis-spinner" />
+                  <strong>Analyzing candidate profile...</strong>
+                  <span>
+                    Evaluating skills, experience, specialization, and best
+                    project fit.
+                  </span>
+                </div>
+              ) : aiError ? (
+                <div className="ai-analysis-error-box">
+                  <p>{aiError}</p>
+                  <button
+                    type="button"
+                    className="candidate-assign-project-btn"
+                    onClick={runAiAnalysis}
+                  >
+                    Try Again
+                  </button>
+                </div>
+              ) : aiResult?.analysis ? (
+                <>
+                  {/* Top Badges */}
+                  <div className="ai-analysis-highlights">
+                    <div className="ai-highlight-card">
+                      <span>Estimated Level</span>
+                      <span
+                        className={`candidate-project-level level-${(
+                          aiResult.analysis.estimatedLevel || ""
+                        ).toLowerCase()}`}
+                      >
+                        {aiResult.analysis.estimatedLevel}
+                      </span>
+                    </div>
+
+                    <div className="ai-highlight-card">
+                      <span>Recommended Project Type</span>
+                      <span className="candidate-project-type">
+                        {aiResult.analysis.recommendedProjectType}
+                      </span>
+                    </div>
+
+                    <div className="ai-highlight-card ai-highlight-wide">
+                      <span>Specialization</span>
+                      <strong>{aiResult.analysis.specialization}</strong>
+                    </div>
+                  </div>
+
+                  {/* Summary */}
+                  <div className="ai-analysis-block">
+                    <h3>Profile Summary</h3>
+                    <p>{aiResult.analysis.summary}</p>
+                  </div>
+
+                  {/* Level & Project Fit */}
+                  <div className="ai-analysis-grid">
+                    <div className="ai-analysis-block">
+                      <h3>Level Assessment</h3>
+                      <p>{aiResult.analysis.levelReason}</p>
+                    </div>
+
+                    <div className="ai-analysis-block">
+                      <h3>Project Recommendation</h3>
+                      <p>{aiResult.analysis.projectRecommendation}</p>
+                    </div>
+                  </div>
+
+                  {/* Strengths & Gaps */}
+                  <div className="ai-analysis-grid">
+                    <div className="ai-analysis-block">
+                      <h3>Key Strengths</h3>
+                      {aiResult.analysis.strengths?.length > 0 ? (
+                        <ul className="ai-analysis-list ai-list-strengths">
+                          {aiResult.analysis.strengths.map((item, idx) => (
+                            <li key={idx}>{item}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p>No specific strengths identified yet.</p>
+                      )}
+                    </div>
+
+                    <div className="ai-analysis-block">
+                      <h3>Profile Gaps / Notes</h3>
+                      {aiResult.analysis.profileGaps?.length > 0 ? (
+                        <ul className="ai-analysis-list ai-list-gaps">
+                          {aiResult.analysis.profileGaps.map((item, idx) => (
+                            <li key={idx}>{item}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p>Profile looks complete.</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Matching Available Projects from DB */}
+                  {aiResult.matchingProjects?.length > 0 && (
+                    <div className="ai-analysis-block">
+                      <h3>Suggested Available Projects</h3>
+                      <div className="ai-matching-projects">
+                        {aiResult.matchingProjects.map((proj) => (
+                          <div className="ai-matching-project-item" key={proj._id}>
+                            <strong>{proj.name}</strong>
+                            <div className="assign-project-option-badges">
+                              <span
+                                className={`candidate-project-level level-${(
+                                  proj.level || ""
+                                ).toLowerCase()}`}
+                              >
+                                {proj.level}
+                              </span>
+                              <span className="candidate-project-type">
+                                {proj.type}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : null}
+            </div>
+
+            <div className="assign-project-modal-footer">
+              <button
+                type="button"
+                className="assign-project-cancel-btn"
+                disabled={aiLoading}
+                onClick={closeAiModal}
+              >
+                Close
+              </button>
+
+              {!aiLoading && aiResult && (
+                <button
+                  type="button"
+                  className="assign-project-save-btn"
+                  onClick={runAiAnalysis}
+                >
+                  Re-analyze
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Assign Project Modal */}
+      {isAssignModalOpen && (
+        <div
+          className="assign-project-modal-backdrop"
+          onClick={closeAssignModal}
+        >
+          <div
+            className="assign-project-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="assign-project-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="assign-project-modal-header">
+              <div>
+                <p>CANDIDATE ASSIGNMENT</p>
+                <h2 id="assign-project-modal-title">Assign Project</h2>
+              </div>
+
+              <button
+                type="button"
+                className="assign-project-modal-close"
+                aria-label="Close modal"
+                disabled={savingAssignment}
+                onClick={closeAssignModal}
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="assign-project-search">
+              <input
+                type="text"
+                placeholder="Search projects by name, level or type..."
+                value={projectSearch}
+                onChange={(e) => setProjectSearch(e.target.value)}
+              />
+            </div>
+
+            {projectsError && (
+              <div className="assign-project-error">{projectsError}</div>
+            )}
+
+            <div className="assign-project-list">
+              {projectsLoading ? (
+                <div className="assign-project-empty">Loading projects...</div>
+              ) : filteredProjects.length === 0 ? (
+                <div className="assign-project-empty">
+                  {projects.length === 0
+                    ? "No projects available. Create a project first in the Projects module."
+                    : "No projects match your search."}
+                </div>
+              ) : (
+                filteredProjects.map((project) => {
+                  const isSelected = selectedProjectId === project._id;
+                  const displayType =
+                    project.type === "Developer" && project.subType
+                      ? project.subType
+                      : project.type || project.subType || "—";
+
+                  return (
+                    <button
+                      key={project._id}
+                      type="button"
+                      className={`assign-project-option ${
+                        isSelected ? "selected" : ""
+                      }`}
+                      onClick={() => {
+                        setSelectedProjectId(project._id);
+                        setProjectsError("");
+                      }}
+                    >
+                      <div className="assign-project-option-top">
+                        <div className="assign-project-option-title">
+                          <span
+                            className={`assign-project-radio ${
+                              isSelected ? "checked" : ""
+                            }`}
+                          >
+                            {isSelected ? "✓" : ""}
+                          </span>
+                          <strong>{project.name}</strong>
+                        </div>
+
+                        <div className="assign-project-option-badges">
+                          <span
+                            className={`candidate-project-level level-${(
+                              project.level || ""
+                            ).toLowerCase()}`}
+                          >
+                            {project.level}
+                          </span>
+                          <span className="candidate-project-type">
+                            {displayType}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="assign-project-modal-footer">
+              <button
+                type="button"
+                className="assign-project-cancel-btn"
+                disabled={savingAssignment}
+                onClick={closeAssignModal}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="assign-project-save-btn"
+                disabled={savingAssignment || !selectedProjectId}
+                onClick={handleSaveAssignedProject}
+              >
+                {savingAssignment ? "Saving..." : "Save"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

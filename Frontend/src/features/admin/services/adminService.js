@@ -177,6 +177,21 @@ export const getCandidateById = async (candidateId) => {
   return adminRequest(`/candidates/${candidateId}`);
 };
 
+// Assign Project to Candidate
+export const assignProjectToCandidate = async (candidateId, projectId) => {
+  return adminRequest(`/candidates/${candidateId}/assign-project`, {
+    method: "PATCH",
+    body: JSON.stringify({ projectId }),
+  });
+};
+
+// Live AI Analysis for Candidate Profile
+export const analyzeCandidateProfile = async (candidateId) => {
+  return adminRequest(`/candidates/${candidateId}/ai-analysis`, {
+    method: "POST",
+  });
+};
+
 // =====================================
 // Admin Job Management APIs
 // =====================================
@@ -199,5 +214,87 @@ export const getAllJobs = async (params = {}) => {
 // Get Single Job Details
 export const getJobById = async (jobId) => {
   return adminRequest(`/jobs/${jobId}`);
+};
+
+// =====================================
+// Admin Project Management APIs
+// =====================================
+
+export const getAllProjects = async (params = {}) => {
+  const queryParams = new URLSearchParams();
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      queryParams.append(key, value);
+    }
+  });
+
+  const query = queryParams.toString();
+  return adminRequest(`/projects${query ? `?${query}` : ""}`);
+};
+
+export const getProjectById = async (projectId) => {
+  return adminRequest(`/projects/${projectId}`);
+};
+
+export const createProject = async (projectData) => {
+  return adminRequest("/projects", {
+    method: "POST",
+    body: JSON.stringify(projectData),
+  });
+};
+
+export const updateProject = async (projectId, projectData) => {
+  return adminRequest(`/projects/${projectId}`, {
+    method: "PUT",
+    body: JSON.stringify(projectData),
+  });
+};
+
+export const deleteProject = async (projectId) => {
+  return adminRequest(`/projects/${projectId}`, {
+    method: "DELETE",
+  });
+};
+
+// =====================================
+// Admin Plan Management  APIs
+// =====================================
+
+export const getAllPlans = async (params = {}) => {
+  const queryParams = new URLSearchParams();
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      queryParams.append(key, value);
+    }
+  });
+
+  const query = queryParams.toString();
+  return adminRequest(`/plans${query ? `?${query}` : ""}`);
+};
+
+export const getPlanById = async (planId) => {
+  return adminRequest(`/plans/${planId}`);
+};
+
+export const createPlan = async (planData) => {
+  return adminRequest("/plans", {
+    method: "POST",
+    body: JSON.stringify(planData),
+  });
+};
+
+export const updatePlan = async (planId, planData) => {
+  return adminRequest(`/plans/${planId}`, {
+    method: "PUT",
+    body: JSON.stringify(planData),
+  });
+};
+
+export const deletePlan = async (planId) => {
+  return adminRequest(`/plans/${planId}`, {
+    method: "DELETE",
+  });
 };
 

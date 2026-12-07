@@ -322,6 +322,32 @@ const candidateSchema = new Schema(
       enum: ["Public", "Private"],
       default: "Public",
     },
+
+    assignedProject: {
+      type: Schema.Types.ObjectId,
+      ref: "Project",
+      default: null,
+    },
+    assignedProjectAt: {
+      type: Date,
+      default: null,
+    },
+    assignedProjects: {
+      type: [
+        {
+          project: {
+            type: Schema.Types.ObjectId,
+            ref: "Project",
+            required: true,
+          },
+          assignedAt: {
+            type: Date,
+            default: Date.now,
+          },
+        },
+      ],
+      default: [],
+    },
   },
   {
     timestamps: true,
