@@ -1,0 +1,214 @@
+
+import mongoose from "mongoose";
+
+import Company from "../models/Company.js";
+import Job from "../models/Job.js";
+
+const allowedJobFields = [
+  "title",
+  "description",
+  "responsibilities",
+  "requirements",
+  "location",
+  "employmentType",
+  "workMode",
+  "experienceLevel",
+  "salary",
+  "requiredSkills",
+  "applicationDeadline",
+];
+
+// Create consistent service errors
+const createError = (message, statusCode) => {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+};
+
+// Find logged-in company's profile
+const getCompanyByUserId = async (userId) => {
+  const company = await Company.findOne({ user: userId });
+
+  if (!company) {
+    throw createError("Company profile not found.", 404);
+  }
+
+  return company;
+};
+
+// Validate job ID
+const validateJobId = (jobId) => {
+  if (!mongoose.isValidObjectId(jobId)) {
+    throw createError("Invalid job ID.", 400);
+  }
+};
+
+// Find a job belonging to the logged-in company
+const getCompanyJob = async (companyId, jobId) => {
+  validateJobId(jobId);
+
+  const job = await Job.findOne({
+    _id: jobId,
+    company: companyId,
+  });
+
+  if (!job) {
+    throw createError("Job not found.", 404);
+  }
+
+  return job;
+};
+
+// Keep only permitted fields
+const getCleanJobData = (jobData) => {
+  const cleanData = {};
+
+  for (const field of allowedJobFields) {
+    if (jobData[field] !== undefined) {
+      cleanData[field] = jobData[field];
+    }
+  }
+
+  return cleanData;
+};
+
+// Validate salary range when both values are provided
+const validateSalary = (salary) => {
+  if (!salary || typeof salary !== "object") return;
+
+  const { min, max } = salary;
+
+  if (
+    min !== null &&
+    min !== undefined &&
+    max !== null &&
+    max !== undefined &&
+    Number(min) > Number(max)
+  ) {
+    throw createError(
+      "Minimum salary cannot be greater than maximum salary.",
+      400
+    );
+  }
+};
+
+// Create a job
+export const createCompanyJob = async (userId, jobData) => {
+  const company = await getCompanyByUserId(userId);
+
+  const status = jobData.status || "Draft";
+
+  if (!["Draft", "Published"].includes(status)) {
+    throw createError("Invalid job status.", 400);
+  }
+
+  if (
+    status === "Published" &&
+    company.verificationStatus !== "approved"
+  ) {
+    throw createError(
+      "Your company must be approved before publishing jobs.",
+      403
+    );
+  }
+
+  const cleanData = getCleanJobData(jobData);
+
+  validateSalary(cleanData.salary);
+
+  const job = await Job.create({
+    ...cleanData,
+    company: company._id,
+    status,
+    publishedAt: status === "Published" ? new Date() : null,
+  });
+
+  return job;
+};
+
+// Get all jobs belonging to logged-in company
+export const getCompanyJobs = async (userId) => {
+  const company = await getCompanyByUserId(userId);
+
+  return Job.find({ company: company._id })
+    .sort({ createdAt: -1 });
+};
+
+// Update a company's job
+export const updateCompanyJob = async (
+  userId,
+  jobId,
+  jobData
+) => {
+  const company = await getCompanyByUserId(userId);
+
+  const job = await getCompanyJob(company._id, jobId);
+
+  if (job.status === "Closed") {
+    throw createError("Closed jobs cannot be edited.", 400);
+  }
+
+  const cleanData = getCleanJobData(jobData);
+
+  if (cleanData.salary !== undefined) {
+    validateSalary(cleanData.salary);
+  }
+
+  for (const field of allowedJobFields) {
+    if (cleanData[field] !== undefined) {
+      job.set(field, cleanData[field]);
+    }
+  }
+
+  await job.save();
+
+  return job;
+};
+
+// Publish a draft job
+export const publishCompanyJob = async (userId, jobId) => {
+  const company = await getCompanyByUserId(userId);
+
+  if (company.verificationStatus !== "approved") {
+    throw createError(
+      "Your company must be approved before publishing jobs.",
+      403
+    );
+  }
+
+  const job = await getCompanyJob(company._id, jobId);
+
+  if (job.status !== "Draft") {
+    throw createError(
+      "Only draft jobs can be published.",
+      400
+    );
+  }
+
+  job.status = "Published";
+  job.publishedAt = new Date();
+
+  await job.save();
+
+  return job;
+};
+
+// Close a published job
+export const closeCompanyJob = async (userId, jobId) => {
+  const company = await getCompanyByUserId(userId);
+
+  const job = await getCompanyJob(company._id, jobId);
+
+  if (job.status !== "Published") {
+    throw createError(
+      "Only published jobs can be closed.",
+      400
+    );
+  }
+
+  job.status = "Closed";
+
+  await job.save();
+
+  return job;
+};

@@ -1,0 +1,223 @@
+
+/* Company Verification Page */
+
+.admin-page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 30px;
+  margin-bottom: 28px;
+}
+
+.admin-page-heading p {
+  margin: 0 0 9px;
+  color: var(--admin-dim, #737373);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.admin-page-heading h1 {
+  margin: 0;
+  color: var(--admin-text, #f1f1f1);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.admin-page-heading span {
+  display: block;
+  margin-top: 8px;
+  color: var(--admin-muted, #a2a2a2);
+  font-size: 13px;
+}
+
+/* Company Statistics */
+
+.admin-companies-page .admin-stats-grid {
+  margin-top: 0;
+}
+
+/* Company Requests Section */
+
+.admin-company-section {
+  margin-top: 38px;
+}
+
+.admin-company-section .admin-section-heading {
+  margin-bottom: 20px;
+}
+
+.admin-company-section .admin-section-heading h2 {
+  color: var(--admin-text, #f1f1f1);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Search and Filter */
+
+.admin-company-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.admin-company-toolbar input,
+.admin-company-toolbar select {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--admin-border, #292929);
+  border-radius: 8px;
+  outline: none;
+  background: var(--admin-panel, #101010);
+  color: var(--admin-text, #f1f1f1);
+  font-family: inherit;
+  font-size: 13px;
+  transition: border-color 0.2s ease;
+}
+
+.admin-company-toolbar input {
+  width: 100%;
+  max-width: 360px;
+}
+
+.admin-company-toolbar select {
+  width: 180px;
+  cursor: pointer;
+}
+
+.admin-company-toolbar input::placeholder {
+  color: var(--admin-dim, #737373);
+}
+
+.admin-company-toolbar input:focus,
+.admin-company-toolbar select:focus {
+  border-color: #777;
+}
+
+/* Table Container */
+
+.admin-company-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--admin-border, #292929);
+  border-radius: 10px;
+  background: var(--admin-panel, #101010);
+}
+
+.admin-company-table {
+  width: 100%;
+  min-width: 750px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-company-table thead {
+  background: #151515;
+}
+
+.admin-company-table th {
+  padding: 17px 20px;
+  border-bottom: 1px solid var(--admin-border, #292929);
+  color: var(--admin-muted, #a2a2a2);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.admin-company-table td {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--admin-border-soft, #202020);
+  color: var(--admin-text, #f1f1f1);
+  font-size: 13px;
+}
+
+.admin-company-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-company-table tbody tr:hover {
+  background: #151515;
+}
+
+/* Empty State */
+
+.admin-company-table .admin-empty-state {
+  padding: 45px 20px;
+  color: var(--admin-muted, #a2a2a2);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .admin-page-heading h1 {
+    font-size: 23px;
+  }
+
+  .admin-company-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .admin-company-toolbar input,
+  .admin-company-toolbar select {
+    width: 100%;
+    max-width: none;
+  }
+
+  .admin-company-section {
+    margin-top: 30px;
+  }
+}
+
+@media (max-width: 550px) {
+  .admin-page-heading {
+    margin-top: 24px;
+  }
+
+  .admin-page-heading h1 {
+    font-size: 21px;
+  }
+
+  .admin-company-table th,
+  .admin-company-table td {
+    padding: 14px;
+  }
+}
+
+
+/* Review Company Button */
+
+.admin-company-review-btn {
+  min-width: 85px;
+  padding: 9px 15px;
+  border: 1px solid #3ddc84;
+  border-radius: 6px;
+  background: rgba(61, 220, 132, 0.08);
+  color: #3ddc84;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.admin-company-review-btn:hover {
+  background: #3ddc84;
+  color: #090909;
+}
+
+.admin-company-review-btn:focus-visible {
+  outline: 2px solid #3ddc84;
+  outline-offset: 3px;
+}
+
+.admin-company-review-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+

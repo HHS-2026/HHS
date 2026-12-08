@@ -1,0 +1,203 @@
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+// Get authentication token
+const getToken = () => {
+  return sessionStorage.getItem("token");
+};
+
+// Common Admin API request
+const adminRequest = async (endpoint, options = {}) => {
+  const token = getToken();
+
+  if (!token) {
+    throw new Error("Authentication required. Please login again.");
+  }
+
+  const response = await fetch(`${API_URL}/admin${endpoint}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+      ...options.headers,
+    },
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      result.message || "Admin request failed. Please try again."
+    );
+  }
+
+  return result;
+};
+
+// Get Admin Dashboard Statistics
+export const getDashboardStats = async () => {
+  return adminRequest("/dashboard");
+};
+
+// Get All Companies
+export const getAllCompanies = async () => {
+  return adminRequest("/companies");
+};
+
+// Get Pending Companies
+export const getPendingCompanies = async () => {
+  return adminRequest("/companies/pending");
+};
+
+// Get Single Company Details
+export const getCompanyById = async (companyId) => {
+  return adminRequest(`/companies/${companyId}`);
+};
+
+// Review Company Verification
+export const reviewCompany = async (companyId, data) => {
+  return adminRequest(`/companies/${companyId}/review`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+};
+
+// View Company Verification Document
+// type: registration | identity
+export const getCompanyDocument = async (companyId, type) => {
+  const token = getToken();
+
+  if (!token) {
+    throw new Error("Authentication required. Please login again.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/admin/companies/${companyId}/documents/${type}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  if (!response.ok) {
+    let message = "Unable to load company document.";
+
+    try {
+      const result = await response.json();
+      message = result.message || message;
+    } catch {
+      // Keep default error message
+    }
+
+    throw new Error(message);
+  }
+
+  return response.blob();
+};
+
+// Start Company Verification Review
+export const startCompanyReview = async (companyId) => {
+ return adminRequest(`/companies/${companyId}/start-review`, {
+    method: "PATCH",
+  });
+};
+
+// View Recruiter Verification Document
+// type: affiliation | identity
+export const getRecruiterDocument = async (recruiterId, type) => {
+  const token = getToken();
+
+  if (!token) {
+    throw new Error("Authentication required. Please login again.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/admin/recruiters/${recruiterId}/documents/${type}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  if (!response.ok) {
+    let message = "Unable to load recruiter document.";
+
+    try {
+      const result = await response.json();
+      message = result.message || message;
+    } catch {
+      // Keep default error message
+    }
+
+    throw new Error(message);
+  }
+
+  return response.blob();
+};
+
+// Recruiter APIs (Backend integration pending)
+export const getAllRecruiters = async () => {
+  return adminRequest("/recruiters");
+};
+
+// Get Single Recruiter Details
+export const getRecruiterById = async (recruiterId) => {
+  return adminRequest(`/recruiters/${recruiterId}`);
+};
+
+export const getPendingRecruiters = async () => {
+  return adminRequest("/recruiters/pending");
+};
+
+export const reviewRecruiter = async (recruiterId, data) => {
+  return adminRequest(`/recruiters/${recruiterId}/review`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+};
+
+
+// Candidate Management APIs
+
+// Get All Candidates
+export const getAllCandidates = async (params = {}) => {
+  const query = new URLSearchParams(params).toString();
+
+  return adminRequest(
+    `/candidates${query ? `?${query}` : ""}`
+  );
+};
+
+// Get Single Candidate Details
+export const getCandidateById = async (candidateId) => {
+  return adminRequest(`/candidates/${candidateId}`);
+};
+
+// =====================================
+// Admin Job Management APIs
+// =====================================
+
+// Get All Jobs with search, status filter and pagination
+export const getAllJobs = async (params = {}) => {
+  const queryParams = new URLSearchParams();
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      queryParams.append(key, value);
+    }
+  });
+
+  const query = queryParams.toString();
+
+  return adminRequest(`/jobs${query ? `?${query}` : ""}`);
+};
+
+// Get Single Job Details
+export const getJobById = async (jobId) => {
+  return adminRequest(`/jobs/${jobId}`);
+};
+
