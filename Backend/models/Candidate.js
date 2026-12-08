@@ -347,45 +347,76 @@ photo: {
       enum: ["Draft", "Published"],
       default: "Draft",
     },
+
     profileVisibility: {
       type: String,
       enum: ["Public", "Private"],
       default: "Public",
     },
-    privacySettings: {
-  showContactInformation: {
-    type: Boolean,
-    default: false,
-  },
-  showResume: {
-    type: Boolean,
-    default: true,
-  },
-},
 
-// Notification preferences
-notificationSettings: {
-  applicationUpdates: {
-    type: Boolean,
-    default: true,
-  },
-  jobRecommendations: {
-    type: Boolean,
-    default: true,
-  },
-  companyMessages: {
-    type: Boolean,
-    default: true,
-  },
-  emailNotifications: {
-    type: Boolean,
-    default: true,
-  },
-  platformAnnouncements: {
-    type: Boolean,
-    default: true,
-  },
-},
+    // Privacy settings
+    privacySettings: {
+      showContactInformation: {
+        type: Boolean,
+        default: false,
+      },
+      showResume: {
+        type: Boolean,
+        default: true,
+      },
+    },
+
+    // Notification preferences
+    notificationSettings: {
+      applicationUpdates: {
+        type: Boolean,
+        default: true,
+      },
+      jobRecommendations: {
+        type: Boolean,
+        default: true,
+      },
+      companyMessages: {
+        type: Boolean,
+        default: true,
+      },
+      emailNotifications: {
+        type: Boolean,
+        default: true,
+      },
+      platformAnnouncements: {
+        type: Boolean,
+        default: true,
+      },
+    },
+
+    // Assigned project (Talha's feature)
+    assignedProject: {
+      type: Schema.Types.ObjectId,
+      ref: "Project",
+      default: null,
+    },
+    assignedProjectAt: {
+      type: Date,
+      default: null,
+    },
+    assignedProjects: {
+      type: [
+        {
+          project: {
+            type: Schema.Types.ObjectId,
+            ref: "Project",
+            required: true,
+          },
+          assignedAt: {
+            type: Date,
+            default: Date.now,
+          },
+        },
+      ],
+      default: [],
+    },
+
   },
   {
     timestamps: true,

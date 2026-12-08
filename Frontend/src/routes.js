@@ -27,7 +27,11 @@ adminCandidateDetails: '/admin/candidates/:id',
   companyCreateJob: '/company/jobs/create',
 
   adminJobs: "/admin/jobs",
+
 adminJobDetails: "/admin/jobs/:id",
 adminApplications: "/admin/applications",
+  adminJobDetails: "/admin/jobs/:id",
+  adminProjects: "/admin/projects",
+  adminPlans: "/admin/plans",
 
 });

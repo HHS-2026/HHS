@@ -22,6 +22,8 @@ import CompanyJobsPage from '../src/features/Companies/Jobs/pages/CompanyJobsPag
 import CreateJobPage from '../src/features/Companies/Jobs/pages/CreateJobPage'
 import AdminJobsPage from "./features/admin/pages/AdminJobsPage"
 import AdminJobDetailsPage from "./features/admin/pages/AdminJobDetailsPage"
+import AdminProjectsPage from "./features/admin/pages/AdminProjectsPage";
+import AdminPlansPage from "./features/admin/pages/AdminPlansPage";
 import { ROUTES } from '../src/routes'
 import ProtectedRoute from "./shared/components/ProtectedRoute"
 import AdminApplicationsPage from "./features/admin/pages/AdminApplicationsPage"
@@ -240,6 +242,27 @@ function App() {
           path="*"
           element={<Navigate to={ROUTES.login} replace />}
         />
+   
+{/* Admin Projects */}
+<Route
+  path={ROUTES.adminProjects}
+  element={
+    <ProtectedRoute allowedRole="admin">
+      <AdminProjectsPage />
+    </ProtectedRoute>
+  }
+/>
+
+{/* Admin Plans */}
+<Route
+  path={ROUTES.adminPlans}
+  element={
+    <ProtectedRoute allowedRole="admin">
+      <AdminPlansPage />
+    </ProtectedRoute>
+  }
+/>
+
 
       </Routes>
     </BrowserRouter>

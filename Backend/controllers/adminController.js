@@ -6,6 +6,7 @@ import Recruiter from "../models/Recruiter.js";
 import Candidate from "../models/Candidate.js";
 import User from "../models/User.js";
 import Job from "../models/Job.js";
+import Project from "../models/Project.js";
 
 // Remove internal storage keys before sending company data to frontend
 const sanitizeCompany = (company) => {
@@ -631,6 +632,46 @@ export const getAllCandidates = async (req, res, next) => {
 };
 
 
+const getCandidatePlanMeta = (user) => {
+  const plan = user?.subscriptionPlan || null;
+  const isPaidPlan = Boolean(
+    plan && typeof plan.title === "string" && !/\bfree\b/i.test(plan.title.trim())
+  );
+
+  return {
+    subscriptionPlan: plan
+      ? {
+          id: plan._id?.toString(),
+          type: plan.type,
+          title: plan.title,
+        }
+      : null,
+    isPaidPlan,
+    maxAssignedProjects: isPaidPlan ? null : 1,
+  };
+};
+
+const normalizeAssignedProjects = (candidate) => {
+  const list = Array.isArray(candidate?.assignedProjects)
+    ? candidate.assignedProjects.filter((item) => item?.project)
+    : [];
+
+  if (list.length > 0) {
+    return list;
+  }
+
+  if (candidate?.assignedProject) {
+    return [
+      {
+        project: candidate.assignedProject,
+        assignedAt: candidate.assignedProjectAt || null,
+      },
+    ];
+  }
+
+  return [];
+};
+
 // GET /api/admin/candidates/:id
 export const getCandidateById = async (req, res, next) => {
   try {
@@ -644,7 +685,16 @@ export const getCandidateById = async (req, res, next) => {
     }
 
     const candidate = await Candidate.findById(id)
-      .populate("user", "email accountStatus")
+      .populate({
+        path: "user",
+        select: "email accountStatus subscriptionPlan subscriptionAssignedAt",
+        populate: {
+          path: "subscriptionPlan",
+          select: "type title",
+        },
+      })
+      .populate("assignedProject", "name level type createdAt")
+      .populate("assignedProjects.project", "name level type createdAt")
       .lean();
 
     if (!candidate) {
@@ -653,6 +703,9 @@ export const getCandidateById = async (req, res, next) => {
         message: "Candidate not found.",
       });
     }
+
+    const planMeta = getCandidatePlanMeta(candidate.user);
+    const assignedProjects = normalizeAssignedProjects(candidate);
 
     return res.status(200).json({
       success: true,
@@ -664,6 +717,159 @@ export const getCandidateById = async (req, res, next) => {
         profileCompleteness: isCandidateProfileComplete(candidate)
           ? "complete"
           : "incomplete",
+        assignedProjects,
+        ...planMeta,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// PATCH /api/admin/candidates/:id/assign-project
+export const assignProjectToCandidate = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { projectId } = req.body || {};
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid candidate ID.",
+      });
+    }
+
+    if (!projectId || !mongoose.isValidObjectId(projectId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a valid project to assign.",
+      });
+    }
+
+    const [candidate, project] = await Promise.all([
+      Candidate.findById(id)
+        .select("user assignedProject assignedProjectAt assignedProjects")
+        .populate({
+          path: "user",
+          select: "subscriptionPlan",
+          populate: {
+            path: "subscriptionPlan",
+            select: "type title",
+          },
+        })
+        .lean(),
+      Project.findById(projectId).lean(),
+    ]);
+
+    if (!candidate) {
+      return res.status(404).json({
+        success: false,
+        message: "Candidate not found.",
+      });
+    }
+
+    if (!project) {
+      return res.status(404).json({
+        success: false,
+        message: "Selected project not found.",
+      });
+    }
+
+    const planMeta = getCandidatePlanMeta(candidate.user);
+
+    const existingEntries = Array.isArray(candidate.assignedProjects)
+      ? candidate.assignedProjects.filter((item) => item?.project)
+      : [];
+
+    const existingProjectIds = existingEntries.map((item) =>
+      item.project.toString()
+    );
+
+    if (
+      candidate.assignedProject &&
+      !existingProjectIds.includes(candidate.assignedProject.toString())
+    ) {
+      existingEntries.unshift({
+        project: candidate.assignedProject,
+        assignedAt: candidate.assignedProjectAt || new Date(),
+      });
+      existingProjectIds.unshift(candidate.assignedProject.toString());
+    }
+
+    if (existingProjectIds.includes(projectId.toString())) {
+      return res.status(409).json({
+        success: false,
+        message: "This project is already assigned to this candidate.",
+      });
+    }
+
+    if (
+      planMeta.maxAssignedProjects !== null &&
+      existingEntries.length >= planMeta.maxAssignedProjects
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "A project is already assigned to this candidate.",
+      });
+    }
+
+    const now = new Date();
+    const nextAssignedProjects = [
+      ...existingEntries.map((item) => ({
+        project: item.project,
+        assignedAt: item.assignedAt || now,
+      })),
+      {
+        project: projectId,
+        assignedAt: now,
+      },
+    ];
+
+    const updatedCandidate = await Candidate.findByIdAndUpdate(
+      id,
+      {
+        $set: {
+          assignedProject: candidate.assignedProject || projectId,
+          assignedProjectAt: candidate.assignedProjectAt || now,
+          assignedProjects: nextAssignedProjects,
+        },
+      },
+      { returnDocument: "after" }
+    )
+      .populate({
+        path: "user",
+        select: "email accountStatus subscriptionPlan subscriptionAssignedAt",
+        populate: {
+          path: "subscriptionPlan",
+          select: "type title",
+        },
+      })
+      .populate("assignedProject", "name level type createdAt")
+      .populate("assignedProjects.project", "name level type createdAt")
+      .lean();
+
+    if (!updatedCandidate) {
+      return res.status(404).json({
+        success: false,
+        message: "Candidate not found.",
+      });
+    }
+
+    const updatedPlanMeta = getCandidatePlanMeta(updatedCandidate.user);
+    const assignedProjects = normalizeAssignedProjects(updatedCandidate);
+
+    return res.status(200).json({
+      success: true,
+      message: `Project "${project.name}" assigned successfully.`,
+      data: {
+        ...updatedCandidate,
+        fullName: `${updatedCandidate.firstName || ""} ${updatedCandidate.lastName || ""}`.trim(),
+        email: updatedCandidate.user?.email || "",
+        profileCompleteness: isCandidateProfileComplete(updatedCandidate)
+          ? "complete"
+          : "incomplete",
+        assignedProjects,
+        ...updatedPlanMeta,
       },
     });
   } catch (error) {

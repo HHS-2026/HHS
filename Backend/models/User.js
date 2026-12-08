@@ -58,6 +58,18 @@ const userSchema = new Schema(
       default: null,
     },
 
+    // Assigned subscription plan
+    subscriptionPlan: {
+      type: Schema.Types.ObjectId,
+      ref: "Plan",
+      default: null,
+    },
+
+    subscriptionAssignedAt: {
+      type: Date,
+      default: null,
+    },
+
     // Failed login tracking
     failedLoginAttempts: {
       type: Number,
