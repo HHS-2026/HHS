@@ -1,6 +1,5 @@
 
-import { useState, useRef } from "react";
-import {
+import { useState, useRef, useEffect } from "react";import {
   POPULAR_SKILLS,
   ALL_SKILLS,
   LANGUAGES_LIST,
@@ -120,65 +119,92 @@ function Step3({ data, setData }) {
   const [eduOpen, setEduOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
 
-  const skills = data.skills || [];
+const skills = data.skills || [];
 
-  const addSkill = (value) => {
-    const skill = value.trim();
+const getSkillName = (skill) =>
+  typeof skill === "string" ? skill : skill?.name || "";
 
-    if (!skill) return;
+const addSkill = (value) => {
+  const skillName = value.trim();
 
-    if (
-      skills.some(
-        (s) => s.toLowerCase() === skill.toLowerCase()
-      )
-    ) {
-      setSkillQ("");
-      skillInputRef.current?.focus();
-      return;
-    }
+  if (!skillName) return;
 
-    setData((prev) => ({
-      ...prev,
-      skills: [...(prev.skills || []), skill],
-    }));
-
+  if (
+    skills.some(
+      (s) => getSkillName(s).toLowerCase() === skillName.toLowerCase()
+    )
+  ) {
     setSkillQ("");
-    setShowDrop(false);
     skillInputRef.current?.focus();
-  };
+    return;
+  }
 
-  const rmSkill = (s) =>
-    setData((d) => ({
-      ...d,
-      skills: (d.skills || []).filter((x) => x !== s),
-    }));
+  setData((prev) => ({
+    ...prev,
+    skills: [
+      ...(prev.skills || []),
+      {
+        name: skillName,
+        proficiency: "Intermediate",
+        yearsOfExperience: 0,
+      },
+    ],
+  }));
 
-  const filtered = ALL_SKILLS.filter(
-    (s) =>
-      s.toLowerCase().includes(skillQ.toLowerCase()) &&
-      !skills.includes(s)
-  );
+  setSkillQ("");
+  setShowDrop(false);
+  skillInputRef.current?.focus();
+};
 
-  const addExp = () => {
-    if (!expForm.title || !expForm.company) return;
+const rmSkill = (skillName) =>
+  setData((d) => ({
+    ...d,
+    skills: (d.skills || []).filter(
+      (x) => getSkillName(x) !== skillName
+    ),
+  }));
 
-    setData((d) => ({
-      ...d,
-      experience: [
-        ...(d.experience || []),
-        { ...expForm, id: Date.now() },
-      ],
-    }));
+const filtered = ALL_SKILLS.filter(
+  (s) =>
+    s.toLowerCase().includes(skillQ.toLowerCase()) &&
+    !skills.some(
+      (existing) =>
+        getSkillName(existing).toLowerCase() === s.toLowerCase()
+    )
+);
 
-    setExpForm({
-      title: "",
-      company: "",
-      from: "",
-      to: "",
-      current: false,
-      desc: "",
-    });
-  };
+ 
+const addExp = () => {
+  if (!expForm.title.trim() || !expForm.company.trim() || !expForm.from.trim()) {
+    return;
+  }
+
+  setData((d) => ({
+    ...d,
+    experience: [
+      ...(d.experience || []),
+      {
+        id: Date.now(),
+        jobTitle: expForm.title.trim(),
+        companyName: expForm.company.trim(),
+        startDate: expForm.from,
+        endDate: expForm.current ? null : expForm.to || null,
+        isCurrent: expForm.current,
+        description: expForm.desc.trim(),
+      },
+    ],
+  }));
+
+  setExpForm({
+    title: "",
+    company: "",
+    from: "",
+    to: "",
+    current: false,
+    desc: "",
+  });
+};
+
 
   const rmExp = (id) =>
     setData((d) => ({
@@ -187,25 +213,33 @@ function Step3({ data, setData }) {
         (e) => e.id !== id
       ),
     }));
+ const addEdu = () => {
+  if (!eduForm.degree.trim() || !eduForm.institution.trim()) {
+    return;
+  }
 
-  const addEdu = () => {
-    if (!eduForm.degree || !eduForm.institution) return;
+  setData((d) => ({
+    ...d,
+    education: [
+      ...(d.education || []),
+      {
+        id: Date.now(),
+        degree: eduForm.degree.trim(),
+        institution: eduForm.institution.trim(),
+        startDate: eduForm.from || null,
+        endDate: eduForm.to || null,
+      },
+    ],
+  }));
 
-    setData((d) => ({
-      ...d,
-      education: [
-        ...(d.education || []),
-        { ...eduForm, id: Date.now() },
-      ],
-    }));
+  setEduForm({
+    degree: "",
+    institution: "",
+    from: "",
+    to: "",
+  });
 
-    setEduForm({
-      degree: "",
-      institution: "",
-      from: "",
-      to: "",
-    });
-  };
+};
 
   const rmEdu = (id) =>
     setData((d) => ({
@@ -215,19 +249,31 @@ function Step3({ data, setData }) {
       ),
     }));
 
-  const addLang = () => {
-    if (!langForm.lang) return;
+ const addLang = () => {
+  if (!langForm.lang.trim()) return;
 
-    setData((d) => ({
-      ...d,
-      languages: [
-        ...(d.languages || []),
-        { ...langForm, id: Date.now() },
-      ],
-    }));
-
-    setLangForm({ lang: "", level: "Fluent" });
+  const newLanguage = 
+  {
+    id: Date.now(),
+    name: langForm.lang.trim(),
+    proficiency: langForm.level,
   };
+
+  setData((prev) => ({
+    ...prev,
+    languages: [
+      ...(prev.languages || []),
+      newLanguage,
+    ],
+  }));
+
+  console.log("Language being added:", newLanguage);
+
+  setLangForm({
+    lang: "",
+    level: "Fluent",
+  });
+};
 
   const rmLang = (id) =>
     setData((d) => ({
@@ -236,6 +282,15 @@ function Step3({ data, setData }) {
         (l) => l.id !== id
       ),
     }));
+
+    useEffect(() => {
+  setData((prev) => ({
+    ...prev,
+    experienceDraft: expForm,
+    educationDraft: eduForm,
+    languageDraft: langForm,
+  }));
+}, [expForm, eduForm, langForm, setData]);
 
   return (
     <div
@@ -331,7 +386,9 @@ function Step3({ data, setData }) {
           }}
         >
           {POPULAR_SKILLS.map((s) => {
-            const added = skills.includes(s);
+            const added = skills.some(
+  (item) => getSkillName(item).toLowerCase() === s.toLowerCase()
+);
 
             return (
               <button
@@ -390,48 +447,52 @@ function Step3({ data, setData }) {
           }}
         />
 
-        {/* Skill tags */}
-        {skills.length > 0 && (
-          <div
+       {/* Skill tags */}
+{skills.length > 0 && (
+  <div
+    style={{
+      display: "flex",
+      flexWrap: "wrap",
+      gap: 6,
+    }}
+  >
+    {skills.map((skill, index) => {
+      const skillName = getSkillName(skill);
+
+      return (
+        <span
+          key={`${skillName}-${index}`}
+          style={{
+            background: "#1e1e1e",
+            border: "1px solid #2a2a2a",
+            borderRadius: 100,
+            padding: "5px 12px",
+            fontSize: 12,
+            fontWeight: 600,
+            color: "#ccc",
+            display: "flex",
+            alignItems: "center",
+            gap: 7,
+          }}
+        >
+          {skillName}
+
+          <span
+            onClick={() => rmSkill(skillName)}
             style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 6,
+              cursor: "pointer",
+              color: "#444",
+              fontSize: 15,
+              lineHeight: 1,
             }}
           >
-            {skills.map((s) => (
-              <span
-                key={s}
-                style={{
-                  background: "#1e1e1e",
-                  border: "1px solid #2a2a2a",
-                  borderRadius: 100,
-                  padding: "5px 12px",
-                  fontSize: 12,
-                  fontWeight: 600,
-                  color: "#ccc",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 7,
-                  animation: "scaleIn .2s ease",
-                }}
-              >
-                {s}
-                <span
-                  onClick={() => rmSkill(s)}
-                  style={{
-                    cursor: "pointer",
-                    color: "#444",
-                    fontSize: 15,
-                    lineHeight: 1,
-                  }}
-                >
-                  ×
-                </span>
-              </span>
-            ))}
-          </div>
-        )}
+            ×
+          </span>
+        </span>
+      );
+    })}
+  </div>
+)}
       </div>
 
       {/* Work Experience */}
@@ -442,80 +503,61 @@ function Step3({ data, setData }) {
         onToggle={() => setExpOpen((o) => !o)}
       >
         <div style={{ paddingTop: 12 }}>
-          {(data.experience || []).map((e) => (
-            <div
-              key={e.id}
-              style={{
-                background: "#171717",
-                border: "1px solid #1e1e1e",
-                borderRadius: 10,
-                padding: 14,
-                marginBottom: 8,
-                position: "relative",
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => rmExp(e.id)}
-                style={{
-                  position: "absolute",
-                  top: 10,
-                  right: 10,
-                  background: "none",
-                  border: "none",
-                  color: "#ff4545",
-                  fontSize: 18,
-                  cursor: "pointer",
-                  lineHeight: 1,
-                }}
-              >
-                ×
-              </button>
+         {(data.experience || []).map((e, index) => (
+  <div
+    key={e._id || e.id || index}
+    style={{
+      background: "#171717",
+      border: "1px solid #1e1e1e",
+      borderRadius: 10,
+      padding: 14,
+      marginBottom: 8,
+      position: "relative",
+    }}
+  >
+    <button
+      type="button"
+      onClick={() => rmExp(e.id)}
+      style={{
+        position: "absolute",
+        top: 10,
+        right: 10,
+        background: "none",
+        border: "none",
+        color: "#ff4545",
+        fontSize: 18,
+        cursor: "pointer",
+      }}
+    >
+      ×
+    </button>
 
-              <div
-                style={{
-                  fontSize: 13,
-                  fontWeight: 700,
-                  color: "#f5f5f5",
-                }}
-              >
-                {e.title}
-              </div>
+    <div style={{ fontSize: 13, fontWeight: 700, color: "#f5f5f5" }}>
+      {e.jobTitle}
+    </div>
 
-              <div
-                style={{
-                  fontSize: 12,
-                  color: "#3ddc84",
-                  marginTop: 2,
-                }}
-              >
-                {e.company}
-              </div>
+    <div style={{ fontSize: 12, color: "#3ddc84", marginTop: 2 }}>
+      {e.companyName}
+    </div>
 
-              <div
-                style={{
-                  fontSize: 11,
-                  color: "#444",
-                  marginTop: 2,
-                }}
-              >
-                {e.from} – {e.current ? "Present" : e.to}
-              </div>
+    <div style={{ fontSize: 11, color: "#777", marginTop: 2 }}>
+      {e.startDate} – {e.isCurrent ? "Present" : e.endDate || "N/A"}
+    </div>
 
-              {e.desc && (
-                <div
-                  style={{
-                    fontSize: 12,
-                    color: "#555",
-                    marginTop: 6,
-                    lineHeight: 1.6,
-                  }}
-                >
-                  {e.desc}
-                </div>
-              )}
-            </div>
-          ))}
+    {e.description && (
+      <div
+        style={{
+          fontSize: 12,
+          color: "#999",
+          marginTop: 6,
+          lineHeight: 1.6,
+        }}
+      >
+        {e.description}
+      </div>
+    )}
+  </div>
+))}
 
           <div
             style={{
@@ -793,7 +835,7 @@ function Step3({ data, setData }) {
                     color: "#f5f5f5",
                   }}
                 >
-                  {l.lang}
+                  {l.name}
                 </div>
 
                 <div
@@ -803,7 +845,7 @@ function Step3({ data, setData }) {
                     marginTop: 2,
                   }}
                 >
-                  {l.level}
+                    {l.proficiency}
                 </div>
               </div>
 

@@ -1,0 +1,95 @@
+
+import { NavLink, useNavigate } from "react-router-dom";
+import { ROUTES } from "../../../routes";
+import "./CandidateDashboard.css";
+
+const menuItems = [
+  {
+    label: "Dashboard",
+    icon: "▦",
+    path: ROUTES.candidateDashboard,
+  },
+  {
+    label: "My Resume",
+    icon: "▤",
+    path: "/candidate/dashboard/resume",
+  },
+  {
+    label: "My Projects",
+    icon: "▧",
+    path: "/candidate/dashboard/projects",
+  },
+  {
+    label: "Projects by Company",
+    icon: "▣",
+    path: "/candidate/dashboard/company-projects",
+  },
+  {
+    label: "Messages",
+    icon: "✉",
+    path: "/candidate/dashboard/messages",
+  },
+  {
+    label: "Account",
+    icon: "⚙",
+    path: "/candidate/dashboard/account",
+  },
+];
+
+function CandidateSidebar() {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    sessionStorage.removeItem("token");
+    navigate(ROUTES.login);
+  };
+
+  return (
+    <aside className="candidate-sidebar">
+      <div className="candidate-sidebar-brand">
+        <h2>HHS<span>.</span></h2>
+        <p>CANDIDATE PORTAL</p>
+      </div>
+
+      <div className="candidate-sidebar-section">
+        <p className="candidate-sidebar-label">WORKSPACE</p>
+
+        <nav className="candidate-sidebar-nav">
+          {menuItems.map((item) => (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              end={item.path === ROUTES.candidateDashboard}
+              className={({ isActive }) =>
+                `candidate-nav-link ${isActive ? "active" : ""}`
+              }
+            >
+              <span className="candidate-nav-icon">{item.icon}</span>
+              <span>{item.label}</span>
+            </NavLink>
+          ))}
+        </nav>
+      </div>
+
+      <div className="candidate-sidebar-bottom">
+        <div className="candidate-sidebar-help">
+          <span>?</span>
+          <div>
+            <strong>Need Help?</strong>
+            <p>Contact HHS Support</p>
+          </div>
+        </div>
+
+        <button
+          className="candidate-logout-btn"
+          onClick={handleLogout}
+        >
+          <span>↪</span>
+          Logout
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+export default CandidateSidebar;

@@ -1,5 +1,6 @@
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 async function candidateRequest(path, options = {}) {
   const token = sessionStorage.getItem("token");
@@ -17,33 +18,78 @@ async function candidateRequest(path, options = {}) {
     },
   });
 
-  const result = await response.json();
+  const responseText = await response.text();
+
+let result;
+
+try {
+  result = responseText ? JSON.parse(responseText) : {};
+} catch {
+  throw new Error("Server returned an unreadable response.");
+}
 
   if (!response.ok) {
-  console.error("Backend response:", result);
-  console.error("Validation errors:", result.errors);
+    console.error("Backend response:", result);
+    console.error("Validation errors:", result.errors);
 
-  const details = Array.isArray(result.errors)
-    ? result.errors.join("\n")
-    : "";
+    const details = Array.isArray(result.errors)
+      ? result.errors.join("\n")
+      : "";
 
-  throw new Error(
-    details
-      ? `${result.message}\n${details}`
-      : result.message || "Candidate request failed."
-  );
-}
+    throw new Error(
+      details
+        ? `${result.message}\n${details}`
+        : result.message || "Candidate request failed."
+    );
+  }
 
   return result.data ?? result;
 }
 
 export function getMyCandidateProfile() {
-  return candidateRequest("/api/candidates/me");
+  return candidateRequest("/candidates/me");
 }
 
 export function saveCandidateProfile(profileData) {
-  return candidateRequest("/api/candidates/profile", {
+  return candidateRequest("/candidates/profile", {
     method: "PUT",
     body: JSON.stringify(profileData),
+  });
+}
+
+
+
+export async function uploadCandidatePhoto(file) {
+  const token = sessionStorage.getItem("token");
+
+  if (!token) {
+    throw new Error("Please log in first.");
+  }
+
+  const formData = new FormData();
+  formData.append("photo", file);
+
+  const response = await fetch(`${API_URL}/candidates/photo`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      result.message || "Candidate photo upload failed."
+    );
+  }
+
+  return result.data ?? result;
+}
+
+export function publishCandidateProfile() {
+  return candidateRequest("/candidates/publish", {
+    method: "PATCH",
   });
 }

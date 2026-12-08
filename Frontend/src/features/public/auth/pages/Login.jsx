@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { ROUTES } from "../../../../routes";
 import { loginUser } from '../services/authService'
 import "./Login.css";
+import candidateDashboard from "../../../candidate/pages/CandidateDashboardPage"
 
 function Login() {
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -28,8 +29,8 @@ async function handleSubmit(event) {
   };
 
   try {
-    const response = await loginUser(credentials);
-    const data = response.data;
+   const response = await loginUser(credentials);
+const data = response.data?.data ?? response.data;
 
     if (!data?.token) {
       throw new Error("Login response did not include a token");
@@ -43,9 +44,8 @@ async function handleSubmit(event) {
 
 } else if (role === "candidate") {
   sessionStorage.setItem("token", data.token);
-  navigate(ROUTES.candidateProfile);
-
-} else if (
+  navigate(ROUTES.candidateDashboard);
+}else if (
   ["company", "company_admin", "company_member", "employer", "recruiter"].includes(role)
 ) {
   sessionStorage.setItem("token", data.token);

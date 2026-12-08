@@ -166,7 +166,17 @@ const candidateSchema = new Schema(
       trim: true,
       maxlength: 25,
     },
-    photo: {
+    contactEmail: {
+  type: String,
+  trim: true,
+  lowercase: true,
+  maxlength: 254,
+  match: [
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+    "Please enter a valid contact email.",
+  ],
+},
+photo: {
       type: String,
       trim: true,
       maxlength: 500,
@@ -291,25 +301,45 @@ const candidateSchema = new Schema(
       max: 60,
       default: 0,
     },
-    expectedSalary: {
-      amount: {
-        type: Number,
-        min: 0,
-        max: 1000000000,
+   expectedSalary: {
+  amount: {
+    type: Number,
+    min: 0,
+    max: 1000000000,
+  },
+  min: {
+    type: Number,
+    min: 0,
+    max: 1000000000,
+  },
+  max: {
+    type: Number,
+    min: 0,
+    max: 1000000000,
+    validate: {
+      validator: function (value) {
+        return (
+          value == null ||
+          this.min == null ||
+          value >= this.min
+        );
       },
-      currency: {
-        type: String,
-        uppercase: true,
-        trim: true,
-        maxlength: 3,
-        default: "PKR",
-      },
-      period: {
-        type: String,
-        enum: ["Monthly", "Yearly"],
-        default: "Monthly",
-      },
+      message: "Maximum salary must be greater than or equal to minimum salary.",
     },
+  },
+  currency: {
+    type: String,
+    uppercase: true,
+    trim: true,
+    maxlength: 3,
+    default: "PKR",
+  },
+  period: {
+    type: String,
+    enum: ["Monthly", "Yearly"],
+    default: "Monthly",
+  },
+},
 
     // Profile lifecycle
     profileStatus: {
@@ -322,6 +352,40 @@ const candidateSchema = new Schema(
       enum: ["Public", "Private"],
       default: "Public",
     },
+    privacySettings: {
+  showContactInformation: {
+    type: Boolean,
+    default: false,
+  },
+  showResume: {
+    type: Boolean,
+    default: true,
+  },
+},
+
+// Notification preferences
+notificationSettings: {
+  applicationUpdates: {
+    type: Boolean,
+    default: true,
+  },
+  jobRecommendations: {
+    type: Boolean,
+    default: true,
+  },
+  companyMessages: {
+    type: Boolean,
+    default: true,
+  },
+  emailNotifications: {
+    type: Boolean,
+    default: true,
+  },
+  platformAnnouncements: {
+    type: Boolean,
+    default: true,
+  },
+},
   },
   {
     timestamps: true,

@@ -8,7 +8,7 @@ import {
 
 import CandidateProfilePage from '../src/features/candidate/pages/CandidateProfilePage'
 import Login from '../src/features/public/auth/pages/Login'
-import SignUp from "../src/features/public/auth/pages/SignUp";
+import SignUp from "../src/features/public/auth/pages/SignUp"
 import CompanyProfilePage from '../src/features/Companies/Profile/CompanyProfilePage'
 
 import AdminDashboardPage from '../src/features/admin/pages/AdminDashboardPage'
@@ -20,14 +20,23 @@ import AdminCandidatesPage from '../src/features/admin/pages/AdminCandidatesPage
 import AdminCandidateDetailsPage from '../src/features/admin/pages/AdminCandidateDetailsPage'
 import CompanyJobsPage from '../src/features/Companies/Jobs/pages/CompanyJobsPage'
 import CreateJobPage from '../src/features/Companies/Jobs/pages/CreateJobPage'
-import AdminJobsPage from "./features/admin/pages/AdminJobsPage";
-import AdminJobDetailsPage from "./features/admin/pages/AdminJobDetailsPage";
+import AdminJobsPage from "./features/admin/pages/AdminJobsPage"
+import AdminJobDetailsPage from "./features/admin/pages/AdminJobDetailsPage"
 import { ROUTES } from '../src/routes'
+import ProtectedRoute from "./shared/components/ProtectedRoute"
+import AdminApplicationsPage from "./features/admin/pages/AdminApplicationsPage"
+import CandidateDashboardPage from "./features/candidate/pages/CandidateDashboardPage"
+import CandidateResumePage from "./features/candidate/pages/CandidateResumePage"
+import CandidateProjectsPage from "./features/candidate/pages/CandidateProjectsPage"
+import CompanyProjectsPage from "./features/candidate/pages/CompanyProjectsPage"
+import CandidateMessagesPage from "./features/candidate/pages/CandidateMessagesPage"
+import CandidateAccountPage from "./features/candidate/pages/CandidateAccountPage"
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+
         {/* Authentication */}
         <Route
           path={ROUTES.login}
@@ -42,51 +51,189 @@ function App() {
         {/* Candidate Profile */}
         <Route
           path={ROUTES.candidateProfile}
-          element={<CandidateProfilePage />}
+          element={
+            <ProtectedRoute allowedRole="candidate">
+              <CandidateProfilePage />
+            </ProtectedRoute>
+          }
         />
 
-        {/* Company Profile */}
+        {/* Candidate Dashboard */}
+        <Route
+          path={ROUTES.candidateDashboard}
+          element={
+            <ProtectedRoute allowedRole="candidate">
+              <CandidateDashboardPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/candidate/dashboard/resume"
+          element={
+            <ProtectedRoute allowedRole="candidate">
+              <CandidateResumePage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/candidate/dashboard/projects"
+          element={
+            <ProtectedRoute allowedRole="candidate">
+              <CandidateProjectsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/candidate/dashboard/company-projects"
+          element={
+            <ProtectedRoute allowedRole="candidate">
+              <CompanyProjectsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/candidate/dashboard/messages"
+          element={
+            <ProtectedRoute allowedRole="candidate">
+              <CandidateMessagesPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/candidate/dashboard/account"
+          element={
+            <ProtectedRoute allowedRole="candidate">
+              <CandidateAccountPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Company Routes */}
         <Route
           path={ROUTES.companyProfile}
-          element={<CompanyProfilePage />}
+          element={
+            <ProtectedRoute allowedRole="company">
+              <CompanyProfilePage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path={ROUTES.companyJobs}
+          element={
+            <ProtectedRoute allowedRole="company">
+              <CompanyJobsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path={ROUTES.companyCreateJob}
+          element={
+            <ProtectedRoute allowedRole="company">
+              <CreateJobPage />
+            </ProtectedRoute>
+          }
         />
 
         {/* Admin Routes */}
         <Route
           path={ROUTES.adminDashboard}
-          element={<AdminDashboardPage />}
+          element={
+            <ProtectedRoute allowedRole="admin">
+              <AdminDashboardPage />
+            </ProtectedRoute>
+          }
         />
 
         <Route
           path="/admin/companies"
-          element={<AdminCompaniesPage />}
+          element={
+            <ProtectedRoute allowedRole="admin">
+              <AdminCompaniesPage />
+            </ProtectedRoute>
+          }
         />
 
         <Route
           path="/admin/companies/:id"
-          element={<AdminCompanyDetailsPage />}
+          element={
+            <ProtectedRoute allowedRole="admin">
+              <AdminCompanyDetailsPage />
+            </ProtectedRoute>
+          }
         />
 
         <Route
           path={ROUTES.adminRecruiters}
-          element={<AdminRecruitersPage />}
+          element={
+            <ProtectedRoute allowedRole="admin">
+              <AdminRecruitersPage />
+            </ProtectedRoute>
+          }
         />
 
         <Route
           path="/admin/recruiters/:id"
-          element={<AdminRecruiterDetailsPage />}
+          element={
+            <ProtectedRoute allowedRole="admin">
+              <AdminRecruiterDetailsPage />
+            </ProtectedRoute>
+          }
         />
 
-        {/* Candidate Management */}
-<Route
-  path={ROUTES.adminCandidates}
-  element={<AdminCandidatesPage />}
-/>
+        {/* Admin Candidate Management */}
+        <Route
+          path={ROUTES.adminCandidates}
+          element={
+            <ProtectedRoute allowedRole="admin">
+              <AdminCandidatesPage />
+            </ProtectedRoute>
+          }
+        />
 
-<Route
-  path={ROUTES.adminCandidateDetails}
-  element={<AdminCandidateDetailsPage />}
-/>
+        <Route
+          path={ROUTES.adminCandidateDetails}
+          element={
+            <ProtectedRoute allowedRole="admin">
+              <AdminCandidateDetailsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Admin Job Management */}
+        <Route
+          path={ROUTES.adminJobs}
+          element={
+            <ProtectedRoute allowedRole="admin">
+              <AdminJobsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path={ROUTES.adminJobDetails}
+          element={
+            <ProtectedRoute allowedRole="admin">
+              <AdminJobDetailsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Admin Applications */}
+        <Route
+          path={ROUTES.adminApplications}
+          element={
+            <ProtectedRoute allowedRole="admin">
+              <AdminApplicationsPage />
+            </ProtectedRoute>
+          }
+        />
 
         {/* Unknown Routes */}
         <Route
@@ -94,28 +241,6 @@ function App() {
           element={<Navigate to={ROUTES.login} replace />}
         />
 
-        {/* Company Profile
-<Route
-  path={ROUTES.companyProfile}
-  element={<CompanyProfilePage />}
-/> */}
-
-{/* Company Jobs */}
-<Route
-  path={ROUTES.companyJobs}
-  element={<CompanyJobsPage />}
-/>
-
-<Route
-  path={ROUTES.companyCreateJob}
-  element={<CreateJobPage />}
-/>
-
-<Route path={ROUTES.adminJobs} element={<AdminJobsPage />} />
-<Route
-  path={ROUTES.adminJobDetails}
-  element={<AdminJobDetailsPage />}
-/>
       </Routes>
     </BrowserRouter>
   )

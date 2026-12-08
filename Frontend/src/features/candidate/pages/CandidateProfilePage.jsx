@@ -1,6 +1,5 @@
 
-import { useState } from "react";
-
+import { useState, useRef, useEffect } from "react";
 import Step1 from "../components/profile-steps/Step1";
 import Step2 from "../components/profile-steps/Step2";
 import Step3 from "../components/profile-steps/Step3";
@@ -8,9 +7,9 @@ import Step4 from "../components/profile-steps/Step4";
 import Step5 from "../components/profile-steps/Step5";
 
 import PrimaryBtn from "../../../shared/components/ui/PrimaryBtn";
-import { STEPS, TIPS, CHECKLIST } from "../constant";
+import { STEPS, TIPS, CHECKLIST ,ROLES } from "../constant";
 import "/src/index.css";
-import { saveCandidateProfile } from "../services/candidateService";
+import { saveCandidateProfile,getMyCandidateProfile,publishCandidateProfile, } from "../services/candidateService";
 
 
 function Sidebar({ step, data }) {
@@ -95,20 +94,152 @@ function Sidebar({ step, data }) {
 }
 
 function CandidateProfilePage() {
-  const [step,      setStep     ] = useState(0);
-  const [data,      setData     ] = useState({});
-  const [published, setPublished] = useState(false);
+const [step, setStep] = useState(0);
+const [data, setData] = useState({});
 
-  const [saving, setSaving] = useState(false);
+const [published, setPublished] = useState(false);
+const [hasSavedProfile, setHasSavedProfile] = useState(false);
+const [publishReady, setPublishReady] = useState(false);
+
+const [saving, setSaving] = useState(false);
 const [message, setMessage] = useState("");
 const [messageType, setMessageType] = useState("");
 
-const handlePublish = async () => {
+
+useEffect(() => {
+  const loadCandidateProfile = async () => {
+   try {
+  const profile = await getMyCandidateProfile();
+
+  if (!profile) return;
+
+  const API_BASE_URL = (
+    import.meta.env.VITE_API_URL || "http://localhost:5000/api"
+  ).replace(/\/api\/?$/, "");
+
+  const photoUrl = profile.photo
+    ? `${API_BASE_URL}/candidate-photos/${profile.photo}`
+    : "";
+
+
+    const totalYears = Number(profile.totalExperienceYears || 0);
+
+const yearsExp =
+  totalYears < 1 ? "Less than 1 year" :
+  totalYears < 3 ? "1–3 years" :
+  totalYears < 5 ? "3–5 years" :
+  totalYears < 8 ? "5–8 years" :
+  totalYears < 12 ? "8–12 years" :
+  "12+ years";
+  const savedRole = profile.targetRole || "";
+const matchedRole = ROLES.find(
+  (role) => role.label.toLowerCase() === savedRole.toLowerCase()
+);
+
+      setData({
+        firstName: profile.firstName || "",
+        lastName: profile.lastName || "",
+        phone: profile.phone || "",
+
+        // Photo filename and display URL
+        photo: profile.photo || "",
+        photoPreview: photoUrl,
+
+        headline: profile.headline || "",
+        bio: profile.bio || "",
+
+      roleName: savedRole,
+roleId:
+  ROLES.find((r) => r.label === profile.targetRole)?.id ||
+  (profile.targetRole ? "custom" : ""),
+
+        country: profile.location?.country || "",
+        city: profile.location?.city || "",
+
+        linkedin: profile.links?.linkedIn || "",
+        portfolio: profile.links?.portfolio || "",
+
+        skills: profile.skills || [],
+        experience: profile.experience || [],
+        education: profile.education || [],
+        languages: profile.languages || [],
+
+        availability: profile.availability || "",
+        workPref: profile.workPreference || "",
+     email: profile.contactEmail || profile.user?.email || "",
+
+yearsExp,
+
+salaryMin: profile.expectedSalary?.amount ?? "",
+salaryMax: "",
+        
+      });
+
+      setHasSavedProfile(true);
+
+      if (profile.profileStatus === "Published") {
+        setPublished(true);
+      }
+    } catch (error) {
+      console.error("Candidate profile loading error:", error);
+    }
+  };
+
+  loadCandidateProfile();
+}, []);
+
+const getProfileSections = () => {
+  const exp = data.experienceDraft || {};
+  const edu = data.educationDraft || {};
+  const lang = data.languageDraft || {};
+
+  const experience = [...(data.experience || [])];
+
+  if (exp.title?.trim() && exp.company?.trim() && exp.from?.trim()) {
+    experience.push({
+      id: Date.now(),
+      jobTitle: exp.title.trim(),
+      companyName: exp.company.trim(),
+      startDate: exp.from,
+      endDate: exp.current ? null : exp.to || null,
+      isCurrent: !!exp.current,
+      description: exp.desc?.trim() || "",
+    });
+  }
+
+  const education = [...(data.education || [])];
+
+  if (edu.degree?.trim() && edu.institution?.trim()) {
+    education.push({
+      id: Date.now() + 1,
+      degree: edu.degree.trim(),
+      institution: edu.institution.trim(),
+      startDate: edu.from || null,
+      endDate: edu.to || null,
+    });
+  }
+
+  const languages = [...(data.languages || [])];
+
+  if (lang.lang?.trim()) {
+    languages.push({
+      id: Date.now() + 2,
+      name: lang.lang.trim(),
+      proficiency: lang.level || "Fluent",
+    });
+  }
+
+  return { experience, education, languages };
+};
+
+const handleSaveUpdate = async () => {
   setSaving(true);
   setMessage("");
   setMessageType("");
 
+
   try {
+    const sections = getProfileSections();
     const payload = {
       firstName: data.firstName,
       lastName: data.lastName,
@@ -117,6 +248,127 @@ const handlePublish = async () => {
       headline: data.headline || "",
       bio: data.bio || "",
       targetRole: data.roleName || "",
+
+      expectedSalary: {
+  min:
+    data.salaryMin === "" || data.salaryMin == null
+      ? undefined
+      : Number(data.salaryMin),
+
+  max:
+    data.salaryMax === "" || data.salaryMax == null
+      ? undefined
+      : Number(data.salaryMax),
+
+  currency: "PKR",
+  period: "Monthly",
+},
+
+      location: {
+        country: data.country || "",
+        city: data.city || "",
+      },
+
+      links: {
+        linkedIn: data.linkedin || "",
+        portfolio: data.portfolio || "",
+      },
+
+      
+
+      skills: (data.skills || []).map((skill) =>
+        typeof skill === "string"
+          ? {
+              name: skill,
+              proficiency: "Intermediate",
+            }
+          : skill
+      ),
+
+     experience: sections.experience,
+education: sections.education,
+languages: sections.languages,
+...(data.availability
+  ? { availability: data.availability }
+  : {}),
+
+...(data.workPref
+  ? { workPreference: data.workPref }
+  : {}),
+    };
+
+
+
+    await saveCandidateProfile(payload);
+    setData((prev) => ({
+  ...prev,
+  ...sections,
+  experienceDraft: {},
+  educationDraft: {},
+  languageDraft: {},
+}));
+
+    if (hasSavedProfile) {
+      setPublishReady(true);
+
+      setMessage("Your profile has been updated successfully. You can now publish it.");
+    } else {
+      setHasSavedProfile(true);
+
+      setMessage("Your profile has been saved successfully. You can now edit or update it.");
+    }
+
+    setMessageType("success");
+
+  } catch (error) {
+    console.error("Candidate profile save error:", error);
+
+    setMessage(
+      error.message || "Unable to save your profile. Please try again."
+    );
+
+    setMessageType("error");
+
+  } finally {
+    setSaving(false);
+  }
+};
+
+const handlePublishPreview = async () => {
+  setMessage("");
+  setMessageType("");
+
+  try {
+    setSaving(true);
+    const sections = getProfileSections();
+
+   console.log("Profile sections before save:", {
+  experience: JSON.stringify(data.experience, null, 2),
+  education: JSON.stringify(data.education, null, 2),
+  languages: JSON.stringify(data.languages, null, 2),
+});
+
+    const payload = {
+      firstName: data.firstName,
+      lastName: data.lastName,
+      phone: data.phone || "",
+      photo: data.photo || "",
+      headline: data.headline || "",
+      bio: data.bio || "",
+      targetRole: data.roleName || "",
+
+      expectedSalary: {
+        min:
+          data.salaryMin === "" || data.salaryMin == null
+            ? undefined
+            : Number(data.salaryMin),
+        max:
+          data.salaryMax === "" || data.salaryMax == null
+            ? undefined
+            : Number(data.salaryMax),
+        currency: "PKR",
+        period: "Monthly",
+      },
 
       location: {
         country: data.country || "",
@@ -130,55 +382,68 @@ const handlePublish = async () => {
 
       skills: (data.skills || []).map((skill) =>
         typeof skill === "string"
-          ? {
-              name: skill,
-              proficiency: "Intermediate",
-            }
+          ? { name: skill, proficiency: "Intermediate" }
           : skill
       ),
 
-      experience: data.experience || [],
-      education: data.education || [],
-      languages: data.languages || [],
-      availability: data.availability || "",
-      workPreference: data.workPref || "",
+     experience: sections.experience,
+education: sections.education,
+languages: sections.languages,
+      ...(data.availability
+        ? { availability: data.availability }
+        : {}),
+
+      ...(data.workPref
+        ? { workPreference: data.workPref }
+        : {}),
     };
 
-    console.log("Candidate profile payload:", payload);
 
     await saveCandidateProfile(payload);
+    setData((prev) => ({
+  ...prev,
+  ...sections,
+  experienceDraft: {},
+  educationDraft: {},
+  languageDraft: {},
+}));
+    await publishCandidateProfile();
 
-    setMessage("Your profile has been saved successfully to the database!");
-    setMessageType("success");
     setPublished(true);
-  } catch (error) {
-    console.error("Candidate profile save error:", error);
+    setPublishReady(false);
+    setMessage("Your profile is now published successfully!");
+    setMessageType("success");
 
-    setMessage(
-      error.message || "Unable to save your profile. Please try again."
-    );
+  } catch (error) {
+    console.error("Candidate profile publish error:", error);
+    setMessage(error.message || "Unable to publish your profile.");
     setMessageType("error");
+
   } finally {
     setSaving(false);
   }
 };
 
-  const canNext = () => {
-    if (step === 0) return !!data.roleId;
-    if (step === 1) return !!(data.firstName && data.email);
-    return true;
-  };
+
 
   const stepViews = [
     <Step1 data={data} setData={setData}/>,
     <Step2 data={data} setData={setData}/>,
     <Step3 data={data} setData={setData}/>,
     <Step4 data={data} setData={setData}/>,
-    <Step5
+<Step5
   data={data}
-  onPublish={handlePublish}
-  published={published}
+  onSave={handleSaveUpdate}
+  onUpdate={handleSaveUpdate}
+  onPublish={handlePublishPreview}
+  onEdit={() => {
+    setStep(0);
+    setMessage("");
+    setMessageType("");
+  }}
   saving={saving}
+  hasSavedProfile={hasSavedProfile}
+  publishReady={publishReady}
 />
   ];
 
@@ -268,7 +533,7 @@ const handlePublish = async () => {
 </div>
 
           {/* Footer nav */}
-          {!published && (
+          {  (
             <div style={{
               display:'flex', justifyContent:'space-between', alignItems:'center',
               marginTop:36, paddingTop:24, borderTop:'1px solid #141414',
@@ -278,20 +543,14 @@ const handlePublish = async () => {
                 style={{ opacity: step===0 ? .3 : 1, pointerEvents: step===0 ? 'none' : 'auto' }}>
                 ← Back
               </PrimaryBtn>
-              {step < STEPS.length-1 && (
-                <div style={{ display:'flex', alignItems:'center', gap:12 }}>
-                  {!canNext() && step < 2 && (
-                    <span style={{ fontSize:12, color:'#444' }}>
-                      {step===0 ? 'Select a role to continue' : 'Add name & email to continue'}
-                    </span>
-                  )}
-                  <PrimaryBtn
-                    variant={canNext() ? 'white' : 'outline'}
-                    onClick={() => canNext() && setStep(s => s+1)}>
-                    {step===3 ? 'Preview Profile' : 'Continue'} →
-                  </PrimaryBtn>
-                </div>
-              )}
+            {step < STEPS.length - 1 && (
+  <PrimaryBtn
+    variant="white"
+    onClick={() => setStep(s => Math.min(s + 1, STEPS.length - 1))}
+  >
+    {step === 3 ? "Preview Profile" : "Continue"} →
+  </PrimaryBtn>
+)}
             </div>
           )}
         </div>

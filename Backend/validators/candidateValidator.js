@@ -51,6 +51,18 @@ export const validateCandidateProfile = (data) => {
     errors.push("Phone must be a string of at most 25 characters.");
   }
 
+  // Contact email validation
+if (
+  !isOptionalString(data.contactEmail) ||
+  (data.contactEmail?.length ?? 0) > 254
+) {
+  errors.push("Contact email must be a valid string of at most 254 characters.");
+} else if (
+  data.contactEmail &&
+  !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.contactEmail.trim())
+) {
+  errors.push("Please enter a valid contact email.");
+}
   if (!isOptionalString(data.photo) || (data.photo?.length ?? 0) > 500) {
     errors.push("Photo URL must be a string of at most 500 characters.");
   }

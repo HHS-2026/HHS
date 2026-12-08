@@ -8,32 +8,97 @@ import PrimaryBtn from "../../../../shared/components/ui/PrimaryBtn";
 // import Field from "../components/Field";
 // import SelectInput from "../components/SelectInput";
 
-function Step5({ data, onPublish, published,saving }) {
-  if (published) return (
-    <div style={{ animation:'scaleIn .5s ease', textAlign:'center', padding:'48px 0' }}>
-      <div style={{ fontSize:60, marginBottom:16 }}>🎉</div>
-      <h2 style={{ fontFamily:'Bebas Neue', fontSize:44, letterSpacing:5, color:'#3ddc84', marginBottom:8 }}>PROFILE LIVE!</h2>
-      <p style={{ fontSize:14, color:'#555', marginBottom:36, maxWidth:380, margin:'0 auto 36px', lineHeight:1.7 }}>
-        Your HHS profile is now visible to thousands of recruiters. Here's what to do next.
-      </p>
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:12, maxWidth:520, margin:'0 auto' }}>
-        {[
-          { icon:'🔍', label:'Browse Jobs',    sub:'Find matching roles now' },
-          { icon:'📬', label:'Set Alerts',     sub:'Get notified instantly' },
-          { icon:'🤝', label:'Connect',        sub:'Build your network' },
-        ].map(a => (
-          <div key={a.label}
-            style={{ background:'#111', border:'1px solid #1e1e1e', borderRadius:12, padding:20, cursor:'pointer', transition:'all .2s' }}
-            onMouseEnter={e=>{e.currentTarget.style.borderColor='#3ddc84';e.currentTarget.style.background='rgba(61,220,132,.05)'}}
-            onMouseLeave={e=>{e.currentTarget.style.borderColor='#1e1e1e';e.currentTarget.style.background='#111'}}>
-            <div style={{ fontSize:26, marginBottom:8 }}>{a.icon}</div>
-            <div style={{ fontSize:13, fontWeight:700, color:'#f5f5f5', marginBottom:3 }}>{a.label}</div>
-            <div style={{ fontSize:11, color:'#444' }}>{a.sub}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+function Step5({
+  data,
+  onSave,
+  onUpdate,
+  onPublish,
+  saving,
+  hasSavedProfile,
+  publishReady,
+  onEdit,
+}) {
+//  if (published) return (
+//   <div style={{ animation:'scaleIn .5s ease', textAlign:'center', padding:'48px 0' }}>
+//     <div style={{ fontSize:60, marginBottom:16 }}>🎉</div>
+
+//     <h2 style={{ fontFamily:'Bebas Neue', fontSize:44, letterSpacing:5, color:'#3ddc84', marginBottom:8 }}>
+//       PROFILE LIVE!
+//     </h2>
+
+//     <p style={{ fontSize:14, color:'#555', marginBottom:36, maxWidth:380, margin:'0 auto 36px', lineHeight:1.7 }}>
+//       Your HHS profile is now visible to thousands of recruiters. Here's what to do next.
+//     </p>
+
+//     <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:12, maxWidth:520, margin:'0 auto' }}>
+//       {[
+//         { icon:'🔍', label:'Browse Jobs', sub:'Find matching roles now' },
+//         { icon:'📬', label:'Set Alerts', sub:'Get notified instantly' },
+//         { icon:'🤝', label:'Connect', sub:'Build your network' },
+//       ].map(a => (
+//         <div
+//           key={a.label}
+//           style={{ background:'#111', border:'1px solid #1e1e1e', borderRadius:12, padding:20, cursor:'pointer', transition:'all .2s' }}
+//           onMouseEnter={e => {
+//             e.currentTarget.style.borderColor='#3ddc84';
+//             e.currentTarget.style.background='rgba(61,220,132,.05)';
+//           }}
+//           onMouseLeave={e => {
+//             e.currentTarget.style.borderColor='#1e1e1e';
+//             e.currentTarget.style.background='#111';
+//           }}
+//         >
+//           <div style={{ fontSize:26, marginBottom:8 }}>{a.icon}</div>
+//           <div style={{ fontSize:13, fontWeight:700, color:'#f5f5f5', marginBottom:3 }}>{a.label}</div>
+//           <div style={{ fontSize:11, color:'#444' }}>{a.sub}</div>
+//         </div>
+//       ))}
+//     </div>
+
+//     {/* Action Buttons */}
+//     <div style={{
+//       display:'flex',
+//       justifyContent:'center',
+//       gap:14,
+//       marginTop:32,
+//       flexWrap:'wrap'
+//     }}>
+//       <button
+//         type="button"
+//         onClick={onEdit}
+//         style={{
+//           padding:'12px 28px',
+//           background:'#151515',
+//           color:'#f5f5f5',
+//           border:'1px solid #292929',
+//           borderRadius:8,
+//           fontWeight:700,
+//           cursor:'pointer'
+//         }}
+//       >
+//         ✏️ Edit Profile
+//       </button>
+
+//       <button
+//         type="button"
+//         onClick={onPublish}
+//         disabled={saving}
+//         style={{
+//           padding:'12px 28px',
+//           background:'#3ddc84',
+//           color:'#090909',
+//           border:'none',
+//           borderRadius:8,
+//           fontWeight:700,
+//           cursor:saving ? 'not-allowed' : 'pointer',
+//           opacity:saving ? 0.6 : 1
+//         }}
+//       >
+//         {saving ? "Updating..." : "Update Profile"}
+//       </button>
+//     </div>
+//   </div>
+// );
 
   const name   = [data.firstName, data.lastName].filter(Boolean).join(' ') || 'Your Name';
   const inits  = [data.firstName?.[0], data.lastName?.[0]].filter(Boolean).join('').toUpperCase() || '?';
@@ -67,10 +132,27 @@ function Step5({ data, onPublish, published,saving }) {
               border:'2px solid #2a2a2a', flexShrink:0, overflow:'hidden',
               display:'flex', alignItems:'center', justifyContent:'center',
             }}>
-              {data.photo
-                ? <img src={data.photo} alt="avatar" style={{ width:'100%', height:'100%', objectFit:'cover' }}/>
-                : <span style={{ fontFamily:'Bebas Neue', fontSize:30, color:'#444' }}>{inits}</span>
-              }
+             {data.photoPreview ? (
+  <img
+    src={data.photoPreview}
+    alt="Candidate avatar"
+    style={{
+      width: "100%",
+      height: "100%",
+      objectFit: "cover",
+    }}
+  />
+) : (
+  <span
+    style={{
+      fontFamily: "Bebas Neue",
+      fontSize: 30,
+      color: "#444",
+    }}
+  >
+    {inits}
+  </span>
+)}
             </div>
             <div style={{ flex:1, minWidth:200 }}>
               <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:10, flexWrap:'wrap', marginBottom:8 }}>
@@ -97,64 +179,147 @@ function Step5({ data, onPublish, published,saving }) {
         <div style={{ padding:'24px 32px', display:'flex', flexDirection:'column', gap:22 }}>
           {/* Skills */}
           {skills.length > 0 && (
-            <div>
-              <div style={{ fontSize:10, fontWeight:700, color:'#333', letterSpacing:3, textTransform:'uppercase', marginBottom:10 }}>Skills</div>
-              <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
-                {skills.map(s => (
-                  <span key={s} style={{ background:'#1a1a1a', border:'1px solid #252525', borderRadius:100, padding:'4px 12px', fontSize:12, color:'#bbb', fontWeight:500 }}>{s}</span>
-                ))}
-              </div>
-            </div>
-          )}
+  <div>
+    <div
+      style={{
+        fontSize: 10,
+        fontWeight: 700,
+        color: "#333",
+        letterSpacing: 3,
+        textTransform: "uppercase",
+        marginBottom: 10,
+      }}
+    >
+      Skills
+    </div>
+
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+      {skills.map((skill, index) => {
+        const skillName =
+          typeof skill === "string" ? skill : skill.name;
+
+        return (
+          <span
+            key={skillName || index}
+            style={{
+              background: "#1a1a1a",
+              border: "1px solid #252525",
+              borderRadius: 100,
+              padding: "4px 12px",
+              fontSize: 12,
+              color: "#bbb",
+              fontWeight: 500,
+            }}
+          >
+            {skillName}
+          </span>
+        );
+      })}
+    </div>
+  </div>
+)}
 
           {/* Experience */}
-          {exps.length > 0 && (
-            <div>
-              <div style={{ fontSize:10, fontWeight:700, color:'#333', letterSpacing:3, textTransform:'uppercase', marginBottom:12 }}>Experience</div>
-              {exps.map((e, i) => (
-                <div key={e.id} style={{ display:'flex', gap:16, marginBottom: i<exps.length-1?14:0, paddingBottom: i<exps.length-1?14:0, borderBottom: i<exps.length-1?'1px solid #1a1a1a':undefined }}>
-                  <div style={{ width:8, height:8, borderRadius:'50%', background:'#3ddc84', flexShrink:0, marginTop:5 }}/>
-                  <div>
-                    <div style={{ fontSize:13, fontWeight:700, color:'#f5f5f5' }}>{e.title}</div>
-                    <div style={{ fontSize:12, color:'#3ddc84', marginTop:1 }}>{e.company}</div>
-                    <div style={{ fontSize:11, color:'#444', marginTop:1 }}>{e.from} – {e.current?'Present':e.to}</div>
-                    {e.desc && <div style={{ fontSize:12, color:'#555', marginTop:5, lineHeight:1.6 }}>{e.desc}</div>}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+       {exps.map((e, i) => (
+  <div
+    key={e.id || e._id || i}
+    style={{
+      display: "flex",
+      gap: 16,
+      marginBottom: i < exps.length - 1 ? 14 : 0,
+      paddingBottom: i < exps.length - 1 ? 14 : 0,
+      borderBottom:
+        i < exps.length - 1
+          ? "1px solid #1a1a1a"
+          : undefined,
+    }}
+  >
+    <div
+      style={{
+        width: 8,
+        height: 8,
+        borderRadius: "50%",
+        background: "#3ddc84",
+        flexShrink: 0,
+        marginTop: 5,
+      }}
+    />
+
+    <div>
+      <div style={{ fontSize: 13, fontWeight: 700, color: "#f5f5f5" }}>
+        {e.title || e.jobTitle}
+      </div>
+
+      <div style={{ fontSize: 12, color: "#3ddc84", marginTop: 1 }}>
+        {e.company || e.companyName}
+      </div>
+
+      <div style={{ fontSize: 11, color: "#444", marginTop: 1 }}>
+        {e.from || e.startDate} – {(e.current || e.isCurrent)
+          ? "Present"
+          : e.to || e.endDate || ""}
+      </div>
+
+      {(e.desc || e.description) && (
+        <div style={{ fontSize: 12, color: "#555", marginTop: 5, lineHeight: 1.6 }}>
+          {e.desc || e.description}
+        </div>
+      )}
+    </div>
+  </div>
+))}
 
           {/* Education */}
-          {edus.length > 0 && (
-            <div>
-              <div style={{ fontSize:10, fontWeight:700, color:'#333', letterSpacing:3, textTransform:'uppercase', marginBottom:12 }}>Education</div>
-              {edus.map(e => (
-                <div key={e.id} style={{ marginBottom:8 }}>
-                  <div style={{ fontSize:13, fontWeight:700, color:'#f5f5f5' }}>{e.degree}</div>
-                  <div style={{ fontSize:11, color:'#666', marginTop:2 }}>{e.institution} · {e.from}–{e.to}</div>
-                </div>
-              ))}
-            </div>
-          )}
+        {edus.map((e, i) => (
+  <div key={e.id || e._id || i} style={{ marginBottom: 8 }}>
+    <div style={{ fontSize: 13, fontWeight: 700, color: "#f5f5f5" }}>
+      {e.degree}
+    </div>
+
+    <div style={{ fontSize: 11, color: "#666", marginTop: 2 }}>
+      {e.institution} · {e.from || e.startDate || ""}
+      {" – "}
+      {e.to || e.endDate || ""}
+    </div>
+  </div>
+))}
 
           {/* Languages */}
-          {langs.length > 0 && (
-            <div>
-              <div style={{ fontSize:10, fontWeight:700, color:'#333', letterSpacing:3, textTransform:'uppercase', marginBottom:10 }}>Languages</div>
-              <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
-                {langs.map(l => {
-                  const c={Native:'#3ddc84',Fluent:'#f5c542',Advanced:'#aaa',Conversational:'#666',Basic:'#444'}[l.level]||'#444';
-                  return (
-                    <div key={l.id} style={{ background:'#1a1a1a', border:'1px solid #252525', borderRadius:8, padding:'6px 12px', display:'flex', alignItems:'center', gap:8 }}>
-                      <span style={{ fontSize:12, fontWeight:600, color:'#ccc' }}>{l.lang}</span>
-                      <span style={{ fontSize:10, color:c }}>{l.level}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+       {langs.map((l, i) => {
+  const level = l.level || l.proficiency;
+  const language = l.lang || l.name;
+
+  const colors = {
+    Native: "#3ddc84",
+    Fluent: "#f5c542",
+    Professional: "#aaa",
+    Conversational: "#666",
+    Basic: "#444",
+  };
+
+  return (
+    <div
+      key={l.id || l._id || i}
+      style={{
+        background: "#1a1a1a",
+        border: "1px solid #252525",
+        borderRadius: 8,
+        padding: "6px 12px",
+        display: "flex",
+        alignItems: "center",
+        gap: 8,
+      }}
+    >
+      <span style={{ fontSize: 12, fontWeight: 600, color: "#ccc" }}>
+        {language}
+      </span>
+
+      <span style={{ fontSize: 10, color: colors[level] || "#444" }}>
+        {level}
+      </span>
+    </div>
+  );
+})}
 
           {/* Contact */}
           {(data.email||data.phone||data.linkedin||data.portfolio) && (
@@ -170,14 +335,65 @@ function Step5({ data, onPublish, published,saving }) {
       </div>
 
       
-<div style={{ display: "flex", justifyContent: "center" }}>
-  <PrimaryBtn
-    variant="green"
-    onClick={onPublish}
-    disabled={saving}
-  >
-    {saving ? "Publishing..." : "🚀 Publish Profile to HHS"}
-  </PrimaryBtn>
+{/* Profile Actions */}
+
+{/* Profile Actions */}
+<div
+  style={{
+    marginTop: 30,
+    paddingTop: 24,
+    borderTop: "1px solid #1e1e1e",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 12,
+    flexWrap: "wrap",
+  }}
+>
+  {!hasSavedProfile ? (
+    <PrimaryBtn
+      variant="green"
+      onClick={onSave}
+      disabled={saving}
+    >
+      {saving ? "Saving..." : "Save Profile"}
+    </PrimaryBtn>
+  ) : (
+    <>
+      <button
+        type="button"
+        onClick={onEdit}
+        disabled={saving}
+        style={{
+          padding: "12px 24px",
+          background: "#151515",
+          color: "#f1f1f1",
+          border: "1px solid #292929",
+          borderRadius: 8,
+          fontWeight: 700,
+          cursor: saving ? "not-allowed" : "pointer",
+        }}
+      >
+        ✏️ Edit Profile
+      </button>
+
+      <PrimaryBtn
+        variant="outline"
+        onClick={onUpdate}
+        disabled={saving}
+      >
+        {saving ? "Updating..." : "Update Profile"}
+      </PrimaryBtn>
+
+      <PrimaryBtn
+        variant="green"
+        onClick={onPublish}
+        disabled={saving}
+      >
+        Publish Profile →
+      </PrimaryBtn>
+    </>
+  )}
 </div>
 
     </div>

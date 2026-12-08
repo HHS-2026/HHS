@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import path from "path";
 
 import connectDB from "./config/db.js";
 import candidateRoutes from "./routes/candidateRoutes.js";
@@ -13,6 +14,10 @@ import recruiterRoutes from "./routes/recruiterRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import { initializeAdmin } from "./services/authService.js";
 import jobRoutes from "./routes/jobRoutes.js";
+import applicationRoutes from "./routes/applicationRoutes.js";
+import candidateProjectRoutes from "./routes/candidateProjectRoutes.js";
+import messageRoutes from "./routes/messageRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
 
 dotenv.config();
 
@@ -48,6 +53,22 @@ app.use("/api/companies", companyRoutes);
 app.use("/api/recruiters", recruiterRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/jobs", jobRoutes);
+app.use("/api/applications", applicationRoutes);
+app.use("/api/candidate-projects", candidateProjectRoutes);
+app.use("/api/messages", messageRoutes);
+app.use("/api/notifications", notificationRoutes);
+
+
+app.use(
+  "/candidate-photos",
+  helmet.crossOriginResourcePolicy({
+    policy: "cross-origin",
+  }),
+  express.static(
+    path.resolve("uploads/candidates/profile-photos")
+  )
+);
+
 
 
 // Health-check route
@@ -57,6 +78,10 @@ app.get("/api/health", (req, res) => {
     message: "HHS backend is running",
   });
 });
+
+
+
+
 
 // Global Error Handler
 app.use((err, req, res, next) => {
@@ -72,6 +97,8 @@ app.use((err, req, res, next) => {
         : err.message,
   });
 });
+
+
 
 // Connect database, then start server
 const startServer = async () => {

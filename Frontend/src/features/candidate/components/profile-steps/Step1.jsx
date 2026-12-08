@@ -1,5 +1,5 @@
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { ROLES } from "../../constant";
 
 import TextInput from "../../../../shared/components/forms/TextInput";
@@ -9,6 +9,11 @@ import Divider from "../../../../shared/components/ui/Divider";
 function Step1({ data, setData }) {
   const [custom, setCustom] = useState('');
   const set = useCallback((k,v) => setData(d => ({ ...d, [k]:v })), [setData]);
+  useEffect(() => {
+  if (data.roleId === "custom") {
+    setCustom(data.roleName || "");
+  }
+}, [data.roleId, data.roleName]);
 
   return (
     <div style={{ animation:'fadeUp .4s ease both' }}>

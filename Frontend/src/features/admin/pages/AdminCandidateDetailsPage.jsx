@@ -76,25 +76,47 @@ function AdminCandidateDetailsPage() {
   const formatStatus = (value) =>
     value
       ?.replaceAll("_", " ")
+
       .replace(/\b\w/g, (char) => char.toUpperCase()) || "—";
 
-  const formatSalary = (salary) => {
-    if (!salary) return "—";
 
-    if (typeof salary !== "object") {
-      return salary;
+      const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api"
+).replace(/\/api\/?$/, "");
+
+const candidatePhotoUrl = candidate?.photo
+  ? `${API_BASE_URL}/candidate-photos/${candidate.photo}`
+  : "";
+
+ const formatSalary = (salary) => {
+  if (!salary || typeof salary !== "object") {
+    return "—";
+  }
+
+  const { amount, min, max, currency, period } = salary;
+
+  const unit = [currency || "PKR", period || "Monthly"].join(" ");
+
+  // New salary range
+  if (min != null || max != null) {
+    if (min != null && max != null) {
+      return `${min.toLocaleString()} - ${max.toLocaleString()} ${unit}`;
     }
 
-    const { amount, currency, period } = salary;
+    if (min != null) {
+      return `From ${min.toLocaleString()} ${unit}`;
+    }
 
-    if (!amount && !currency && !period) return "—";
+    return `Up to ${max.toLocaleString()} ${unit}`;
+  }
 
-    return [
-      amount,
-      currency,
-      period,
-    ].filter(Boolean).join(" ");
-  };
+  // Backward compatibility with old records
+  if (amount != null) {
+    return `${amount.toLocaleString()} ${unit}`;
+  }
+
+  return "—";
+};
 
   const InfoItem = ({ label, value }) => (
     <div className="recruiter-info-item">
@@ -180,12 +202,15 @@ function AdminCandidateDetailsPage() {
 
                 <div className="candidate-profile-header">
                   <div className="candidate-profile-avatar">
-                    {candidate.photo ? (
-                      <img
-                        src={candidate.photo}
-                        alt={`${candidate.firstName || ""} ${candidate.lastName || ""}`}
-                      />
-                    ) : (
+                   {candidatePhotoUrl ? (
+  <img
+    src={candidatePhotoUrl}
+    alt={`${candidate.firstName || ""} ${candidate.lastName || ""}`}
+    onError={(e) => {
+      e.currentTarget.style.display = "none";
+    }}
+  />
+) : (
                       `${candidate.firstName?.[0] || ""}${candidate.lastName?.[0] || ""}`.toUpperCase() || "?"
                     )}
                   </div>

@@ -2,6 +2,47 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 
+export const changeUserPassword = async (
+  userId,
+  currentPassword,
+  newPassword
+) => {
+  const user = await User.findById(userId).select("+password");
+
+  if (!user) {
+    throw new Error("User account not found.");
+  }
+
+  if (user.accountStatus !== "active") {
+    throw new Error("Your account is not active.");
+  }
+
+  const isPasswordValid = await bcrypt.compare(
+    currentPassword,
+    user.password
+  );
+
+  if (!isPasswordValid) {
+    throw new Error("Current password is incorrect.");
+  }
+
+  if (currentPassword === newPassword) {
+    throw new Error(
+      "New password must be different from your current password."
+    );
+  }
+
+  user.password = await bcrypt.hash(newPassword, 12);
+
+  // Reset failed login tracking after successful password change
+  user.failedLoginAttempts = 0;
+  user.lockedUntil = null;
+
+  await user.save();
+
+  return true;
+};
+
 export const loginUser = async (email, password) => {
   const normalizedEmail = email.trim().toLowerCase();
 

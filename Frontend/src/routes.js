@@ -11,6 +11,8 @@ export const ROUTES = Object.freeze({
   companyProfile: '/company/profile',
   recruiterProfile: '/recruiter/profile',
 
+  candidateDashboard: "/candidate/dashboard",
+
   // Admin Routes
   adminDashboard: '/admin/dashboard',
   adminCompanies: '/admin/companies',
@@ -26,4 +28,6 @@ adminCandidateDetails: '/admin/candidates/:id',
 
   adminJobs: "/admin/jobs",
 adminJobDetails: "/admin/jobs/:id",
+adminApplications: "/admin/applications",
+
 });

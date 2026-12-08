@@ -1,4 +1,4 @@
-import { loginUser, registerUser, } from "../services/authService.js";
+import { loginUser, registerUser,changeUserPassword, } from "../services/authService.js";
 
 export const login = async (req, res, next) => {
   try {
@@ -92,6 +92,68 @@ export const register = async (req, res, next) => {
       return res.status(409).json({
         success: false,
         message: "An account with this email already exists.",
+      });
+    }
+
+    next(error);
+  }
+};
+
+export const changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    if (
+      typeof currentPassword !== "string" ||
+      typeof newPassword !== "string" ||
+      !currentPassword ||
+      !newPassword
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Current password and new password are required.",
+      });
+    }
+
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      return res.status(400).json({
+        success: false,
+        message: "New password must be between 8 and 128 characters.",
+      });
+    }
+
+    await changeUserPassword(
+      req.user.id,
+      currentPassword,
+      newPassword
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Password changed successfully.",
+    });
+  } catch (error) {
+    if (
+      error.message === "Current password is incorrect." ||
+      error.message === "New password must be different from your current password."
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    if (error.message === "User account not found.") {
+      return res.status(404).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    if (error.message === "Your account is not active.") {
+      return res.status(403).json({
+        success: false,
+        message: error.message,
       });
     }
 
