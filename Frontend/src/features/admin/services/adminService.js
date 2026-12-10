@@ -178,10 +178,14 @@ export const getCandidateById = async (candidateId) => {
 };
 
 // Assign Project to Candidate
-export const assignProjectToCandidate = async (candidateId, projectId) => {
+export const assignProjectToCandidate = async (
+  candidateId,
+  projectId,
+  deadline
+) => {
   return adminRequest(`/candidates/${candidateId}/assign-project`, {
     method: "PATCH",
-    body: JSON.stringify({ projectId }),
+    body: JSON.stringify({ projectId, deadline }),
   });
 };
 

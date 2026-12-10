@@ -400,6 +400,10 @@ photo: {
       type: Date,
       default: null,
     },
+    assignedProjectDeadline: {
+      type: Date,
+      default: null,
+    },
     assignedProjects: {
       type: [
         {
@@ -411,6 +415,36 @@ photo: {
           assignedAt: {
             type: Date,
             default: Date.now,
+          },
+          deadline: {
+            type: Date,
+            default: null,
+          },
+          submission: {
+            link: {
+              type: String,
+              trim: true,
+              default: "",
+            },
+            zipFile: {
+              filename: { type: String, default: "" },
+              originalName: { type: String, default: "" },
+              size: { type: Number, default: 0 },
+            },
+            images: {
+              type: [
+                {
+                  filename: { type: String, required: true },
+                  originalName: { type: String, default: "" },
+                  size: { type: Number, default: 0 },
+                },
+              ],
+              default: [],
+            },
+            submittedAt: {
+              type: Date,
+              default: null,
+            },
           },
         },
       ],

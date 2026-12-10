@@ -589,9 +589,43 @@
   font-weight: 600;
 }
 
+.candidate-assigned-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.candidate-assigned-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .candidate-assigned-date {
   color: #9299a3;
   font-size: 12px;
+}
+
+.candidate-assigned-deadline {
+  color: #3ddc84;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.candidate-assigned-deadline.is-overdue {
+  color: #f87171;
+}
+
+.candidate-assigned-deadline {
+  color: #3ddc84;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.candidate-assigned-deadline.is-overdue {
+  color: #f87171;
 }
 
 .candidate-assigned-badges {
@@ -840,6 +874,43 @@
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+}
+
+.assign-project-deadline-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #162633;
+  text-align: left;
+}
+
+.assign-project-deadline-field label {
+  color: #a1a1aa;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.assign-project-deadline-field input {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid #1d303d;
+  border-radius: 8px;
+  background: #081018;
+  color: #f1f1f1;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  box-sizing: border-box;
+  color-scheme: dark;
+  transition: border-color 0.2s ease;
+}
+
+.assign-project-deadline-field input:focus {
+  border-color: #3ddc84;
 }
 
 .assign-project-modal-footer {

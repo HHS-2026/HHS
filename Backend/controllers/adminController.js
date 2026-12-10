@@ -665,6 +665,7 @@ const normalizeAssignedProjects = (candidate) => {
       {
         project: candidate.assignedProject,
         assignedAt: candidate.assignedProjectAt || null,
+        deadline: candidate.assignedProjectDeadline || null,
       },
     ];
   }
@@ -730,7 +731,7 @@ export const getCandidateById = async (req, res, next) => {
 export const assignProjectToCandidate = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { projectId } = req.body || {};
+    const { projectId, deadline } = req.body || {};
 
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({
@@ -746,9 +747,33 @@ export const assignProjectToCandidate = async (req, res, next) => {
       });
     }
 
+    if (!deadline) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a deadline date and time for this project.",
+      });
+    }
+
+    const parsedDeadline = new Date(deadline);
+    if (Number.isNaN(parsedDeadline.getTime())) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid deadline date and time.",
+      });
+    }
+
+    if (parsedDeadline <= new Date()) {
+      return res.status(400).json({
+        success: false,
+        message: "Deadline must be a future date and time.",
+      });
+    }
+
     const [candidate, project] = await Promise.all([
       Candidate.findById(id)
-        .select("user assignedProject assignedProjectAt assignedProjects")
+        .select(
+          "user assignedProject assignedProjectAt assignedProjectDeadline assignedProjects"
+        )
         .populate({
           path: "user",
           select: "subscriptionPlan",
@@ -792,6 +817,7 @@ export const assignProjectToCandidate = async (req, res, next) => {
       existingEntries.unshift({
         project: candidate.assignedProject,
         assignedAt: candidate.assignedProjectAt || new Date(),
+        deadline: candidate.assignedProjectDeadline || null,
       });
       existingProjectIds.unshift(candidate.assignedProject.toString());
     }
@@ -818,10 +844,12 @@ export const assignProjectToCandidate = async (req, res, next) => {
       ...existingEntries.map((item) => ({
         project: item.project,
         assignedAt: item.assignedAt || now,
+        deadline: item.deadline || null,
       })),
       {
         project: projectId,
         assignedAt: now,
+        deadline: parsedDeadline,
       },
     ];
 
@@ -831,6 +859,8 @@ export const assignProjectToCandidate = async (req, res, next) => {
         $set: {
           assignedProject: candidate.assignedProject || projectId,
           assignedProjectAt: candidate.assignedProjectAt || now,
+          assignedProjectDeadline:
+            candidate.assignedProjectDeadline || parsedDeadline,
           assignedProjects: nextAssignedProjects,
         },
       },

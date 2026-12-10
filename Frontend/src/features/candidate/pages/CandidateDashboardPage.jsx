@@ -1,16 +1,61 @@
 
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
 import CandidateSidebar from "../components/CandidateSidebar";
 import CandidateHeader from "../components/CandidateHeader";
+import { getMyDashboardSummary } from "../services/candidateService";
 import "../components/CandidateDashboard.css";
 
 function CandidateDashboardPage() {
+  const navigate = useNavigate();
+
+  const [membership, setMembership] = useState({
+    planTitle: "Free Plan",
+    planDetail: "Your current HHS membership and project access.",
+    projectAccess: "Free Projects",
+    membershipStatus: "Active",
+  });
+  const [recentProjects, setRecentProjects] = useState([]);
+  const [dashboardLoading, setDashboardLoading] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadDashboard = async () => {
+      try {
+        const data = await getMyDashboardSummary();
+        if (!isMounted) return;
+
+        if (data?.membership) {
+          setMembership((prev) => ({ ...prev, ...data.membership }));
+        }
+        setRecentProjects(
+          Array.isArray(data?.recentProjects) ? data.recentProjects : []
+        );
+      } catch (err) {
+        console.error("Failed to load candidate dashboard:", err);
+      } finally {
+        if (isMounted) {
+          setDashboardLoading(false);
+        }
+      }
+    };
+
+    loadDashboard();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   // Temporary dummy data - backend integration later
   const candidate = {
     name: "Candidate Name",
     role: "MERN Stack Developer",
     profileStatus: "Published",
     profileCompletion: 85,
-    subscription: "Free",
+    subscription: membership.planTitle,
   };
 
   const stats = [
@@ -37,21 +82,6 @@ function CandidateDashboardPage() {
       value: "03",
       icon: "✉",
       description: "New conversations",
-    },
-  ];
-
-  const recentProjects = [
-    {
-      title: "E-Commerce Website",
-      category: "Personal Project",
-      status: "In Progress",
-      progress: 65,
-    },
-    {
-      title: "Job Portal Application",
-      category: "HHS Assigned Project",
-      status: "Pending Review",
-      progress: 100,
     },
   ];
 
@@ -162,24 +192,34 @@ function CandidateDashboardPage() {
             {/* Subscription */}
             <section className="candidate-panel candidate-subscription-panel">
               <p className="candidate-eyebrow">YOUR MEMBERSHIP</p>
-              <h3>{candidate.subscription} Plan</h3>
-              <p>
-                Your current HHS membership and project access.
-              </p>
+              <h3>{dashboardLoading ? "Loading..." : membership.planTitle}</h3>
+              <p>{membership.planDetail}</p>
 
               <div className="candidate-subscription-divider" />
 
               <div className="candidate-subscription-detail">
                 <span>Project Access</span>
-                <strong>Free Projects</strong>
+                <strong>{membership.projectAccess}</strong>
               </div>
 
               <div className="candidate-subscription-detail">
                 <span>Membership Status</span>
-                <strong className="candidate-green-text">Active</strong>
+                <strong
+                  className={
+                    membership.membershipStatus === "Active"
+                      ? "candidate-green-text"
+                      : ""
+                  }
+                >
+                  {membership.membershipStatus}
+                </strong>
               </div>
 
-              <button className="candidate-primary-btn">
+              <button
+                type="button"
+                className="candidate-primary-btn"
+                onClick={() => navigate("/candidate/dashboard/account")}
+              >
                 View Subscription
               </button>
             </section>
@@ -191,34 +231,56 @@ function CandidateDashboardPage() {
                   <h3>Recent Projects</h3>
                   <p>Track your latest project activities</p>
                 </div>
-                <button className="candidate-text-btn">
+                <button
+                  type="button"
+                  className="candidate-text-btn"
+                  onClick={() =>
+                    navigate("/candidate/dashboard/company-projects")
+                  }
+                >
                   View All →
                 </button>
               </div>
 
-              <div className="candidate-project-list">
-                {recentProjects.map((project) => (
-                  <div className="candidate-project-row" key={project.title}>
-                    <div className="candidate-project-symbol">▧</div>
+              {dashboardLoading ? (
+                <p style={{ color: "#8a8a8a", fontSize: "13px", margin: 0 }}>
+                  Loading recent projects...
+                </p>
+              ) : recentProjects.length === 0 ? (
+                <p style={{ color: "#8a8a8a", fontSize: "13px", margin: 0 }}>
+                  No projects yet. Add a personal project or view HHS assigned
+                  projects.
+                </p>
+              ) : (
+                <div className="candidate-project-list">
+                  {recentProjects.map((project) => (
+                    <div
+                      className="candidate-project-row"
+                      key={project.id}
+                      onClick={() => project.path && navigate(project.path)}
+                      style={{ cursor: project.path ? "pointer" : "default" }}
+                    >
+                      <div className="candidate-project-symbol">▧</div>
 
-                    <div className="candidate-project-details">
-                      <strong>{project.title}</strong>
-                      <span>{project.category}</span>
+                      <div className="candidate-project-details">
+                        <strong>{project.title}</strong>
+                        <span>{project.category}</span>
 
-                      <div className="candidate-project-progress">
-                        <div
-                          style={{ width: `${project.progress}%` }}
-                        />
+                        <div className="candidate-project-progress">
+                          <div
+                            style={{ width: `${project.progress}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="candidate-project-status">
+                        <span>{project.progress}%</span>
+                        <small>{project.status}</small>
                       </div>
                     </div>
-
-                    <div className="candidate-project-status">
-                      <span>{project.progress}%</span>
-                      <small>{project.status}</small>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </section>
 
             {/* Recent activity */}

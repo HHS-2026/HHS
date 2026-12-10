@@ -6,8 +6,12 @@ import {
   saveCandidateProfile as saveProfile,
   publishCandidateProfile,
 } from "../services/candidateService.js";
+import mongoose from "mongoose";
 import Candidate from "../models/Candidate.js";
+import CandidateProject from "../models/CandidateProject.js";
 import User from "../models/User.js";
+import "../models/Plan.js";
+import "../models/Project.js";
 import fs from "fs/promises";
 import path from "path";
 
@@ -312,6 +316,450 @@ export const updateMyNotificationSettings = async (req, res) => {
   }
 };
 
+
+const SUBMISSION_EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+const formatProjectSubmission = (submission) => {
+  if (!submission?.submittedAt) return null;
+
+  const submittedTime = new Date(submission.submittedAt).getTime();
+  const canUpdate =
+    !Number.isNaN(submittedTime) &&
+    Date.now() - submittedTime <= SUBMISSION_EDIT_WINDOW_MS;
+
+  return {
+    link: submission.link || "",
+    zipFile: submission.zipFile?.filename
+      ? {
+          filename: submission.zipFile.filename,
+          originalName:
+            submission.zipFile.originalName || submission.zipFile.filename,
+          size: submission.zipFile.size || 0,
+          url: `/project-submissions/zips/${submission.zipFile.filename}`,
+        }
+      : null,
+    images: Array.isArray(submission.images)
+      ? submission.images
+          .filter((img) => img?.filename)
+          .map((img) => ({
+            filename: img.filename,
+            originalName: img.originalName || img.filename,
+            size: img.size || 0,
+            url: `/project-submissions/images/${img.filename}`,
+          }))
+      : [],
+    submittedAt: submission.submittedAt,
+    canUpdate,
+  };
+};
+
+// Logged-in candidate's admin-assigned projects
+export const getMyAssignedProjects = async (req, res, next) => {
+  try {
+    const candidate = await Candidate.findOne({ user: req.user.id })
+      .select(
+        "assignedProject assignedProjectAt assignedProjectDeadline assignedProjects"
+      )
+      .populate(
+        "assignedProject",
+        "name description features level type createdAt"
+      )
+      .populate(
+        "assignedProjects.project",
+        "name description features level type createdAt"
+      )
+      .lean();
+
+    if (!candidate) {
+      return res.status(200).json({
+        success: true,
+        data: [],
+      });
+    }
+
+    const entries = [];
+    const seenIds = new Set();
+
+    if (Array.isArray(candidate.assignedProjects)) {
+      for (const item of candidate.assignedProjects) {
+        if (item?.project?._id) {
+          const idStr = item.project._id.toString();
+          if (!seenIds.has(idStr)) {
+            seenIds.add(idStr);
+            entries.push({
+              _id: idStr,
+              name: item.project.name || "",
+              description: item.project.description || "",
+              features: item.project.features || "",
+              level: item.project.level || "",
+              type: item.project.type || item.project.subType || "",
+              assignedAt: item.assignedAt || null,
+              deadline: item.deadline || null,
+              submission: formatProjectSubmission(item.submission),
+            });
+          }
+        }
+      }
+    }
+
+    if (candidate.assignedProject?._id) {
+      const legacyId = candidate.assignedProject._id.toString();
+      if (!seenIds.has(legacyId)) {
+        entries.push({
+          _id: legacyId,
+          name: candidate.assignedProject.name || "",
+          description: candidate.assignedProject.description || "",
+          features: candidate.assignedProject.features || "",
+          level: candidate.assignedProject.level || "",
+          type:
+            candidate.assignedProject.type ||
+            candidate.assignedProject.subType ||
+            "",
+          assignedAt: candidate.assignedProjectAt || null,
+          deadline: candidate.assignedProjectDeadline || null,
+          submission: null,
+        });
+      }
+    }
+
+    entries.sort((a, b) => {
+      const timeA = a.assignedAt ? new Date(a.assignedAt).getTime() : 0;
+      const timeB = b.assignedAt ? new Date(b.assignedAt).getTime() : 0;
+      return timeB - timeA;
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Assigned projects fetched successfully.",
+      data: entries,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+export const submitMyAssignedProject = async (req, res, next) => {
+  const cleanupReqFiles = async () => {
+    const allFiles = Object.values(req.files || {}).flat();
+    await Promise.all(
+      allFiles.map((file) =>
+        file?.path ? fs.unlink(file.path).catch(() => {}) : Promise.resolve()
+      )
+    );
+  };
+
+  try {
+    const { projectId } = req.params;
+
+    if (!mongoose.isValidObjectId(projectId)) {
+      await cleanupReqFiles();
+      return res.status(400).json({
+        success: false,
+        message: "Invalid project ID.",
+      });
+    }
+
+    const rawLink =
+      typeof req.body?.link === "string" ? req.body.link.trim() : "";
+
+    if (rawLink) {
+      if (rawLink.length > 1000) {
+        await cleanupReqFiles();
+        return res.status(400).json({
+          success: false,
+          message: "Project link cannot exceed 1000 characters.",
+        });
+      }
+
+      try {
+        const parsedUrl = new URL(rawLink);
+        if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+          throw new Error("Invalid protocol");
+        }
+      } catch {
+        await cleanupReqFiles();
+        return res.status(400).json({
+          success: false,
+          message: "Please enter a valid HTTP or HTTPS project link.",
+        });
+      }
+    }
+
+    const zipUpload = req.files?.sourceCodeZip?.[0] || null;
+    const imageUploads = req.files?.images || [];
+
+    if (!rawLink && !zipUpload && imageUploads.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Please provide at least one option: a project link, a source code ZIP, or an image.",
+      });
+    }
+
+    const candidate = await Candidate.findOne({ user: req.user.id })
+      .select(
+        "assignedProject assignedProjectAt assignedProjectDeadline assignedProjects"
+      )
+      .lean();
+
+    if (!candidate) {
+      await cleanupReqFiles();
+      return res.status(404).json({
+        success: false,
+        message: "Candidate profile not found.",
+      });
+    }
+
+    const assignedProjects = Array.isArray(candidate.assignedProjects)
+      ? [...candidate.assignedProjects]
+      : [];
+
+    let entry = assignedProjects.find(
+      (item) => item.project?.toString() === projectId
+    );
+
+    if (!entry && candidate.assignedProject?.toString() === projectId) {
+      assignedProjects.push({
+        project: candidate.assignedProject,
+        assignedAt: candidate.assignedProjectAt || new Date(),
+        deadline: candidate.assignedProjectDeadline || null,
+      });
+      entry = assignedProjects[assignedProjects.length - 1];
+    }
+
+    if (!entry) {
+      await cleanupReqFiles();
+      return res.status(404).json({
+        success: false,
+        message: "This project is not assigned to your account.",
+      });
+    }
+
+    if (entry.submission?.submittedAt) {
+      const submittedTime = new Date(entry.submission.submittedAt).getTime();
+      if (
+        !Number.isNaN(submittedTime) &&
+        Date.now() - submittedTime > SUBMISSION_EDIT_WINDOW_MS
+      ) {
+        await cleanupReqFiles();
+        return res.status(403).json({
+          success: false,
+          message:
+            "Submission update window has expired (updates are only allowed within 24 hours of submission).",
+        });
+      }
+    }
+
+    // Delete any previous submission files from disk before overwriting
+    const oldZip = entry.submission?.zipFile?.filename;
+    const oldImages = Array.isArray(entry.submission?.images)
+      ? entry.submission.images.map((img) => img?.filename).filter(Boolean)
+      : [];
+
+    const submissionRoot = path.resolve(
+      "uploads/candidates/project-submissions"
+    );
+
+    if (oldZip) {
+      await fs
+        .unlink(path.join(submissionRoot, "zips", oldZip))
+        .catch(() => {});
+    }
+    await Promise.all(
+      oldImages.map((filename) =>
+        fs
+          .unlink(path.join(submissionRoot, "images", filename))
+          .catch(() => {})
+      )
+    );
+
+    const newSubmission = {
+      link: rawLink,
+      zipFile: zipUpload
+        ? {
+            filename: zipUpload.filename,
+            originalName: zipUpload.originalname,
+            size: zipUpload.size,
+          }
+        : {
+            filename: "",
+            originalName: "",
+            size: 0,
+          },
+      images: imageUploads.map((img) => ({
+        filename: img.filename,
+        originalName: img.originalname,
+        size: img.size,
+      })),
+      submittedAt: new Date(),
+    };
+
+    entry.submission = newSubmission;
+
+    await Candidate.updateOne(
+      { _id: candidate._id },
+      { $set: { assignedProjects } },
+      { runValidators: true }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Project submitted successfully.",
+      data: {
+        projectId,
+        submission: formatProjectSubmission(newSubmission),
+      },
+    });
+  } catch (error) {
+    await cleanupReqFiles();
+    next(error);
+  }
+};
+
+const computeAssignedProjectProgress = ({
+  isSubmitted,
+  assignedAt,
+  deadline,
+  nowMs,
+}) => {
+  if (isSubmitted) return 100;
+
+  const assignedMs = assignedAt ? new Date(assignedAt).getTime() : NaN;
+  const deadlineMs = deadline ? new Date(deadline).getTime() : NaN;
+
+  if (
+    Number.isNaN(assignedMs) ||
+    Number.isNaN(deadlineMs) ||
+    deadlineMs <= assignedMs
+  ) {
+    return 0;
+  }
+
+  const ratio = (nowMs - assignedMs) / (deadlineMs - assignedMs);
+  return Math.min(95, Math.max(0, Math.round(ratio * 100)));
+};
+
+export const getMyDashboardOverview = async (req, res, next) => {
+  try {
+    const [user, candidate] = await Promise.all([
+      User.findById(req.user.id)
+        .select("accountStatus subscriptionPlan subscriptionAssignedAt")
+        .populate("subscriptionPlan", "type title detail")
+        .lean(),
+      Candidate.findOne({ user: req.user.id })
+        .select("_id assignedProjects")
+        .populate("assignedProjects.project", "name createdAt")
+        .lean(),
+    ]);
+
+    const plan = user?.subscriptionPlan || null;
+    const rawPlanTitle = typeof plan?.title === "string" ? plan.title.trim() : "";
+    const isPaidPlan = Boolean(rawPlanTitle && !/\bfree\b/i.test(rawPlanTitle));
+    const planTitle = rawPlanTitle || "Free Plan";
+    const rawAccountStatus = user?.accountStatus || "active";
+    const membershipStatus =
+      rawAccountStatus.charAt(0).toUpperCase() + rawAccountStatus.slice(1);
+
+    const membership = {
+      planId: plan?._id?.toString() || null,
+      planTitle,
+      planType: plan?.type || "Candidate",
+      planDetail:
+        plan?.detail || "Your current HHS membership and project access.",
+      isPaidPlan,
+      projectAccess: isPaidPlan
+        ? "Unlimited Projects"
+        : "Free Projects (1 Assigned)",
+      membershipStatus,
+      assignedAt: user?.subscriptionAssignedAt || null,
+    };
+
+    const combinedProjects = [];
+
+    if (candidate?._id) {
+      const personalProjects = await CandidateProject.find({
+        candidate: candidate._id,
+      })
+        .select("title status createdAt updatedAt")
+        .sort({ updatedAt: -1, createdAt: -1 })
+        .limit(5)
+        .lean();
+
+      for (const proj of personalProjects) {
+        const isCompleted = proj.status === "Completed";
+        combinedProjects.push({
+          id: `personal-${proj._id.toString()}`,
+          title: proj.title || "Project",
+          category: "Personal Project",
+          status: proj.status || "In Progress",
+          progress: isCompleted ? 100 : 50,
+          activityAt: proj.updatedAt || proj.createdAt || null,
+          path: "/candidate/dashboard/projects",
+        });
+      }
+
+      const seenAssignedIds = new Set();
+      const nowMs = Date.now();
+
+      if (Array.isArray(candidate.assignedProjects)) {
+        for (const item of candidate.assignedProjects) {
+          if (!item?.project?._id) continue;
+          const projId = item.project._id.toString();
+          if (seenAssignedIds.has(projId)) continue;
+          seenAssignedIds.add(projId);
+
+          const isSubmitted = Boolean(item.submission?.submittedAt);
+          const deadlineMs = item.deadline
+            ? new Date(item.deadline).getTime()
+            : NaN;
+          const isOverdue =
+            !isSubmitted && !Number.isNaN(deadlineMs) && deadlineMs < nowMs;
+
+          combinedProjects.push({
+            id: `assigned-${projId}`,
+            title: item.project.name || "Assigned Project",
+            category: "HHS Assigned Project",
+            status: isSubmitted
+              ? "Submitted"
+              : isOverdue
+                ? "Overdue"
+                : "In Progress",
+            progress: computeAssignedProjectProgress({
+              isSubmitted,
+              assignedAt: item.assignedAt || item.project.createdAt,
+              deadline: item.deadline,
+              nowMs,
+            }),
+            activityAt:
+              item.submission?.submittedAt ||
+              item.assignedAt ||
+              item.project.createdAt ||
+              null,
+            path: "/candidate/dashboard/company-projects",
+          });
+        }
+      }
+    }
+
+    combinedProjects.sort((a, b) => {
+      const timeA = a.activityAt ? new Date(a.activityAt).getTime() : 0;
+      const timeB = b.activityAt ? new Date(b.activityAt).getTime() : 0;
+      return timeB - timeA;
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Dashboard overview fetched successfully.",
+      data: {
+        membership,
+        recentProjects: combinedProjects.slice(0, 5),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 export const downloadMyData = async (req, res, next) => {
   try {

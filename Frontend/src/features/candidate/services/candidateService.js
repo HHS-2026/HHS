@@ -50,6 +50,64 @@ export function getMyCandidateProfile() {
   return candidateRequest("/candidates/me");
 }
 
+export function getMyDashboardSummary() {
+  return candidateRequest("/candidates/dashboard");
+}
+
+export function getMyAssignedProjects() {
+  return candidateRequest("/candidates/assigned-projects");
+}
+
+export async function submitAssignedProject(
+  projectId,
+  { link, zipFile, images }
+) {
+  const token = sessionStorage.getItem("token");
+
+  if (!token) {
+    throw new Error("Please log in first.");
+  }
+
+  const formData = new FormData();
+
+  if (link) {
+    formData.append("link", link);
+  }
+
+  if (zipFile) {
+    formData.append("sourceCodeZip", zipFile);
+  }
+
+  for (const file of images || []) {
+    formData.append("images", file);
+  }
+
+  const response = await fetch(
+    `${API_URL}/candidates/assigned-projects/${projectId}/submit`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: formData,
+    }
+  );
+
+  const responseText = await response.text();
+  let result;
+  try {
+    result = responseText ? JSON.parse(responseText) : {};
+  } catch {
+    throw new Error("Server returned an unreadable response.");
+  }
+
+  if (!response.ok) {
+    throw new Error(result.message || "Project submission failed.");
+  }
+
+  return result;
+}
+
 export function saveCandidateProfile(profileData) {
   return candidateRequest("/candidates/profile", {
     method: "PUT",

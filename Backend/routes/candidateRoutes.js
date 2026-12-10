@@ -9,7 +9,18 @@ import {
   updateMyPrivacySettings,
     getMyNotificationSettings,
   updateMyNotificationSettings,
+  getMyAssignedProjects,
+  submitMyAssignedProject,
+  getMyDashboardOverview,
 } from "../controllers/candidateController.js";
+
+import {
+  uploadProjectSubmission,
+} from "../middleware/projectSubmissionUpload.js";
+
+import {
+  validateProjectSubmission,
+} from "../middleware/validateProjectSubmission.js";
 
 import {
   protect,
@@ -31,6 +42,14 @@ router.use(protect);
 router.use(authorizeRoles("candidate"));
 
 router.get("/me", getMyCandidateProfile);
+router.get("/dashboard", getMyDashboardOverview);
+router.get("/assigned-projects", getMyAssignedProjects);
+router.post(
+  "/assigned-projects/:projectId/submit",
+  uploadProjectSubmission,
+  validateProjectSubmission,
+  submitMyAssignedProject
+);
 router.patch("/privacy-settings", updateMyPrivacySettings);
 
 router.put("/profile", saveCandidateProfile);
