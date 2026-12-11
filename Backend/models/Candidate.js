@@ -445,6 +445,22 @@ photo: {
               type: Date,
               default: null,
             },
+            feedback: {
+              comment: {
+                type: String,
+                trim: true,
+                default: "",
+              },
+              updatedBy: {
+                type: Schema.Types.ObjectId,
+                ref: "User",
+                default: null,
+              },
+              updatedAt: {
+                type: Date,
+                default: null,
+              },
+            },
           },
         },
       ],

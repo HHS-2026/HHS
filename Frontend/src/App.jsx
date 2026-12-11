@@ -27,6 +27,7 @@ import AdminPlansPage from "./features/admin/pages/AdminPlansPage";
 import { ROUTES } from '../src/routes'
 import ProtectedRoute from "./shared/components/ProtectedRoute"
 import AdminApplicationsPage from "./features/admin/pages/AdminApplicationsPage"
+import AdminProjectFeedbackPage from "./features/admin/pages/AdminProjectFeedbackPage"
 import CandidateDashboardPage from "./features/candidate/pages/CandidateDashboardPage"
 import CandidateResumePage from "./features/candidate/pages/CandidateResumePage"
 import CandidateProjectsPage from "./features/candidate/pages/CandidateProjectsPage"
@@ -249,6 +250,16 @@ function App() {
   element={
     <ProtectedRoute allowedRole="admin">
       <AdminProjectsPage />
+    </ProtectedRoute>
+  }
+/>
+
+{/* Admin Project Feedback */}
+<Route
+  path={ROUTES.adminProjectFeedback}
+  element={
+    <ProtectedRoute allowedRole="admin">
+      <AdminProjectFeedbackPage />
     </ProtectedRoute>
   }
 />

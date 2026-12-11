@@ -32,6 +32,7 @@ adminJobDetails: "/admin/jobs/:id",
 adminApplications: "/admin/applications",
   adminJobDetails: "/admin/jobs/:id",
   adminProjects: "/admin/projects",
+  adminProjectFeedback: "/admin/project-feedback",
   adminPlans: "/admin/plans",
 
 });

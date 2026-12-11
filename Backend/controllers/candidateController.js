@@ -593,6 +593,11 @@ export const submitMyAssignedProject = async (req, res, next) => {
         size: img.size,
       })),
       submittedAt: new Date(),
+      feedback: entry.submission?.feedback || {
+        comment: "",
+        updatedBy: null,
+        updatedAt: null,
+      },
     };
 
     entry.submission = newSubmission;

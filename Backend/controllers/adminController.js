@@ -1042,3 +1042,195 @@ export const getJobById = async (req, res, next) => {
   }
 };
 
+// GET /api/admin/project-feedbacks
+export const getSubmittedProjectsForFeedback = async (req, res, next) => {
+  try {
+    const candidates = await Candidate.find({
+      assignedProjects: {
+        $elemMatch: {
+          "submission.submittedAt": { $exists: true, $ne: null },
+        },
+      },
+    })
+      .select("firstName lastName user assignedProjects")
+      .populate("user", "email")
+      .populate("assignedProjects.project", "name level type subType")
+      .populate("assignedProjects.submission.feedback.updatedBy", "email")
+      .lean();
+
+    const submissions = [];
+
+    for (const candidate of candidates) {
+      const candidateName =
+        `${candidate.firstName || ""} ${candidate.lastName || ""}`.trim() ||
+        "Candidate";
+      const candidateEmail = candidate.user?.email || "";
+
+      for (const item of candidate.assignedProjects || []) {
+        if (!item?.project?._id || !item?.submission?.submittedAt) continue;
+
+        const feedback = item.submission.feedback?.comment
+          ? {
+              comment: item.submission.feedback.comment,
+              updatedAt: item.submission.feedback.updatedAt || null,
+              updatedByEmail:
+                item.submission.feedback.updatedBy?.email || "Admin",
+            }
+          : null;
+
+        submissions.push({
+          candidateId: candidate._id.toString(),
+          candidateName,
+          candidateEmail,
+          projectId: item.project._id.toString(),
+          projectName: item.project.name || "Project",
+          projectLevel: item.project.level || "",
+          projectType: item.project.type || item.project.subType || "",
+          assignedAt: item.assignedAt || null,
+          deadline: item.deadline || null,
+          submission: {
+            link: item.submission.link || "",
+            zipFile: item.submission.zipFile?.filename
+              ? {
+                  filename: item.submission.zipFile.filename,
+                  originalName:
+                    item.submission.zipFile.originalName ||
+                    item.submission.zipFile.filename,
+                  size: item.submission.zipFile.size || 0,
+                  url: `/project-submissions/zips/${item.submission.zipFile.filename}`,
+                }
+              : null,
+            images: Array.isArray(item.submission.images)
+              ? item.submission.images
+                  .filter((img) => img?.filename)
+                  .map((img) => ({
+                    filename: img.filename,
+                    originalName: img.originalName || img.filename,
+                    size: img.size || 0,
+                    url: `/project-submissions/images/${img.filename}`,
+                  }))
+              : [],
+            submittedAt: item.submission.submittedAt,
+            feedback,
+          },
+        });
+      }
+    }
+
+    submissions.sort(
+      (a, b) =>
+        new Date(b.submission.submittedAt).getTime() -
+        new Date(a.submission.submittedAt).getTime()
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Submitted projects fetched successfully.",
+      data: submissions,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const addProjectSubmissionFeedback = async (req, res, next) => {
+  try {
+    const { candidateId, projectId } = req.params;
+    const comment =
+      typeof req.body?.comment === "string" ? req.body.comment.trim() : "";
+
+    if (
+      !mongoose.isValidObjectId(candidateId) ||
+      !mongoose.isValidObjectId(projectId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid candidate or project ID.",
+      });
+    }
+
+    if (!comment) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter feedback.",
+      });
+    }
+
+    const candidate = await Candidate.findOne({
+      _id: candidateId,
+      "assignedProjects.project": projectId,
+    })
+      .select("assignedProjects")
+      .lean();
+
+    if (!candidate) {
+      return res.status(404).json({
+        success: false,
+        message: "Assigned project submission not found.",
+      });
+    }
+
+    const entry = (candidate.assignedProjects || []).find(
+      (item) => item.project?.toString() === projectId
+    );
+
+    if (!entry?.submission?.submittedAt) {
+      return res.status(400).json({
+        success: false,
+        message: "This project has not been submitted yet.",
+      });
+    }
+
+    const hadFeedback = Boolean(entry.submission?.feedback?.comment);
+
+    const updated = await Candidate.findOneAndUpdate(
+      {
+        _id: candidateId,
+        "assignedProjects.project": projectId,
+      },
+      {
+        $set: {
+          "assignedProjects.$.submission.feedback": {
+            comment,
+            updatedBy: req.user.id,
+            updatedAt: new Date(),
+          },
+        },
+      },
+      {
+        returnDocument: "after",
+      }
+    )
+      .select("assignedProjects")
+      .populate("assignedProjects.submission.feedback.updatedBy", "email")
+      .lean();
+
+    const updatedEntry = (updated?.assignedProjects || []).find(
+      (item) => item.project?.toString() === projectId
+    );
+
+    const fb = updatedEntry?.submission?.feedback;
+    const feedback = fb?.comment
+      ? {
+          comment: fb.comment,
+          updatedAt: fb.updatedAt || null,
+          updatedByEmail: fb.updatedBy?.email || "Admin",
+        }
+      : null;
+
+    return res.status(200).json({
+      success: true,
+      message: hadFeedback
+        ? "Feedback updated successfully."
+        : "Feedback saved successfully.",
+      data: {
+        candidateId,
+        projectId,
+        feedback,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+

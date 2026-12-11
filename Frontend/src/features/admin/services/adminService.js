@@ -302,3 +302,22 @@ export const deletePlan = async (planId) => {
   });
 };
 
+// =====================================
+// Admin Project Feedback APIs
+// =====================================
+
+export const getSubmittedProjectsForFeedback = async () => {
+  return adminRequest("/project-feedbacks");
+};
+
+export const addProjectSubmissionFeedback = async (
+  candidateId,
+  projectId,
+  comment
+) => {
+  return adminRequest(`/project-feedbacks/${candidateId}/${projectId}`, {
+    method: "POST",
+    body: JSON.stringify({ comment }),
+  });
+};
+

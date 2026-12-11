@@ -15,6 +15,8 @@ import {
   getAllCandidates,
   getCandidateById,
   assignProjectToCandidate,
+  getSubmittedProjectsForFeedback,
+  addProjectSubmissionFeedback,
    getAllJobs,
   getJobById,
 } from "../controllers/adminController.js";
@@ -113,6 +115,13 @@ router.get("/projects/:id", getProjectById);
 router.post("/projects", createProject);
 router.put("/projects/:id", updateProject);
 router.delete("/projects/:id", deleteProject);
+
+// Project Feedback Management
+router.get("/project-feedbacks", getSubmittedProjectsForFeedback);
+router.post(
+  "/project-feedbacks/:candidateId/:projectId",
+  addProjectSubmissionFeedback
+);
 
 // Plan Management
 router.get("/plans", getAllPlans);
