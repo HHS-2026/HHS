@@ -350,6 +350,14 @@ const formatProjectSubmission = (submission) => {
       : [],
     submittedAt: submission.submittedAt,
     canUpdate,
+    feedback: submission.feedback?.comment
+      ? {
+          comment: submission.feedback.comment,
+          updatedAt: submission.feedback.updatedAt || null,
+          isPublic: Boolean(submission.feedback.isPublic),
+          publishStatus: submission.feedback.publishStatus || "pending",
+        }
+      : null,
   };
 };
 
@@ -618,6 +626,90 @@ export const submitMyAssignedProject = async (req, res, next) => {
     });
   } catch (error) {
     await cleanupReqFiles();
+    next(error);
+  }
+};
+
+// Approve or decline public visibility of admin feedback for an assigned project
+export const updateAssignedProjectFeedbackVisibility = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const { projectId } = req.params;
+    const { decision } = req.body;
+
+    if (!mongoose.isValidObjectId(projectId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid project ID.",
+      });
+    }
+
+    if (!["approved", "declined"].includes(decision)) {
+      return res.status(400).json({
+        success: false,
+        message: "Decision must be 'approved' or 'declined'.",
+      });
+    }
+
+    const candidate = await Candidate.findOne({
+      user: req.user.id,
+      "assignedProjects.project": projectId,
+    })
+      .select("_id assignedProjects")
+      .lean();
+
+    if (!candidate) {
+      return res.status(404).json({
+        success: false,
+        message: "Assigned project not found.",
+      });
+    }
+
+    const entry = (candidate.assignedProjects || []).find(
+      (item) => item.project?.toString() === projectId
+    );
+
+    if (!entry?.submission?.feedback?.comment) {
+      return res.status(404).json({
+        success: false,
+        message: "No admin feedback found for this project.",
+      });
+    }
+
+    const isPublic = decision === "approved";
+
+    await Candidate.updateOne(
+      {
+        _id: candidate._id,
+        "assignedProjects.project": projectId,
+      },
+      {
+        $set: {
+          "assignedProjects.$.submission.feedback.isPublic": isPublic,
+          "assignedProjects.$.submission.feedback.publishStatus": decision,
+        },
+      }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: isPublic
+        ? "Feedback published on your public profile."
+        : "Feedback declined and kept private.",
+      data: {
+        projectId,
+        feedback: {
+          comment: entry.submission.feedback.comment,
+          updatedAt: entry.submission.feedback.updatedAt || null,
+          isPublic,
+          publishStatus: decision,
+        },
+      },
+    });
+  } catch (error) {
     next(error);
   }
 };

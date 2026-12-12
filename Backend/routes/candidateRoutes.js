@@ -11,6 +11,7 @@ import {
   updateMyNotificationSettings,
   getMyAssignedProjects,
   submitMyAssignedProject,
+  updateAssignedProjectFeedbackVisibility,
   getMyDashboardOverview,
 } from "../controllers/candidateController.js";
 
@@ -49,6 +50,10 @@ router.post(
   uploadProjectSubmission,
   validateProjectSubmission,
   submitMyAssignedProject
+);
+router.patch(
+  "/assigned-projects/:projectId/feedback-visibility",
+  updateAssignedProjectFeedbackVisibility
 );
 router.patch("/privacy-settings", updateMyPrivacySettings);
 

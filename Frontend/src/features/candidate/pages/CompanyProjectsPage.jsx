@@ -4,6 +4,7 @@ import CandidateSectionPage from "../components/CandidateSectionPage";
 import {
   getMyAssignedProjects,
   submitAssignedProject,
+  updateAssignedProjectFeedbackVisibility,
 } from "../services/candidateService";
 
 const API_BASE_URL = (
@@ -44,6 +45,8 @@ function CompanyProjectsPage() {
   const [submitError, setSubmitError] = useState("");
   const [submitSuccess, setSubmitSuccess] = useState("");
   const [isEditingSubmission, setIsEditingSubmission] = useState(false);
+  const [updatingFeedbackVisibility, setUpdatingFeedbackVisibility] =
+    useState(false);
 
   const zipInputRef = useRef(null);
   const imagesInputRef = useRef(null);
@@ -234,6 +237,57 @@ function CompanyProjectsPage() {
     }
   };
 
+  const handleFeedbackVisibility = async (decision) => {
+    if (!selectedProject || updatingFeedbackVisibility) return;
+
+    try {
+      setUpdatingFeedbackVisibility(true);
+      setSubmitError("");
+      setSubmitSuccess("");
+
+      const response = await updateAssignedProjectFeedbackVisibility(
+        selectedProject._id,
+        decision
+      );
+
+      const updatedFeedback = response?.feedback || null;
+
+      setProjects((prev) =>
+        prev.map((item) =>
+          item._id === selectedProject._id
+            ? {
+                ...item,
+                submission: item.submission
+                  ? { ...item.submission, feedback: updatedFeedback }
+                  : item.submission,
+              }
+            : item
+        )
+      );
+
+      setSelectedProject((prev) =>
+        prev
+          ? {
+              ...prev,
+              submission: prev.submission
+                ? { ...prev.submission, feedback: updatedFeedback }
+                : prev.submission,
+            }
+          : prev
+      );
+
+      setSubmitSuccess(
+        decision === "approved"
+          ? "Feedback published on your public profile."
+          : "Feedback declined and kept private."
+      );
+    } catch (err) {
+      setSubmitError(err.message || "Unable to update feedback visibility.");
+    } finally {
+      setUpdatingFeedbackVisibility(false);
+    }
+  };
+
   const formatDate = (value) => {
     if (!value) return "—";
     const date = new Date(value);
@@ -385,6 +439,11 @@ function CompanyProjectsPage() {
                       {isSubmitted && (
                         <span className="candidate-hhs-submitted-badge">
                           ✓ Submitted
+                        </span>
+                      )}
+                      {project.submission?.feedback?.comment && (
+                        <span className="candidate-hhs-feedback-badge">
+                          Feedback
                         </span>
                       )}
                       {project.level && (
@@ -623,6 +682,66 @@ function CompanyProjectsPage() {
                             />
                           </a>
                         ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedProject.submission.feedback?.comment && (
+                    <div className="candidate-hhs-submitted-item candidate-hhs-feedback-section">
+                      <div className="candidate-hhs-feedback-top">
+                        <span>Admin Feedback</span>
+                        {selectedProject.submission.feedback.updatedAt && (
+                          <small>
+                            {formatDateTime(
+                              selectedProject.submission.feedback.updatedAt
+                            )}
+                          </small>
+                        )}
+                      </div>
+
+                      <p className="candidate-hhs-feedback-comment">
+                        {selectedProject.submission.feedback.comment}
+                      </p>
+
+                      <div className="candidate-hhs-feedback-publish">
+                        <span>
+                          Show this feedback publicly on your profile?
+                        </span>
+                        <div className="candidate-hhs-feedback-actions">
+                          <button
+                            type="button"
+                            className={`candidate-hhs-fb-btn yes ${
+                              selectedProject.submission.feedback
+                                .publishStatus === "approved"
+                                ? "active"
+                                : ""
+                            }`}
+                            disabled={updatingFeedbackVisibility}
+                            onClick={() => handleFeedbackVisibility("approved")}
+                          >
+                            {selectedProject.submission.feedback
+                              .publishStatus === "approved"
+                              ? "✓ Yes (Public)"
+                              : "Yes"}
+                          </button>
+
+                          <button
+                            type="button"
+                            className={`candidate-hhs-fb-btn no ${
+                              selectedProject.submission.feedback
+                                .publishStatus === "declined"
+                                ? "active"
+                                : ""
+                            }`}
+                            disabled={updatingFeedbackVisibility}
+                            onClick={() => handleFeedbackVisibility("declined")}
+                          >
+                            {selectedProject.submission.feedback
+                              .publishStatus === "declined"
+                              ? "✕ No (Private)"
+                              : "No"}
+                          </button>
+                        </div>
                       </div>
                     </div>
                   )}
