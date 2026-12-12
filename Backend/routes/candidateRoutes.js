@@ -12,6 +12,7 @@ import {
   updateMyNotificationSettings,
   getMyAssignedProjects,
   submitMyAssignedProject,
+  updateAssignedProjectFeedbackVisibility,
   getMyDashboardOverview,
   downloadMyData,
   deleteMyAccount,
@@ -60,6 +61,10 @@ router.post(
   uploadProjectSubmission,
   validateProjectSubmission,
   submitMyAssignedProject
+);
+router.patch(
+  "/assigned-projects/:projectId/feedback-visibility",
+  updateAssignedProjectFeedbackVisibility
 );
 router.patch("/privacy-settings", updateMyPrivacySettings);
 

@@ -58,6 +58,16 @@ export function getMyAssignedProjects() {
   return candidateRequest("/candidates/assigned-projects");
 }
 
+export function updateAssignedProjectFeedbackVisibility(projectId, decision) {
+  return candidateRequest(
+    `/candidates/assigned-projects/${projectId}/feedback-visibility`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ decision }),
+    }
+  );
+}
+
 export async function submitAssignedProject(
   projectId,
   { link, zipFile, images }

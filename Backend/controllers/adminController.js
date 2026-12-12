@@ -1195,6 +1195,8 @@ export const addProjectSubmissionFeedback = async (req, res, next) => {
             comment,
             updatedBy: req.user.id,
             updatedAt: new Date(),
+            isPublic: false,
+            publishStatus: "pending",
           },
         },
       },

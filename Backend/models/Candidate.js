@@ -559,6 +559,15 @@ resume: {
                 type: Date,
                 default: null,
               },
+              isPublic: {
+                type: Boolean,
+                default: false,
+              },
+              publishStatus: {
+                type: String,
+                enum: ["pending", "approved", "declined"],
+                default: "pending",
+              },
             },
           },
         },
