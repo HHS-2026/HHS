@@ -33,7 +33,11 @@ import CandidateProjectsPage from "./features/candidate/pages/CandidateProjectsP
 import CompanyProjectsPage from "./features/candidate/pages/CompanyProjectsPage"
 import CandidateMessagesPage from "./features/candidate/pages/CandidateMessagesPage"
 import CandidateAccountPage from "./features/candidate/pages/CandidateAccountPage"
-
+import CandidateJobsPage from "./features/candidate/pages/CandidateJobsPage";
+import MyApplicationsPage from "./features/candidate/pages/MyApplicationsPage";
+import JobDetailsPage from "./features/candidate/pages/JobDetailsPage";
+import CompanyApplicationsPage from "./features/Companies/Applications/pages/CompanyApplicationsPage";
+import CandidateRecommendationsPage from "./features/candidate/pages/CandidateRecommendationsPage";
 function App() {
   return (
     <BrowserRouter>
@@ -115,6 +119,46 @@ function App() {
           }
         />
 
+        {/* Candidate Jobs */}
+<Route
+  path={ROUTES.candidateJobs}
+  element={
+    <ProtectedRoute allowedRole="candidate">
+      <CandidateJobsPage />
+    </ProtectedRoute>
+  }
+/>
+
+{/* Candidate Job Details */}
+<Route
+  path="/candidate/dashboard/jobs/:id"
+  element={
+    <ProtectedRoute allowedRole="candidate">
+      <JobDetailsPage />
+    </ProtectedRoute>
+  }
+/>
+
+{/* Candidate Recommendations */}
+<Route
+  path={ROUTES.candidateRecommendations}
+  element={
+    <ProtectedRoute allowedRole="candidate">
+      <CandidateRecommendationsPage />
+    </ProtectedRoute>
+  }
+/>
+
+{/* Candidate My Applications */}
+<Route
+  path={ROUTES.candidateApplications}
+  element={
+    <ProtectedRoute allowedRole="candidate">
+      <MyApplicationsPage />
+    </ProtectedRoute>
+  }
+/>
+
         {/* Company Routes */}
         <Route
           path={ROUTES.companyProfile}
@@ -142,6 +186,15 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route
+  path={ROUTES.companyApplications}
+  element={
+    <ProtectedRoute allowedRole="company">
+      <CompanyApplicationsPage />
+    </ProtectedRoute>
+  }
+/>
 
         {/* Admin Routes */}
         <Route

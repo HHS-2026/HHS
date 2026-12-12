@@ -379,7 +379,77 @@ if (
     errors.push("Total experience must be between 0 and 60 years.");
   }
 
-  // 10. Expected salary
+ 
+  
+  
+  // 10. Resume Builder, Cover Letter and Project Links
+
+
+  const resumeBuilderFields = [
+    ["rSummary", 3000],
+    ["rSkills", 3000],
+    ["rExp", 5000],
+    ["rEdu", 3000],
+    ["rProjects", 5000],
+    ["rCerts", 3000],
+    ["coverLetter", 10000],
+  ];
+
+  for (const [field, maxLength] of resumeBuilderFields) {
+    if (
+      !isOptionalString(data[field]) ||
+      (data[field]?.length ?? 0) > maxLength
+    ) {
+      errors.push(
+        `${field} must be a string of at most ${maxLength} characters.`
+      );
+    }
+  }
+
+  if (data.projectLinks !== undefined) {
+    if (!isValidArray(data.projectLinks, 20)) {
+      errors.push("Provide no more than 20 project links.");
+    } else {
+      data.projectLinks.forEach((item, index) => {
+        if (!item || typeof item !== "object" || Array.isArray(item)) {
+          errors.push(`Project link ${index + 1} must be an object.`);
+          return;
+        }
+
+        // Ignore completely empty rows.
+        const label = item.label ?? "";
+        const url = item.url ?? "";
+
+        if (
+          !isOptionalString(label) ||
+          !isOptionalString(url)
+        ) {
+          errors.push(`Project link ${index + 1} contains invalid values.`);
+          return;
+        }
+
+        // Both fields empty: allow the unused row.
+        if (!label.trim() && !url.trim()) return;
+
+        if (!isNonEmptyString(label) || label.trim().length > 100) {
+          errors.push(`Project link ${index + 1} needs a valid label.`);
+        }
+
+        if (
+          !isNonEmptyString(url) ||
+          url.length > 500 ||
+          !isValidUrl(url)
+        ) {
+          errors.push(
+            `Project link ${index + 1} needs a valid HTTP or HTTPS URL.`
+          );
+        }
+      });
+    }
+  }
+
+
+  // 11. Expected salary
   if (data.expectedSalary !== undefined) {
     const salary = data.expectedSalary;
 
@@ -395,6 +465,31 @@ if (
           salary.amount > 1000000000)
       ) {
         errors.push("Expected salary amount is invalid.");
+      }
+
+      // Validate minimum and maximum salary
+      for (const field of ["min", "max"]) {
+        if (
+          salary[field] !== undefined &&
+          salary[field] !== null &&
+          salary[field] !== "" &&
+          (!Number.isFinite(salary[field]) ||
+            salary[field] < 0 ||
+            salary[field] > 1000000000)
+        ) {
+          errors.push(`Expected salary ${field} is invalid.`);
+        }
+      }
+
+      // Maximum salary cannot be less than minimum salary
+      if (
+        salary.min != null &&
+        salary.max != null &&
+        salary.max < salary.min
+      ) {
+        errors.push(
+          "Maximum salary must be greater than or equal to minimum salary."
+        );
       }
 
       if (

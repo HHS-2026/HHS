@@ -5,7 +5,11 @@ import { changeMyPassword ,  getMyPrivacySettings,
   updateMyPrivacySettings,
    getMyNotificationSettings,
   updateMyNotificationSettings,
+  exportMyData,
+  deleteMyAccount,
 } from "../services/accountService";
+import jsPDF from "jspdf";
+import { useNavigate } from "react-router-dom";
 
 function CandidateAccountPage() {
   const [activeSection, setActiveSection] = useState("security");
@@ -41,6 +45,16 @@ const [notificationLoading, setNotificationLoading] = useState(false);
 const [notificationSaving, setNotificationSaving] = useState(false);
 const [notificationError, setNotificationError] = useState("");
 const [notificationSuccess, setNotificationSuccess] = useState("");
+
+// Account Management
+const [exportLoading, setExportLoading] = useState(false);
+const [managementError, setManagementError] = useState("");
+const [managementSuccess, setManagementSuccess] = useState("");
+
+const navigate = useNavigate();
+const [showDeleteModal, setShowDeleteModal] = useState(false);
+const [deleteLoading, setDeleteLoading] = useState(false);
+const [deleteError, setDeleteError] = useState("");
 
 useEffect(() => {
   if (activeSection !== "notifications") return;
@@ -221,6 +235,144 @@ const handleSaveNotificationSettings = async () => {
     );
   } finally {
     setNotificationSaving(false);
+  }
+};
+
+const handleExportMyData = async () => {
+  try {
+    setExportLoading(true);
+    setManagementError("");
+    setManagementSuccess("");
+
+    const result = await exportMyData();
+
+    const doc = new jsPDF();
+
+    const account = result.account || {};
+    const candidate = result.candidate || {};
+
+    let y = 20;
+
+    const addText = (label, value) => {
+      const text = `${label}: ${value || "Not provided"}`;
+      const lines = doc.splitTextToSize(text, 170);
+
+      if (y + lines.length * 7 > 280) {
+        doc.addPage();
+        y = 20;
+      }
+
+      doc.text(lines, 20, y);
+      y += lines.length * 7 + 3;
+    };
+
+    // PDF Heading
+    doc.setFontSize(20);
+    doc.text("HHS - Candidate Account Data", 20, y);
+
+    y += 15;
+
+    doc.setFontSize(12);
+
+    // Account Information
+    doc.setFont("helvetica", "bold");
+    doc.text("Account Information", 20, y);
+    y += 10;
+
+    doc.setFont("helvetica", "normal");
+
+    addText("Account Email", account.email);
+    addText("Account Role", account.role);
+    addText("Account Status", account.accountStatus);
+    addText("Account Created", account.createdAt);
+
+    y += 5;
+
+    // Candidate Information
+    if (y > 260) {
+      doc.addPage();
+      y = 20;
+    }
+
+    doc.setFont("helvetica", "bold");
+    doc.text("Candidate Profile", 20, y);
+    y += 10;
+
+    doc.setFont("helvetica", "normal");
+
+    addText(
+      "Full Name",
+      `${candidate.firstName || ""} ${candidate.lastName || ""}`.trim()
+    );
+
+    addText("Contact Email", candidate.contactEmail);
+    addText("Headline", candidate.headline);
+    addText("Bio", candidate.bio);
+    addText("Target Role", candidate.targetRole);
+    addText("Location", candidate.location);
+    addText("Availability", candidate.availability);
+    addText("Work Preference", candidate.workPreference);
+    addText("Total Experience (Years)", candidate.totalExperienceYears);
+    addText("Profile Status", candidate.profileStatus);
+    addText("Profile Visibility", candidate.profileVisibility);
+
+    addText(
+      "Skills",
+      Array.isArray(candidate.skills)
+        ? candidate.skills.map(skill =>
+            typeof skill === "string" ? skill : skill.name
+          ).join(", ")
+        : ""
+    );
+
+    addText(
+      "Languages",
+      Array.isArray(candidate.languages)
+        ? candidate.languages.map(language =>
+            typeof language === "string" ? language : language.name
+          ).join(", ")
+        : ""
+    );
+
+    y += 5;
+
+    addText("Exported At", result.exportedAt);
+
+    // Download PDF
+    doc.save("HHS-Candidate-Account-Data.pdf");
+
+    setManagementSuccess(
+      "Your account data PDF has been downloaded successfully."
+    );
+
+  } catch (error) {
+    setManagementError(
+      error.message || "Unable to export account data."
+    );
+  } finally {
+    setExportLoading(false);
+  }
+};
+
+const handleDeleteAccount = async () => {
+  try {
+    setDeleteLoading(true);
+    setDeleteError("");
+
+    await deleteMyAccount();
+
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("user");
+
+    setShowDeleteModal(false);
+
+    navigate("/login", { replace: true });
+  } catch (error) {
+    setDeleteError(
+      error.message || "Unable to delete your account."
+    );
+  } finally {
+    setDeleteLoading(false);
   }
 };
 
@@ -545,19 +697,130 @@ const handleSaveNotificationSettings = async () => {
       </div>
     )}
   </div>
-) : (
-  <div className="candidate-account-placeholder">
-    <div className="candidate-account-placeholder-icon">
-      {selectedSection.icon}
+) : activeSection === "management" ? (
+  <div className="candidate-account-settings-body">
+
+    <div className="candidate-account-form-heading">
+      <h4>Account Management</h4>
+      <p>
+        Manage your account data and account-related actions.
+      </p>
     </div>
 
-    <h3>{selectedSection.title}</h3>
+    {/* Export My Data */}
+    <div className="candidate-account-privacy-option">
+      <div>
+        <h4>Export My Data</h4>
+        <p>
+          Download your account and candidate profile information
+          as a PDF file.
+        </p>
+      </div>
 
+      <button
+        type="button"
+        className="candidate-account-submit"
+        onClick={handleExportMyData}
+        disabled={exportLoading}
+      >
+        {exportLoading ? "Preparing PDF..." : "Download PDF"}
+      </button>
+    </div>
+
+    {/* Management Messages */}
+    {managementError && (
+      <div className="candidate-account-error">
+        {managementError}
+      </div>
+    )}
+
+    {managementSuccess && (
+      <div className="candidate-account-success">
+        {managementSuccess}
+      </div>
+    )}
+
+   {/* Delete Account */}
+<div className="candidate-account-privacy-option">
+  <div>
+    <h4>Delete Account</h4>
     <p>
-      This section will be configured in the next development step.
+      Permanently delete your HHS account and personal profile
+      information. Your job applications and messages will be preserved
+      with personal information anonymized.
     </p>
   </div>
+
+  <button
+    type="button"
+    className="candidate-account-submit"
+    onClick={() => {
+      setDeleteError("");
+      setShowDeleteModal(true);
+    }}
+    disabled={deleteLoading}
+  >
+    Delete Account
+  </button>
+</div>
+
+
+{/* Delete Confirmation Modal */}
+{showDeleteModal && (
+  <div className="candidate-delete-overlay">
+    <div
+      className="candidate-delete-modal"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="delete-account-title"
+      aria-describedby="delete-account-description"
+    >
+      <div className="candidate-delete-icon">
+        <span>!</span>
+      </div>
+
+      <h3 id="delete-account-title">Delete Your Account?</h3>
+
+      <p id="delete-account-description">
+        Are you sure you want to permanently delete your HHS account?
+        Your personal profile information will be deleted or anonymized.
+        Job applications and company messages will be preserved.
+        This action cannot be undone.
+      </p>
+
+      {deleteError && (
+        <div className="candidate-account-error">
+          {deleteError}
+        </div>
+      )}
+
+      <div className="candidate-delete-actions">
+        <button
+          type="button"
+          className="candidate-delete-cancel"
+          onClick={() => setShowDeleteModal(false)}
+          disabled={deleteLoading}
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          className="candidate-delete-confirm"
+          onClick={handleDeleteAccount}
+          disabled={deleteLoading}
+        >
+          {deleteLoading ? "Deleting..." : "Yes, Delete My Account"}
+        </button>
+      </div>
+    </div>
+  </div>
 )}
+
+
+  </div>
+) : null}
+
 
         </div>
 

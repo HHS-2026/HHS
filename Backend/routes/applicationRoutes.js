@@ -6,6 +6,7 @@ import {
   getMyApplications,
   getReceivedApplications,
   updateApplicationStatus,
+  updateApplicationFeedback,
 } from "../controllers/applicationController.js";
 
 import {
@@ -44,4 +45,10 @@ router.patch(
   updateApplicationStatus
 );
 
+// Company adds or updates application feedback
+router.patch(
+  "/:id/feedback",
+  authorizeRoles("company"),
+  updateApplicationFeedback
+);
 export default router;

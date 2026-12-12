@@ -7,6 +7,7 @@ import Candidate from "../models/Candidate.js";
 import User from "../models/User.js";
 import Job from "../models/Job.js";
 import Project from "../models/Project.js";
+import Application from "../models/Application.js";
 
 // Remove internal storage keys before sending company data to frontend
 const sanitizeCompany = (company) => {
@@ -1011,4 +1012,156 @@ export const getJobById = async (req, res, next) => {
     next(error);
   }
 };
+
+
+// GET /api/admin/applications
+export const getAdminApplications  = async (req, res, next) => {
+  try {
+    const page = Math.max(1, Number(req.query.page) || 1);
+
+    const limit = Math.min(
+      100,
+      Math.max(1, Number(req.query.limit) || 10)
+    );
+
+    const filter = {};
+
+    const allowedStatuses = [
+      "Pending",
+      "Under Review",
+      "On-Hold",
+      "Shortlisted",
+      "Rejected",
+      "Hired",
+    ];
+
+    // Status filter
+    if (req.query.status && req.query.status !== "All") {
+      if (!allowedStatuses.includes(req.query.status)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid application status.",
+        });
+      }
+
+      filter.status = req.query.status;
+    }
+
+    // Search across candidate, company, job and application ID
+    if (req.query.search?.trim()) {
+      const search = req.query.search
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+      const regex = { $regex: search, $options: "i" };
+
+      const [matchingUsers, matchingCandidates, matchingCompanies, matchingJobs] =
+        await Promise.all([
+          User.find({ email: regex }).distinct("_id"),
+
+          Candidate.find({
+            $or: [
+              { firstName: regex },
+              { lastName: regex },
+              { phone: regex },
+            ],
+          }).distinct("_id"),
+
+          Company.find({
+            $or: [
+              { brandName: regex },
+              { legalName: regex },
+            ],
+          }).distinct("_id"),
+
+          Job.find({
+            $or: [
+              { title: regex },
+              { employmentType: regex },
+            ],
+          }).distinct("_id"),
+        ]);
+
+      const candidatesByEmail = matchingUsers.length
+        ? await Candidate.find({
+            user: { $in: matchingUsers },
+          }).distinct("_id")
+        : [];
+
+      const candidateIds = [
+        ...new Set([
+          ...matchingCandidates.map(String),
+          ...candidatesByEmail.map(String),
+        ]),
+      ];
+
+      const searchConditions = [
+        { candidate: { $in: candidateIds } },
+        { company: { $in: matchingCompanies } },
+        { job: { $in: matchingJobs } },
+      ];
+
+      if (mongoose.isValidObjectId(req.query.search.trim())) {
+        searchConditions.push({
+          _id: req.query.search.trim(),
+        });
+      }
+
+      filter.$or = searchConditions;
+    }
+
+    // Sorting
+    const sortOrder =
+      req.query.sort === "Oldest" ? 1 : -1;
+
+    const [applications, total, totalApplications] =
+      await Promise.all([
+        Application.find(filter)
+          .populate({
+            path: "candidate",
+            select: "firstName lastName phone headline photo",
+            populate: {
+              path: "user",
+              select: "email",
+            },
+          })
+          .populate(
+            "company",
+            "brandName legalName companyEmail"
+          )
+          .populate(
+            "job",
+            "title employmentType workMode location"
+          )
+          .sort({ createdAt: sortOrder })
+          .skip((page - 1) * limit)
+          .limit(limit)
+          .lean(),
+
+        Application.countDocuments(filter),
+
+        Application.countDocuments(),
+      ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Applications fetched successfully.",
+      data: {
+        applications,
+        stats: {
+          totalApplications,
+        },
+        pagination: {
+          total,
+          page,
+          limit,
+          totalPages: Math.ceil(total / limit),
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 

@@ -27,9 +27,13 @@ function CandidateResumePage() {
     ? `${candidate.firstName || ""} ${candidate.lastName || ""}`.trim()
     : "";
 
-  const photoUrl = candidate?.photo
-    ? `${import.meta.env.VITE_API_URL || "http://localhost:5000/api"}/candidate-photos/${candidate.photo}`
-    : "";
+ const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api"
+).replace(/\/api\/?$/, "");
+
+const photoUrl = candidate?.photo
+  ? `${API_BASE_URL}/candidate-photos/${candidate.photo}`
+  : "";
 
   return (
     <CandidateSectionPage
@@ -75,8 +79,45 @@ function CandidateResumePage() {
           </div>
 
           <ResumeSection title="Professional Summary">
-            <p>{candidate.bio || "No professional summary added yet."}</p>
-          </ResumeSection>
+  <p>{candidate.bio || "No professional summary added yet."}</p>
+</ResumeSection>
+
+<ResumeSection title="Resume Builder">
+  <ResumeField title="Resume Summary" value={candidate.rSummary} />
+  <ResumeField title="Resume Skills" value={candidate.rSkills} />
+  <ResumeField title="Resume Experience" value={candidate.rExp} />
+  <ResumeField title="Resume Education" value={candidate.rEdu} />
+  <ResumeField title="Resume Projects" value={candidate.rProjects} />
+  <ResumeField title="Certifications" value={candidate.rCerts} />
+</ResumeSection>
+
+<ResumeSection title="Cover Letter">
+  <ResumeField
+    title="Cover Letter"
+    value={candidate.coverLetter}
+  />
+</ResumeSection>
+
+<ResumeSection title="Portfolio & Project Links">
+  {candidate.projectLinks?.length ? (
+    candidate.projectLinks.map((project, index) => (
+      <div className="candidate-resume-entry" key={index}>
+        <h4>{project.label || `Project ${index + 1}`}</h4>
+        {project.url && (
+          <a
+            href={project.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {project.url}
+          </a>
+        )}
+      </div>
+    ))
+  ) : (
+    <p>No project links added yet.</p>
+  )}
+</ResumeSection>
 
           <ResumeSection title="Contact Information">
             <Info label="Phone" value={candidate.phone} />
@@ -171,14 +212,17 @@ function CandidateResumePage() {
           <ResumeSection title="Career Preferences">
             <Info label="Availability" value={candidate.availability} />
             <Info label="Work Preference" value={candidate.workPreference} />
-            <Info
-              label="Expected Salary"
-              value={
-                candidate.expectedSalary?.amount != null
-                  ? `${candidate.expectedSalary.currency || "PKR"} ${candidate.expectedSalary.amount} / ${candidate.expectedSalary.period || "Monthly"}`
-                  : ""
-              }
-            />
+          <Info
+  label="Expected Salary"
+  value={
+    candidate.expectedSalary?.min != null ||
+    candidate.expectedSalary?.max != null
+      ? `${candidate.expectedSalary.currency || "PKR"} ${candidate.expectedSalary.min ?? "—"} - ${candidate.expectedSalary.max ?? "—"} / ${candidate.expectedSalary.period || "Monthly"}`
+      : candidate.expectedSalary?.amount != null
+        ? `${candidate.expectedSalary.currency || "PKR"} ${candidate.expectedSalary.amount} / ${candidate.expectedSalary.period || "Monthly"}`
+        : ""
+  }
+/>
           </ResumeSection>
 
           <ResumeSection title="Professional Links">
@@ -207,6 +251,16 @@ function Info({ label, value }) {
     <div className="candidate-resume-info">
       <span>{label}</span>
       <strong>{value}</strong>
+    </div>
+  );
+}
+function ResumeField({ title, value }) {
+  if (!value?.trim()) return null;
+
+  return (
+    <div className="candidate-resume-entry">
+      <h4>{title}</h4>
+      <p style={{ whiteSpace: "pre-wrap" }}>{value}</p>
     </div>
   );
 }

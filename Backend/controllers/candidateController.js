@@ -10,6 +10,9 @@ import Candidate from "../models/Candidate.js";
 import User from "../models/User.js";
 import fs from "fs/promises";
 import path from "path";
+import bcrypt from "bcryptjs";
+import { randomBytes } from "crypto";
+import CandidateProject from "../models/CandidateProject.js";
 
 // GET: Logged-in candidate profile
 export const getMyCandidateProfile = async (req, res, next) => {
@@ -114,6 +117,76 @@ export const uploadMyCandidatePhoto = async (req, res, next) => {
     next(error);
   }
 };
+
+
+// POST: Upload or replace candidate resume
+export const uploadMyCandidateResume = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a resume file.",
+      });
+    }
+
+    const candidate = await Candidate.findOne({
+      user: req.user.id,
+    });
+
+    if (!candidate) {
+      await fs.unlink(req.file.path).catch(() => {});
+
+      return res.status(404).json({
+        success: false,
+        message: "Candidate profile not found.",
+      });
+    }
+
+    // Keep the old filename so its file can be removed after saving.
+    const oldFileName = candidate.resume?.fileName;
+
+    candidate.resume = {
+      fileName: req.file.filename,
+      originalName: req.file.originalname,
+      mimeType: req.file.mimetype,
+      fileSize: req.file.size,
+      uploadedAt: new Date(),
+    };
+
+    // Save new resume metadata in MongoDB.
+    await candidate.save();
+
+    // Remove the previous resume only after the new one is saved.
+    if (oldFileName) {
+      const oldFilePath = path.resolve(
+        "uploads/candidates/resumes",
+        path.basename(oldFileName)
+      );
+
+      await fs.unlink(oldFilePath).catch((error) => {
+        if (error.code !== "ENOENT") {
+          console.error("Old resume cleanup failed:", error.message);
+        }
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Resume uploaded successfully.",
+      data: {
+        resume: candidate.resume,
+      },
+    });
+  } catch (error) {
+    // Remove the newly uploaded file if saving fails.
+    if (req.file?.path) {
+      await fs.unlink(req.file.path).catch(() => {});
+    }
+
+    next(error);
+  }
+};
+
 
 // PATCH: Update candidate privacy settings
 export const updateMyPrivacySettings = async (req, res, next) => {
@@ -344,6 +417,117 @@ export const downloadMyData = async (req, res, next) => {
         candidate,
         exportedAt: new Date().toISOString(),
       },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteMyAccount = async (req, res, next) => {
+  try {
+    const user = await User.findOne({
+      _id: req.user.id,
+      role: "candidate",
+      accountStatus: "active",
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Active candidate account not found.",
+      });
+    }
+
+    const candidate = await Candidate.findOne({
+      user: user._id,
+    });
+
+    if (!candidate) {
+      return res.status(404).json({
+        success: false,
+        message: "Candidate profile not found.",
+      });
+    }
+
+    // Anonymize candidate's personal and professional information.
+    candidate.firstName = "Deleted";
+    candidate.lastName = "Candidate";
+    candidate.phone = "";
+    candidate.contactEmail = "";
+    candidate.photo = "";
+
+    candidate.headline = "";
+    candidate.bio = "";
+    candidate.targetRole = "";
+    candidate.customRole = "";
+    candidate.preferredRoles = [];
+
+    candidate.location = {
+      country: "",
+      city: "",
+    };
+
+    candidate.links = {
+      linkedIn: "",
+      portfolio: "",
+    };
+
+    candidate.skills = [];
+    candidate.experience = [];
+    candidate.education = [];
+    candidate.languages = [];
+
+    candidate.availability = "Not looking";
+    candidate.workPreference = "Any";
+    candidate.totalExperienceYears = 0;
+    candidate.expectedSalary = undefined;
+
+    candidate.profileStatus = "Draft";
+    candidate.profileVisibility = "Private";
+
+    candidate.privacySettings = {
+      showContactInformation: false,
+      showResume: false,
+    };
+
+    candidate.notificationSettings = {
+      applicationUpdates: false,
+      jobRecommendations: false,
+      companyMessages: false,
+      emailNotifications: false,
+      platformAnnouncements: false,
+    };
+
+    // Retain assigned project references for historical records.
+    await candidate.save();
+
+    // Delete candidate's personal portfolio projects.
+    await CandidateProject.deleteMany({
+      candidate: candidate._id,
+    });
+
+    // Replace login identity with a non-personal unique email.
+    user.email = `deleted-${user._id}@deleted.hhs.invalid`;
+
+    // Replace the old password with a random, unusable credential.
+    user.password = await bcrypt.hash(
+      randomBytes(48).toString("hex"),
+      12
+    );
+
+    user.accountStatus = "deactivated";
+    user.failedLoginAttempts = 0;
+    user.lockedUntil = null;
+    user.isEmailVerified = false;
+    user.emailVerifiedAt = null;
+    user.lastLoginAt = null;
+
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message:
+        "Your account has been deleted and your personal information has been anonymized.",
     });
   } catch (error) {
     next(error);

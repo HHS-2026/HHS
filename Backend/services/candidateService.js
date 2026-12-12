@@ -22,6 +22,14 @@ const allowedProfileFields = [
   "workPreference",
   "totalExperienceYears",
   "expectedSalary",
+    "rSummary",
+  "rSkills",
+  "rExp",
+  "rEdu",
+  "rProjects",
+  "rCerts",
+  "coverLetter",
+  "projectLinks",
 ];
 
 const pickProfileFields = (data) => {
@@ -56,6 +64,18 @@ export const getCandidateProfileByUserId = async (userId) => {
 // SAVE / UPDATE CANDIDATE PROFILE
 export const saveCandidateProfile = async (userId, data) => {
   const profileData = pickProfileFields(data);
+
+  if (data.expectedSalary) {
+    profileData.expectedSalary = {
+      min: data.expectedSalary.min ?? null,
+      max: data.expectedSalary.max ?? null,
+      currency: data.expectedSalary.currency || "PKR",
+      period: data.expectedSalary.period || "Monthly",
+    };
+  }
+
+  console.log("INCOMING EXPECTED SALARY:", data.expectedSalary);
+console.log("PICKED EXPECTED SALARY:", profileData.expectedSalary);
 
   return Candidate.findOneAndUpdate(
     { user: userId },

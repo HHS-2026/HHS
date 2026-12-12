@@ -7,21 +7,72 @@ import Divider from "../../../../shared/components/ui/Divider";
 import  TextareaInput from"../../../../shared/components/forms/TextareaInput";
 import Field from "../../../../shared/components/forms/Field";
 import SelectInput from "../../../../shared/components/forms/SelectInput";
+import { uploadCandidateResume } from "../../services/candidateService";
 
-function Step4({ data, setData }) {
+function Step4({ data, setData,onBeforeResumeUpload }) {
   const [mode, setMode] = useState(data.resumeMode || 'upload');
   const [drag, setDrag] = useState(false);
+  const [uploading, setUploading] = useState(false);
+const [uploadError, setUploadError] = useState("");
+const [uploadSuccess, setUploadSuccess] = useState("");
   const fileRef = useRef();
   const upd = (k, v) => setData(d => ({ ...d, [k]:v }));
   const setMode2 = m => { setMode(m); upd('resumeMode', m); };
 
-  const handleDrop = (f) => {
-    if (!f) return;
-    const allowed = ['pdf','doc','docx'];
-    const ext = f.name.split('.').pop().toLowerCase();
-    if (!allowed.includes(ext)) return;
-    upd('resumeFile', f.name); upd('resumeUploaded', true);
-  };
+ const handleDrop = async (file) => {
+  if (!file || uploading) return;
+
+  setUploadError("");
+  setUploadSuccess("");
+
+  const allowed = ["pdf", "doc", "docx"];
+  const ext = file.name.split(".").pop().toLowerCase();
+
+  if (!allowed.includes(ext)) {
+    setUploadError("Only PDF, DOC and DOCX files are allowed.");
+    return;
+  }
+
+  if (file.size > 10 * 1024 * 1024) {
+    setUploadError("Resume file must not exceed 10 MB.");
+    return;
+  }
+
+  try {
+    setUploading(true);
+
+       if (onBeforeResumeUpload) {
+    const saved = await onBeforeResumeUpload();
+
+    if (saved === false) {
+      setUploadError("Please save your profile before uploading your resume.");
+      return;
+    }
+  }
+
+
+    const result = await uploadCandidateResume(file);
+
+    const resume = result.resume;
+
+    setData((previous) => ({
+      ...previous,
+      resume,
+      resumeFile: resume.originalName,
+      resumeUploaded: true,
+    }));
+
+    setUploadSuccess("Resume uploaded successfully.");
+  } catch (error) {
+    setUploadError(error.message || "Resume upload failed.");
+  } finally {
+    setUploading(false);
+
+    if (fileRef.current) {
+      fileRef.current.value = "";
+    }
+  }
+};
 
   const coverWords = (data.coverLetter||'').trim().split(/\s+/).filter(Boolean).length;
 
@@ -60,8 +111,14 @@ function Step4({ data, setData }) {
           <div
             onDragOver={e=>{e.preventDefault();setDrag(true)}}
             onDragLeave={()=>setDrag(false)}
-            onDrop={e=>{e.preventDefault();setDrag(false);handleDrop(e.dataTransfer.files[0])}}
-            onClick={() => fileRef.current.click()}
+onDrop={(e) => {
+  e.preventDefault();
+  setDrag(false);
+
+  if (!uploading) {
+    handleDrop(e.dataTransfer.files[0]);
+  }
+}}            onClick={() => !uploading && fileRef.current?.click()}
             style={{
               border:`2px dashed ${drag ? '#3ddc84' : '#252525'}`,
               borderRadius:14, padding:'52px 24px', textAlign:'center', cursor:'pointer',
@@ -69,11 +126,38 @@ function Step4({ data, setData }) {
               transition:'all .2s', animation: drag ? 'glowPulse .8s ease' : 'none',
             }}>
             <div style={{ fontSize:40, marginBottom:14 }}>📄</div>
-            {data.resumeFile ? (
-              <>
-                <div style={{ fontSize:14, fontWeight:700, color:'#3ddc84', marginBottom:4 }}>✓ {data.resumeFile}</div>
-                <div style={{ fontSize:12, color:'#444' }}>Click to replace</div>
-              </>
+            {uploading && (
+  <p style={{ color: "#aaa", fontSize: 12 }}>
+    Uploading resume, please wait...
+  </p>
+)}
+
+{uploadError && (
+  <p style={{ color: "#ff5555", fontSize: 12 }}>
+    {uploadError}
+  </p>
+)}
+
+{uploadSuccess && (
+  <p style={{ color: "#3ddc84", fontSize: 12 }}>
+    {uploadSuccess}
+  </p>
+)}
+            {data.resume?.originalName || data.resumeFile ? (
+             <>
+  <div style={{
+    fontSize: 14,
+    fontWeight: 700,
+    color: "#3ddc84",
+    marginBottom: 4
+  }}>
+    ✓ {data.resume?.originalName || data.resumeFile}
+  </div>
+
+  <div style={{ fontSize: 12, color: "#888" }}>
+    {uploading ? "Uploading..." : "Click to replace"}
+  </div>
+</>
             ) : (
               <>
                 <div style={{ fontSize:14, fontWeight:600, color:'#aaa', marginBottom:6 }}>Drag &amp; drop your resume here</div>
@@ -81,10 +165,21 @@ function Step4({ data, setData }) {
               </>
             )}
           </div>
-          <input ref={fileRef} type="file" accept=".pdf,.doc,.docx" onChange={e=>handleDrop(e.target.files[0])} style={{ display:'none' }}/>
-          <div style={{ textAlign:'center' }}>
-            <PrimaryBtn size="sm" variant="ghost" onClick={() => fileRef.current.click()}>Browse Files</PrimaryBtn>
-          </div>
+<input
+  ref={fileRef}
+  type="file"
+  accept=".pdf,.doc,.docx"
+  disabled={uploading}
+  onChange={(e) => handleDrop(e.target.files[0])}
+  style={{ display: "none" }}
+/>          <div style={{ textAlign:'center' }}>
+<PrimaryBtn
+  size="sm"
+  variant="ghost"
+  onClick={() => !uploading && fileRef.current?.click()}
+>
+  Browse Files
+</PrimaryBtn>          </div>
         </>
       ) : (
         <div style={{ display:'flex', flexDirection:'column', gap:14 }}>

@@ -2,42 +2,236 @@
 import CandidateSidebar from "../components/CandidateSidebar";
 import CandidateHeader from "../components/CandidateHeader";
 import "../components/CandidateDashboard.css";
+import { useNavigate } from "react-router-dom";
+import { ROUTES } from "../../../routes";
+import { getMyCandidateProfile } from "../services/candidateService";
+import { getMyApplications } from "../services/candidateApplicationService";
+import { useEffect, useState } from "react";
+import { getMyProjects } from "../services/candidateProjectService";
+
+const calculateProfileCompletion = (candidate) => {
+  if (!candidate) return 0;
+
+  // Step 1: Role
+  const step1 = Boolean(
+    candidate.targetRole ||
+    candidate.customRole ||
+    candidate.roleName
+  );
+
+  // Step 2: Personal Information
+  const locationCountry =
+    candidate.location?.country || candidate.country;
+
+  const locationCity =
+    candidate.location?.city || candidate.city;
+
+  const step2Fields = [
+    candidate.firstName,
+    candidate.lastName,
+    candidate.contactEmail || candidate.accountEmail || candidate.email,
+    candidate.phone,
+    locationCountry,
+    locationCity,
+    candidate.headline,
+    candidate.bio,
+    candidate.availability,
+    candidate.workPreference || candidate.workPref,
+  ];
+
+  const step2 = step2Fields.every(
+    (field) => Boolean(String(field || "").trim())
+  );
+
+  // Step 3: Skills
+  const step3 = Array.isArray(candidate.skills) &&
+    candidate.skills.some((skill) =>
+      Boolean(
+        (typeof skill === "string" ? skill : skill?.name || "").trim()
+      )
+    );
+
+  // Step 4: Resume
+  const resumeUploaded = Boolean(
+    candidate.resume?.fileName ||
+    candidate.resume?.originalName ||
+    candidate.resumeFile ||
+    candidate.resumeUploaded
+  );
+
+  const resumeBuilderFields = [
+    candidate.rSummary,
+    candidate.rSkills,
+    candidate.rExp,
+    candidate.rEdu,
+    candidate.rProjects,
+    candidate.rCerts,
+  ];
+
+  const resumeBuilt = resumeBuilderFields.some(
+    (field) => Boolean(String(field || "").trim())
+  );
+
+  const step4 = resumeUploaded || resumeBuilt;
+
+  // Step 5: Saved profile
+  const step5 = Boolean(candidate._id);
+
+  const completedSteps = [
+    step1,
+    step2,
+    step3,
+    step4,
+    step5,
+  ].filter(Boolean).length;
+
+  return completedSteps * 20;
+};
 
 function CandidateDashboardPage() {
-  // Temporary dummy data - backend integration later
-  const candidate = {
-    name: "Candidate Name",
-    role: "MERN Stack Developer",
-    profileStatus: "Published",
-    profileCompletion: 85,
-    subscription: "Free",
+    const navigate = useNavigate();
+
+    const [candidate, setCandidate] = useState(null);
+const [applicationsCount, setApplicationsCount] = useState(0);
+const [loading, setLoading] = useState(true);
+const [error, setError] = useState("");
+const [projectsCount, setProjectsCount] = useState(0);
+const [completedProjectsCount, setCompletedProjectsCount] = useState(0);
+const [companyProjectsCount, setCompanyProjectsCount] = useState(0);
+const [activities, setActivities] = useState([]);
+
+useEffect(() => {
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const [profileResponse, applicationsResponse,projectsResponse,] =
+        await Promise.all([
+          getMyCandidateProfile(),
+          getMyApplications(),
+          getMyProjects(),
+        ]);
+
+      const profile =
+        profileResponse?.candidate || profileResponse?.data || profileResponse;
+
+      const applications =
+        applicationsResponse?.data?.applications ||
+        applicationsResponse?.applications ||
+        applicationsResponse?.data ||
+        applicationsResponse;
+
+      setCandidate(profile);
+      const assignedProjects = Array.isArray(profile?.assignedProjects)
+  ? profile.assignedProjects
+  : [];
+
+const assignedProjectIds = new Set(
+  [
+    profile?.assignedProject,
+    ...assignedProjects.map((item) => item?.project || item),
+  ]
+    .filter(Boolean)
+    .map((project) =>
+      String(project?._id || project)
+    )
+);
+
+setCompanyProjectsCount(assignedProjectIds.size);
+      setApplicationsCount(
+        Array.isArray(applications) ? applications.length : 0
+      );
+const recentApplicationActivities = Array.isArray(applications)
+  ? applications.slice(0, 5).map((application) => ({
+      id: application._id,
+      title: `Applied for ${application.job?.title || "Job"}`,
+      detail: `Company: ${
+        application.company?.brandName ||
+        application.company?.legalName ||
+        "Not available"
+      }`,
+      time: application.createdAt
+        ? new Date(application.createdAt).toLocaleDateString()
+        : "Recently",
+    }))
+  : [];
+
+setActivities(recentApplicationActivities);
+
+  console.log("ALL APPLICATIONS:", applications);
+console.log("RECENT ACTIVITIES:", recentApplicationActivities);
+
+setActivities(recentApplicationActivities);
+      const projects =
+  projectsResponse?.projects ||
+  projectsResponse?.candidateProjects ||
+  projectsResponse;
+
+const projectList = Array.isArray(projects) ? projects : [];
+
+setProjectsCount(projectList.length);
+
+setCompletedProjectsCount(
+  projectList.filter(
+    (project) =>
+      project.status?.toLowerCase() === "completed"
+  ).length
+);
+    } catch (err) {
+      console.error("Candidate dashboard error:", err);
+      setError(err.message || "Unable to load dashboard.");
+    } finally {
+      setLoading(false);
+    }
   };
 
+  fetchDashboardData();
+}, []);
+  // Temporary dummy data - backend integration later
+const candidateName = candidate
+  ? `${candidate.firstName || ""} ${candidate.lastName || ""}`.trim()
+  : "";
+
+const candidateRole =
+  candidate?.headline ||
+  candidate?.customRole ||
+  candidate?.targetRole ||
+  "Role not added";
+
+const profileStatus = candidate?.profileStatus || "Draft";
+const profileCompletion = calculateProfileCompletion(candidate);
   const stats = [
     {
-      label: "My Projects",
-      value: "04",
-      icon: "▧",
-      description: "Personal portfolio projects",
-    },
-    {
-      label: "Company Projects",
-      value: "02",
-      icon: "▣",
-      description: "Assigned by HHS",
-    },
-    {
-      label: "Completed Projects",
-      value: "01",
-      icon: "✓",
-      description: "Successfully completed",
-    },
+  label: "My Projects",
+  value: String(projectsCount).padStart(2, "0"),
+  icon: "▧",
+  description: "Personal portfolio projects",
+},
+   {
+  label: "Company Projects",
+  value: String(companyProjectsCount).padStart(2, "0"),
+  icon: "▣",
+  description: "Assigned by HHS",
+},
+   {
+  label: "Completed Projects",
+  value: String(completedProjectsCount).padStart(2, "0"),
+  icon: "✓",
+  description: "Successfully completed",
+},
     {
       label: "Unread Messages",
       value: "03",
       icon: "✉",
       description: "New conversations",
     },
+    {
+  label: "My Applications",
+  value: String(applicationsCount).padStart(2, "0"),
+  icon: "▣",
+  description: "Jobs you have applied for",
+},
   ];
 
   const recentProjects = [
@@ -55,23 +249,38 @@ function CandidateDashboardPage() {
     },
   ];
 
-  const activities = [
-    {
-      title: "Profile Published",
-      detail: "Your candidate profile is now live.",
-      time: "Recently",
-    },
-    {
-      title: "Project Assigned",
-      detail: "A new project has been assigned by HHS.",
-      time: "Recently",
-    },
-    {
-      title: "Profile Updated",
-      detail: "Your profile information was updated.",
-      time: "Recently",
-    },
-  ];
+  
+
+if (loading) {
+  return (
+    <div className="candidate-dashboard-layout">
+      <CandidateSidebar />
+      <main className="candidate-dashboard-main">
+        <CandidateHeader />
+        <div className="candidate-dashboard-content">
+          <p>Loading your dashboard...</p>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+if (error) {
+  return (
+    <div className="candidate-dashboard-layout">
+      <CandidateSidebar />
+      <main className="candidate-dashboard-main">
+        <CandidateHeader />
+        <div className="candidate-dashboard-content">
+          <p>{error}</p>
+          <button onClick={() => window.location.reload()}>
+            Try Again
+          </button>
+        </div>
+      </main>
+    </div>
+  );
+}
 
   return (
     <div className="candidate-dashboard-layout">
@@ -86,16 +295,16 @@ function CandidateDashboardPage() {
           <section className="candidate-welcome">
             <div>
               <p className="candidate-eyebrow">YOUR CAREER SPACE</p>
-              <h2>Welcome back, {candidate.name}!</h2>
-              <p>
+<h2>Welcome back, {candidateName || "Candidate"}!</h2>              <p>
                 Manage your professional profile, projects and career progress
                 from one place.
               </p>
             </div>
 
             <span className="candidate-status-badge">
-              ● {candidate.profileStatus}
-            </span>
+  ● {profileStatus}
+</span>
+
           </section>
 
           {/* Stats */}
@@ -123,29 +332,29 @@ function CandidateDashboardPage() {
                   <h3>Profile Overview</h3>
                   <p>Your professional profile strength</p>
                 </div>
-                <span className="candidate-profile-percent">
-                  {candidate.profileCompletion}%
-                </span>
+              <span className="candidate-profile-percent">
+  {profileCompletion}%
+</span>
               </div>
 
               <div className="candidate-progress-track">
-                <div
-                  className="candidate-progress-fill"
-                  style={{ width: `${candidate.profileCompletion}%` }}
-                />
+               <div
+  className="candidate-progress-fill"
+  style={{ width: `${profileCompletion}%` }}
+/>
               </div>
 
               <div className="candidate-profile-info">
                 <div>
                   <span>Professional Role</span>
-                  <strong>{candidate.role}</strong>
+                  <strong>{candidateRole}</strong>
                 </div>
 
                 <div>
                   <span>Profile Status</span>
                   <strong className="candidate-green-text">
-                    {candidate.profileStatus}
-                  </strong>
+  {profileStatus}
+</strong>
                 </div>
 
                 <div>
@@ -153,10 +362,10 @@ function CandidateDashboardPage() {
                   <strong>{candidate.subscription}</strong>
                 </div>
               </div>
-
+{/* 
               <button className="candidate-outline-btn">
                 View My Resume →
-              </button>
+              </button> */}
             </section>
 
             {/* Subscription */}
@@ -231,18 +440,24 @@ function CandidateDashboardPage() {
               </div>
 
               <div className="candidate-activity-list">
-                {activities.map((activity) => (
-                  <div className="candidate-activity-item" key={activity.title}>
-                    <span className="candidate-activity-dot" />
+  {activities.length > 0 ? (
+    activities.map((activity) => (
+      <div className="candidate-activity-item" key={activity.id}>
+        <span className="candidate-activity-dot" />
 
-                    <div>
-                      <strong>{activity.title}</strong>
-                      <p>{activity.detail}</p>
-                      <small>{activity.time}</small>
-                    </div>
-                  </div>
-                ))}
-              </div>
+        <div>
+          <strong>{activity.title}</strong>
+          <p>{activity.detail}</p>
+          <small>{activity.time}</small>
+        </div>
+      </div>
+    ))
+  ) : (
+    <div className="candidate-empty-state">
+      <p>No recent activity yet.</p>
+    </div>
+  )}
+</div>
             </section>
 
             {/* Quick actions */}
@@ -255,11 +470,28 @@ function CandidateDashboardPage() {
               </div>
 
               <div className="candidate-quick-actions">
-                <button>＋ Add New Project</button>
-                <button>▤ View Resume</button>
-                <button>✉ Open Messages</button>
-                <button>⚙ Account Settings</button>
-              </div>
+ <div className="candidate-quick-actions">
+  <button onClick={() => navigate(ROUTES.candidateJobs)}>
+    🔍 Browse Jobs
+  </button>
+
+  <button onClick={() => navigate(ROUTES.candidateProjects)}>
+    ＋ Add New Project
+  </button>
+
+  <button onClick={() => navigate(ROUTES.candidateResume)}>
+    ▤ View Resume
+  </button>
+
+  <button onClick={() => navigate(ROUTES.candidateMessages)}>
+    ✉ Open Messages
+  </button>
+
+  <button onClick={() => navigate(ROUTES.candidateAccount)}>
+    ⚙ Account Settings
+  </button>
+</div>
+</div>
             </section>
 
           </div>

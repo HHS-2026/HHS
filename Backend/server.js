@@ -18,6 +18,9 @@ import applicationRoutes from "./routes/applicationRoutes.js";
 import candidateProjectRoutes from "./routes/candidateProjectRoutes.js";
 import messageRoutes from "./routes/messageRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import supportRoutes from "./routes/supportRoutes.js";
+import candidateJobRoutes from "./routes/candidateJobRoutes.js";
+import recommendationRoutes from "./routes/recommendationRoutes.js";
 
 dotenv.config();
 
@@ -58,6 +61,9 @@ app.use("/api/applications", applicationRoutes);
 app.use("/api/candidate-projects", candidateProjectRoutes);
 app.use("/api/messages", messageRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/support", supportRoutes);
+app.use("/api/candidate/jobs", candidateJobRoutes);
+app.use("/api/recommendations", recommendationRoutes);
 
 
 app.use(

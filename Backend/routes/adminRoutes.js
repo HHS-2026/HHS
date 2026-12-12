@@ -17,6 +17,7 @@ import {
   assignProjectToCandidate,
    getAllJobs,
   getJobById,
+ getAdminApplications,  
 } from "../controllers/adminController.js";
 
 import {
@@ -120,5 +121,8 @@ router.get("/plans/:id", getPlanById);
 router.post("/plans", createPlan);
 router.put("/plans/:id", updatePlan);
 router.delete("/plans/:id", deletePlan);
+
+// Application Management
+router.get("/applications", getAdminApplications);
 
 export default router;
