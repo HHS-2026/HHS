@@ -178,10 +178,14 @@ export const getCandidateById = async (candidateId) => {
 };
 
 // Assign Project to Candidate
-export const assignProjectToCandidate = async (candidateId, projectId) => {
+export const assignProjectToCandidate = async (
+  candidateId,
+  projectId,
+  deadline
+) => {
   return adminRequest(`/candidates/${candidateId}/assign-project`, {
     method: "PATCH",
-    body: JSON.stringify({ projectId }),
+    body: JSON.stringify({ projectId, deadline }),
   });
 };
 
@@ -299,6 +303,24 @@ export const deletePlan = async (planId) => {
 };
 
 // =====================================
+// Admin Project Feedback APIs
+// =====================================
+
+export const getSubmittedProjectsForFeedback = async () => {
+  return adminRequest("/project-feedbacks");
+};
+
+export const addProjectSubmissionFeedback = async (
+  candidateId,
+  projectId,
+  comment
+) => {
+  return adminRequest(`/project-feedbacks/${candidateId}/${projectId}`, {
+    method: "POST",
+    body: JSON.stringify({ comment }),
+  });
+};
+
 // Admin Application Management APIs
 // =====================================
 
@@ -318,4 +340,3 @@ export const getAdminApplications = async (params = {}) => {
     `/applications${query ? `?${query}` : ""}`
   );
 };
-

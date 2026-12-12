@@ -42,6 +42,7 @@ adminCandidateDetails: '/admin/candidates/:id',
 adminJobDetails: "/admin/jobs/:id",
 adminApplications: "/admin/applications",
   adminProjects: "/admin/projects",
+  adminProjectFeedback: "/admin/project-feedback",
   adminPlans: "/admin/plans",
 
 candidateRecommendations: "/candidate/dashboard/recommendations",

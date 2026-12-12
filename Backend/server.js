@@ -76,6 +76,16 @@ app.use(
   )
 );
 
+app.use(
+  "/project-submissions",
+  helmet.crossOriginResourcePolicy({
+    policy: "cross-origin",
+  }),
+  express.static(
+    path.resolve("uploads/candidates/project-submissions")
+  )
+);
+
 
 
 // Health-check route

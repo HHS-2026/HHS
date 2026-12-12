@@ -29,6 +29,7 @@ function AdminCandidateDetailsPage() {
   const [projectsError, setProjectsError] = useState("");
   const [projectSearch, setProjectSearch] = useState("");
   const [selectedProjectId, setSelectedProjectId] = useState("");
+  const [projectDeadline, setProjectDeadline] = useState("");
   const [savingAssignment, setSavingAssignment] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState("All");
 
@@ -118,11 +119,18 @@ function AdminCandidateDetailsPage() {
     setIsAiModalOpen(false);
   };
 
+  const getMinDeadlineValue = () => {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    return now.toISOString().slice(0, 16);
+  };
+
   const openAssignModal = async () => {
     setIsAssignModalOpen(true);
     setProjectsError("");
     setProjectSearch("");
     setSelectedProjectId("");
+    setProjectDeadline("");
 
     try {
       setProjectsLoading(true);
@@ -152,11 +160,29 @@ function AdminCandidateDetailsPage() {
       return;
     }
 
+    if (!projectDeadline) {
+      setProjectsError("Please select a deadline date and time.");
+      return;
+    }
+
+    const parsedDeadline = new Date(projectDeadline);
+    if (
+      Number.isNaN(parsedDeadline.getTime()) ||
+      parsedDeadline <= new Date()
+    ) {
+      setProjectsError("Deadline must be a future date and time.");
+      return;
+    }
+
     try {
       setSavingAssignment(true);
       setProjectsError("");
 
-      const response = await assignProjectToCandidate(id, selectedProjectId);
+      const response = await assignProjectToCandidate(
+        id,
+        selectedProjectId,
+        parsedDeadline.toISOString()
+      );
 
       if (response.data) {
         setCandidate(response.data);
@@ -209,6 +235,23 @@ function AdminCandidateDetailsPage() {
       day: "2-digit",
       month: "short",
       year: "numeric",
+    });
+  };
+
+  const formatDateTime = (value) => {
+    if (!value) return "—";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return value;
+
+    return date.toLocaleString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
     });
   };
 
@@ -267,6 +310,7 @@ const candidatePhotoUrl = candidate?.photo
         {
           project: candidate.assignedProject,
           assignedAt: candidate.assignedProjectAt || null,
+          deadline: candidate.assignedProjectDeadline || null,
         },
       ];
     }
@@ -501,9 +545,22 @@ const candidatePhotoUrl = candidate?.photo
                                 <div className="candidate-assigned-project-top">
                                   <div>
                                     <h4>{showValue(projectItem.name)}</h4>
-                                    <span className="candidate-assigned-date">
-                                      Assigned on {formatDate(entry.assignedAt)}
-                                    </span>
+                                    <div className="candidate-assigned-dates">
+                                      <span className="candidate-assigned-date">
+                                        Assigned on {formatDate(entry.assignedAt)}
+                                      </span>
+                                      {entry.deadline && (
+                                        <span
+                                          className={`candidate-assigned-deadline ${
+                                            new Date(entry.deadline) < new Date()
+                                              ? "is-overdue"
+                                              : ""
+                                          }`}
+                                        >
+                                          • Deadline: {formatDateTime(entry.deadline)}
+                                        </span>
+                                      )}
+                                    </div>
                                   </div>
 
                                   <div className="candidate-assigned-badges">
@@ -1156,6 +1213,23 @@ const candidatePhotoUrl = candidate?.photo
               )}
             </div>
 
+            <div className="assign-project-deadline-field">
+              <label htmlFor="assign-project-deadline">
+                Deadline (Date &amp; Time)
+              </label>
+              <input
+                id="assign-project-deadline"
+                type="datetime-local"
+                min={getMinDeadlineValue()}
+                value={projectDeadline}
+                onChange={(e) => {
+                  setProjectDeadline(e.target.value);
+                  setProjectsError("");
+                }}
+                required
+              />
+            </div>
+
             <div className="assign-project-modal-footer">
               <button
                 type="button"
@@ -1169,7 +1243,9 @@ const candidatePhotoUrl = candidate?.photo
               <button
                 type="button"
                 className="assign-project-save-btn"
-                disabled={savingAssignment || !selectedProjectId}
+                disabled={
+                  savingAssignment || !selectedProjectId || !projectDeadline
+                }
                 onClick={handleSaveAssignedProject}
               >
                 {savingAssignment ? "Saving..." : "Save"}

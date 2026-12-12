@@ -8,6 +8,7 @@ const menuItems = [
   { label: "Candidates", path: "/admin/candidates" },
   { label: "Jobs", path: "/admin/jobs" },
   { label: "Projects", path: "/admin/projects" },
+  { label: "Project Feedback", path: "/admin/project-feedback" },
   { label: "Plans", path: "/admin/plans" },
   { label: "Applications", path: "/admin/applications" },
 ];
