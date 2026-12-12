@@ -477,3 +477,19 @@ body {
   }
 }
 
+
+.admin-dashboard .admin-sidebar {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+.admin-dashboard .admin-navigation {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  padding-bottom: 20px;
+}
+
+.admin-dashboard .admin-sidebar-footer {
+  flex-shrink: 0;
+}
