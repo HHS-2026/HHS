@@ -455,13 +455,21 @@ setRecruiterProfiles((current) =>
       className="company-profile-jobs-link"
       to={ROUTES.companyJobs}
     >
-      Manage Jobs
+        My Jobs
       <span aria-hidden="true">↗</span>
     </Link>
 
-    <Link className="company-profile-back" to={ROUTES.companies}>
+    <Link
+  className="company-profile-jobs-link"
+  to={ROUTES.companyApplications}
+>
+  View Applications
+  <span aria-hidden="true">↗</span>
+</Link>
+
+    {/* <Link className="company-profile-back" to={ROUTES.companies}>
       ← Companies
-    </Link>
+    </Link> */}
   </div>
 </header>
 

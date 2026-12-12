@@ -321,3 +321,22 @@ export const addProjectSubmissionFeedback = async (
   });
 };
 
+// Admin Application Management APIs
+// =====================================
+
+// Get All Applications with search, status, sorting and pagination
+export const getAdminApplications = async (params = {}) => {
+  const queryParams = new URLSearchParams();
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      queryParams.append(key, value);
+    }
+  });
+
+  const query = queryParams.toString();
+
+  return adminRequest(
+    `/applications${query ? `?${query}` : ""}`
+  );
+};

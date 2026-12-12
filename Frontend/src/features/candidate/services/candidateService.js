@@ -146,8 +146,51 @@ export async function uploadCandidatePhoto(file) {
   return result.data ?? result;
 }
 
+export async function uploadCandidateResume(file) {
+  const token = sessionStorage.getItem("token");
+
+  if (!token) {
+    throw new Error("Please log in first.");
+  }
+
+  const formData = new FormData();
+  formData.append("resume", file);
+
+  const response = await fetch(`${API_URL}/candidates/resume`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      result.message || "Candidate resume upload failed."
+    );
+  }
+
+  return result.data ?? result;
+}
+
 export function publishCandidateProfile() {
   return candidateRequest("/candidates/publish", {
     method: "PATCH",
   });
+}
+
+
+// Submit a support complaint
+export function createSupportTicket(ticketData) {
+  return candidateRequest("/support/tickets", {
+    method: "POST",
+    body: JSON.stringify(ticketData),
+  });
+}
+
+// Get logged-in candidate's support tickets
+export function getMySupportTickets() {
+  return candidateRequest("/support/my-tickets");
 }

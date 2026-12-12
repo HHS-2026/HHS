@@ -212,3 +212,106 @@ export const closeCompanyJob = async (userId, jobId) => {
 
   return job;
 };
+
+// Get published jobs for candidates
+export const getPublishedJobs = async ({
+  page = 1,
+  limit = 10,
+  search = "",
+  employmentType = "",
+  workMode = "",
+  location = "",
+} = {}) => {
+  const currentPage = Math.max(1, Number(page) || 1);
+  const pageLimit = Math.min(50, Math.max(1, Number(limit) || 10));
+
+  const filter = {
+    status: "Published",
+    $and: [
+      {
+        $or: [
+          { applicationDeadline: null },
+          { applicationDeadline: { $gt: new Date() } },
+        ],
+      },
+    ],
+  };
+
+  if (search.trim()) {
+    filter.$and.push({
+      $or: [
+        { title: { $regex: search.trim(), $options: "i" } },
+        { description: { $regex: search.trim(), $options: "i" } },
+        { requiredSkills: { $regex: search.trim(), $options: "i" } },
+      ],
+    });
+  }
+
+  if (employmentType) {
+    filter.employmentType = employmentType;
+  }
+
+  if (workMode) {
+    filter.workMode = workMode;
+  }
+
+  if (location.trim()) {
+    filter.$and.push({
+      $or: [
+        { "location.city": { $regex: location.trim(), $options: "i" } },
+        { "location.country": { $regex: location.trim(), $options: "i" } },
+      ],
+    });
+  }
+
+  const companyIds = await Company.find({
+    verificationStatus: "approved",
+  }).distinct("_id");
+
+  filter.company = { $in: companyIds };
+
+  const [jobs, total] = await Promise.all([
+    Job.find(filter)
+      .populate("company", "brandName legalName location")
+      .sort({ publishedAt: -1 })
+      .skip((currentPage - 1) * pageLimit)
+      .limit(pageLimit)
+      .lean(),
+
+    Job.countDocuments(filter),
+  ]);
+
+  return {
+    jobs,
+    pagination: {
+      total,
+      page: currentPage,
+      limit: pageLimit,
+      totalPages: Math.ceil(total / pageLimit),
+    },
+  };
+};
+
+// Get one published job's details
+export const getPublishedJobById = async (jobId) => {
+  if (!mongoose.isValidObjectId(jobId)) {
+    throw createError("Invalid job ID.", 400);
+  }
+
+  const job = await Job.findOne({
+    _id: jobId,
+    status: "Published",
+    $or: [
+      { applicationDeadline: null },
+      { applicationDeadline: { $gt: new Date() } },
+    ],
+  })
+    .populate("company", "brandName legalName location website")
+    .lean();
+
+  if (!job || !job.company || job.company.verificationStatus !== "approved") {
+    throw createError("Job not found or no longer available.", 404);
+  }
+
+  return job;
+};

@@ -4,6 +4,7 @@ import {
   getCandidateApplications,
   getCompanyApplications,
   updateCompanyApplicationStatus,
+  updateCompanyApplicationFeedback,
 } from "../services/applicationService.js";
 
 // Candidate applies for a job
@@ -66,6 +67,26 @@ export const updateApplicationStatus = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: "Application status updated successfully.",
+      data: { application },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+// Company adds or updates feedback on an application
+export const updateApplicationFeedback = async (req, res, next) => {
+  try {
+    const application = await updateCompanyApplicationFeedback(
+      req.user.id,
+      req.params.id,
+      req.body.message
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Application feedback saved successfully.",
       data: { application },
     });
   } catch (error) {

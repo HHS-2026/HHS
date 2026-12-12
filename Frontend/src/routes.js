@@ -12,6 +12,15 @@ export const ROUTES = Object.freeze({
   recruiterProfile: '/recruiter/profile',
 
   candidateDashboard: "/candidate/dashboard",
+candidateJobs: "/candidate/dashboard/jobs",
+candidateSupport: "/candidate/dashboard/support",
+  candidateApplications: '/candidate/dashboard/my-applications',
+
+  candidateResume: "/candidate/dashboard/resume",
+candidateProjects: "/candidate/dashboard/projects",
+candidateCompanyProjects: "/candidate/dashboard/company-projects",
+candidateMessages: "/candidate/dashboard/messages",
+candidateAccount: "/candidate/dashboard/account",
 
   // Admin Routes
   adminDashboard: '/admin/dashboard',
@@ -25,14 +34,16 @@ adminCandidateDetails: '/admin/candidates/:id',
 // Company Job Routes
   companyJobs: '/company/jobs',
   companyCreateJob: '/company/jobs/create',
+  companyApplications: "/company/applications",
+
 
   adminJobs: "/admin/jobs",
 
 adminJobDetails: "/admin/jobs/:id",
 adminApplications: "/admin/applications",
-  adminJobDetails: "/admin/jobs/:id",
   adminProjects: "/admin/projects",
   adminProjectFeedback: "/admin/project-feedback",
   adminPlans: "/admin/plans",
 
+candidateRecommendations: "/candidate/dashboard/recommendations",
 });

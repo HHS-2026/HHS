@@ -75,3 +75,16 @@ export async function updateMyNotificationSettings(settings) {
     body: JSON.stringify(settings),
   });
 }
+
+// Export candidate account data
+export async function exportMyData() {
+  return accountRequest("/candidates/export-data", {
+    method: "GET",
+  });
+}
+
+export async function deleteMyAccount() {
+  return accountRequest("/candidates/delete-account", {
+    method: "DELETE",
+  });
+}

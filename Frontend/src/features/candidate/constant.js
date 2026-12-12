@@ -57,3 +57,28 @@ const TIPS = [
 ];
 
 export {ROLES, STEPS, TIPS, POPULAR_SKILLS, ALL_SKILLS, LANGUAGES_LIST, PROFICIENCY, CITIES, COUNTRIES, CHECKLIST}
+
+
+
+export const JOB_EMPLOYMENT_TYPES = [
+  "Full-time",
+  "Part-time",
+  "Contract",
+  "Internship",
+  "Freelance",
+];
+
+export const JOB_WORK_MODES = [
+  "On-site",
+  "Remote",
+  "Hybrid",
+];
+
+export const APPLICATION_STATUSES = [
+  "Pending",
+  "Under Review",
+  "On-Hold",
+  "Shortlisted",
+  "Rejected",
+  "Hired",
+];

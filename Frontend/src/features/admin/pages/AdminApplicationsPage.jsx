@@ -1,91 +1,11 @@
 
-import { useMemo, useState } from "react";
-
+import { useEffect, useState } from "react";
+import { getAdminApplications } from "../services/adminService";
 import AdminSidebar from "../components/AdminSidebar";
 import AdminHeader from "../components/AdminHeader";
 
 import "./AdminApplicationsPage.css";
 
-const sampleApplications = [
-  {
-    id: "APL-0003",
-    dateApplied: "2026-06-01T08:22:00",
-    candidate: "Ali Raza",
-    email: "ali.raza@example.com",
-    phone: "+92 300 1234567",
-    company: "Mosaicel Inc.",
-    companyType: "Creative Design Agency",
-    companyColor: "#f97316",
-    type: "Freelance",
-    position: "Intern UI Designer",
-    status: "Pending",
-  },
-  {
-    id: "APL-0002",
-    dateApplied: "2026-06-01T09:15:00",
-    candidate: "Sara Ahmed",
-    email: "sara.ahmed@example.com",
-    phone: "+92 301 2345678",
-    company: "Funk Inc.",
-    companyType: "IT Department",
-    companyColor: "#777777",
-    type: "Part-time",
-    position: "Junior UI Designer",
-    status: "Under Review",
-  },
-  {
-    id: "APL-0004",
-    dateApplied: "2026-06-02T10:30:00",
-    candidate: "Hassan Malik",
-    email: "hassan.malik@example.com",
-    phone: "+92 302 3456789",
-    company: "Mosaicel Inc.",
-    companyType: "Creative Design Agency",
-    companyColor: "#d946ef",
-    type: "Freelance",
-    position: "Intern UI Designer",
-    status: "On-Hold",
-  },
-  {
-    id: "APL-0001",
-    dateApplied: "2026-06-03T11:45:00",
-    candidate: "Ayesha Khan",
-    email: "ayesha.khan@example.com",
-    phone: "+92 303 4567890",
-    company: "Highspeed Studios",
-    companyType: "Creative Design Agency",
-    companyColor: "#06b6d4",
-    type: "Full-time",
-    position: "Senior UX Designer",
-    status: "Shortlisted",
-  },
-  {
-    id: "APL-0005",
-    dateApplied: "2026-06-04T12:10:00",
-    candidate: "Usman Tariq",
-    email: "usman.tariq@example.com",
-    phone: "+92 304 5678901",
-    company: "Funk Inc.",
-    companyType: "IT Department",
-    companyColor: "#6366f1",
-    type: "Part-time",
-    position: "Junior UI Designer",
-    status: "Rejected",
-  },
-  {
-    id: "APL-0006",
-    dateApplied: "2026-06-05T14:20:00",
-    candidate: "Mariam Noor",
-    email: "mariam.noor@example.com",
-    phone: "+92 305 6789012",
-    company: "Highspeed Studios",
-    companyType: "Creative Design Agency",
-    companyColor: "#22c55e",
-    type: "Full-time",
-    position: "Senior UX Designer",
-    status: "Hired",
-  },
-];
 
 const applicationStatuses = [
   "All",
@@ -98,64 +18,147 @@ const applicationStatuses = [
 ];
 
 function AdminApplicationsPage() {
-  const [applications] = useState(sampleApplications);
+const [applications, setApplications] = useState([]);
 
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("All");
-  const [sortOrder, setSortOrder] = useState("Newest");
-  const [selectedIds, setSelectedIds] = useState([]);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [selectedApplication, setSelectedApplication] = useState(null);
+const [search, setSearch] = useState("");
+const [status, setStatus] = useState("All");
+const [sortOrder, setSortOrder] = useState("Newest");
+const [selectedIds, setSelectedIds] = useState([]);
+const [currentPage, setCurrentPage] = useState(1);
+const [selectedApplication, setSelectedApplication] = useState(null);
 
-  const itemsPerPage = 5;
+const [loading, setLoading] = useState(true);
+const [error, setError] = useState("");
+
+const [pagination, setPagination] = useState({
+  total: 0,
+  page: 1,
+  limit: 5,
+  totalPages: 1,
+});
+
+const [totalRecords, setTotalRecords] = useState(0);
+
+const itemsPerPage = 5;
 
   // Filter and sort applications
-  const filteredApplications = useMemo(() => {
-    const searchValue = search.trim().toLowerCase();
+ // Fetch applications from backend
+useEffect(() => {
+  let isActive = true;
 
-    return applications
-      .filter((application) => {
-        const searchableValues = [
-          application.id,
-          application.candidate,
-          application.email,
-          application.phone,
-          application.company,
-          application.position,
-          application.type,
-        ];
+  const fetchApplications = async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-        const matchesSearch = searchableValues.some((value) =>
-          String(value).toLowerCase().includes(searchValue)
-        );
-
-        const matchesStatus =
-          status === "All" || application.status === status;
-
-        return matchesSearch && matchesStatus;
-      })
-      .sort((a, b) => {
-        const dateA = new Date(a.dateApplied).getTime();
-        const dateB = new Date(b.dateApplied).getTime();
-
-        return sortOrder === "Newest"
-          ? dateB - dateA
-          : dateA - dateB;
+      const result = await getAdminApplications({
+        page: currentPage,
+        limit: itemsPerPage,
+        search: search.trim(),
+        status,
+        sort: sortOrder,
       });
-  }, [applications, search, status, sortOrder]);
+
+      if (!isActive) return;
+
+      const responseData = result.data || {};
+      const backendApplications = responseData.applications || [];
+
+      const formattedApplications = backendApplications.map((application) => {
+        const candidate = application.candidate || {};
+        const company = application.company || {};
+        const job = application.job || {};
+
+        const fullName = [
+          candidate.firstName,
+          candidate.lastName,
+        ]
+          .filter(Boolean)
+          .join(" ");
+
+        return {
+          id: `APL-${String(application._id || "").slice(-6).toUpperCase()}`,
+          mongoId: application._id,
+          dateApplied: application.createdAt,
+          candidate: fullName || "Unknown Candidate",
+          email: candidate.user?.email || "",
+          phone: candidate.phone || "Not provided",
+          company:
+            company.brandName ||
+            company.legalName ||
+            "Unknown Company",
+          companyType: "Company",
+          type: job.employmentType || "Not specified",
+          position: job.title || "Position unavailable",
+          status: application.status || "Pending",
+        };
+      });
+
+      setApplications(formattedApplications);
+
+      setPagination({
+        total: responseData.pagination?.total || 0,
+        page: responseData.pagination?.page || currentPage,
+        limit: responseData.pagination?.limit || itemsPerPage,
+        totalPages: Math.max(
+          1,
+          responseData.pagination?.totalPages || 1
+        ),
+      });
+
+      setTotalRecords(
+        responseData.stats?.totalApplications || 0
+      );
+
+      setSelectedIds([]);
+    } catch (err) {
+      if (isActive) {
+        setError(err.message || "Unable to load applications.");
+        setApplications([]);
+      }
+    } finally {
+      if (isActive) {
+        setLoading(false);
+      }
+    }
+  };
+
+  // Small delay avoids sending a request on every search keystroke
+  const timer = setTimeout(fetchApplications, 300);
+
+  return () => {
+    isActive = false;
+    clearTimeout(timer);
+  };
+}, [currentPage, search, status, sortOrder]);
 
   // Pagination
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredApplications.length / itemsPerPage)
-  );
+ const handleFilterChange = (value) => {
+  setStatus(value);
+  setCurrentPage(1);
+  setSelectedIds([]);
+};
 
-  const startIndex = (currentPage - 1) * itemsPerPage;
+const handleSearchChange = (value) => {
+  setSearch(value);
+  setCurrentPage(1);
+  setSelectedIds([]);
+};
 
-  const paginatedApplications = filteredApplications.slice(
-    startIndex,
-    startIndex + itemsPerPage
-  );
+const handleSortChange = (value) => {
+  setSortOrder(value);
+  setCurrentPage(1);
+  setSelectedIds([]);
+};
+  const filteredApplications = applications;
+const paginatedApplications = applications;
+
+const totalPages = pagination.totalPages;
+
+const startIndex =
+  pagination.total === 0
+    ? 0
+    : (currentPage - 1) * itemsPerPage;
 
   // Checkbox selection
   const allVisibleSelected =
@@ -164,17 +167,6 @@ function AdminApplicationsPage() {
       selectedIds.includes(application.id)
     );
 
-  const handleFilterChange = (value) => {
-    setStatus(value);
-    setCurrentPage(1);
-    setSelectedIds([]);
-  };
-
-  const handleSearchChange = (value) => {
-    setSearch(value);
-    setCurrentPage(1);
-    setSelectedIds([]);
-  };
 
   const toggleApplication = (id) => {
     setSelectedIds((previous) =>
@@ -237,15 +229,15 @@ function AdminApplicationsPage() {
         {/* Application Overview */}
         <section className="application-overview">
           <div>
-            <h2>
-              Showing {filteredApplications.length} Applications
-            </h2>
+           <h2>
+  Showing {pagination.total} Applications
+</h2>
             <p>Based on your selected filters</p>
           </div>
 
           <div className="application-overview-count">
             <span>Total Records</span>
-            <strong>{applications.length}</strong>
+<strong>{totalRecords}</strong>
           </div>
         </section>
 
@@ -269,7 +261,7 @@ function AdminApplicationsPage() {
           <select
             className="application-sort-select"
             value={sortOrder}
-            onChange={(e) => setSortOrder(e.target.value)}
+            onChange={(e) => handleSortChange(e.target.value)}
             aria-label="Sort applications"
           >
             <option value="Newest">Newest First</option>
@@ -326,7 +318,19 @@ function AdminApplicationsPage() {
               </thead>
 
               <tbody>
-                {paginatedApplications.length === 0 ? (
+                {loading ? (
+  <tr>
+    <td colSpan="9" className="application-empty-state">
+      Loading applications...
+    </td>
+  </tr>
+) : error ? (
+  <tr>
+    <td colSpan="9" className="application-empty-state">
+      {error}
+    </td>
+  </tr>
+) : paginatedApplications.length === 0 ? (
                   <tr>
                     <td
                       colSpan="9"
@@ -358,22 +362,17 @@ function AdminApplicationsPage() {
                       </td>
 
                       <td>
-                        <div className="application-company">
-                          <div
-                            className="application-company-logo"
-                            style={{
-                              backgroundColor: application.companyColor,
-                            }}
-                          >
-                            {application.company.charAt(0)}
-                          </div>
+  <div className="application-company">
+    <div className="application-company-logo">
+      {application.company.charAt(0).toUpperCase()}
+    </div>
 
-                          <div>
-                            <strong>{application.company}</strong>
-                            <span>{application.companyType}</span>
-                          </div>
-                        </div>
-                      </td>
+    <div>
+      <strong>{application.company}</strong>
+      <span>{application.companyType}</span>
+    </div>
+  </div>
+</td>
 
                       <td className="application-type">
                         {application.type}
@@ -383,22 +382,22 @@ function AdminApplicationsPage() {
 
                       <td>
                         <div className="application-contact">
-                          <a
-                            href={`tel:${application.phone}`}
-                            title="Call candidate"
-                            aria-label="Call candidate"
-                          >
-                            ☎
-                          </a>
-
-                          <a
-                            href={`mailto:${application.email}`}
-                            title="Email candidate"
-                            aria-label="Email candidate"
-                          >
-                            ✉
-                          </a>
-                        </div>
+  <a
+  href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+    application.email
+  )}&su=${encodeURIComponent(
+    `Regarding your application for ${application.position}`
+  )}&body=${encodeURIComponent(
+    `Hello ${application.candidate},\n\n`
+  )}`}
+  target="_blank"
+  rel="noopener noreferrer"
+  title="Email candidate through Gmail"
+  aria-label="Email candidate through Gmail"
+>
+  ✉
+</a>
+</div>
                       </td>
 
                       <td>
@@ -432,17 +431,15 @@ function AdminApplicationsPage() {
           {/* Table Footer */}
           <div className="applications-table-footer">
             <p>
-              Showing{" "}
-              {filteredApplications.length === 0
-                ? 0
-                : startIndex + 1}
-              {" - "}
-              {Math.min(
-                startIndex + itemsPerPage,
-                filteredApplications.length
-              )}{" "}
-              of {filteredApplications.length} applications
-            </p>
+  Showing{" "}
+  {pagination.total === 0 ? 0 : startIndex + 1}
+  {" - "}
+  {Math.min(
+    startIndex + applications.length,
+    pagination.total
+  )}{" "}
+  of {pagination.total} applications
+</p>
 
             <div className="application-pagination">
               <button

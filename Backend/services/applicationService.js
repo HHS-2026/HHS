@@ -5,6 +5,7 @@ import Application from "../models/Application.js";
 import Candidate from "../models/Candidate.js";
 import Company from "../models/Company.js";
 import Job from "../models/Job.js";
+import Recommendation from "../models/Recommendation.js";
 
 const createError = (message, statusCode) => {
   const error = new Error(message);
@@ -52,6 +53,17 @@ export const submitJobApplication = async (
   if (job.status !== "Published") {
     throw createError("You can only apply for published jobs.", 400);
   }
+  const company = await Company.findOne({
+  _id: job.company,
+  verificationStatus: "approved",
+});
+
+if (!company) {
+  throw createError(
+    "This company's job is not available for applications.",
+    403
+  );
+}
 
   if (
     job.applicationDeadline &&
@@ -89,6 +101,8 @@ export const getCandidateApplications = async (userId) => {
     .populate("company", "brandName legalName")
     .sort({ createdAt: -1 });
 };
+
+// Get applications received by logged-in company
 
 // Get applications received by logged-in company
 export const getCompanyApplications = async (
@@ -136,13 +150,64 @@ export const getCompanyApplications = async (
       .populate("job", "title employmentType workMode")
       .sort({ createdAt: -1 })
       .skip((currentPage - 1) * pageLimit)
-      .limit(pageLimit),
+      .limit(pageLimit)
+      .lean(),
 
     Application.countDocuments(filter),
   ]);
 
+  // Collect candidate IDs from received applications
+  const candidateIds = [
+    ...new Set(
+      applications
+        .filter((application) => application.candidate?._id)
+        .map((application) => application.candidate._id.toString())
+    ),
+  ];
+
+
+
+  // Fetch only approved, public and work-confirmed recommendations
+  const recommendations = candidateIds.length
+    ? await Recommendation.find({
+        candidate: { $in: candidateIds },
+        status: "Approved",
+        isPublic: true,
+        workConfirmed: true,
+      })
+        .populate("company", "brandName legalName")
+        .sort({ createdAt: -1 })
+        .lean()
+    : [];
+
+  // Group recommendations by candidate ID
+  const recommendationsByCandidate = new Map();
+
+  for (const recommendation of recommendations) {
+    const candidateId = recommendation.candidate.toString();
+
+    if (!recommendationsByCandidate.has(candidateId)) {
+      recommendationsByCandidate.set(candidateId, []);
+    }
+
+    recommendationsByCandidate.get(candidateId).push(recommendation);
+  }
+
+  // Attach public recommendations to each application
+  const applicationsWithRecommendations = applications.map(
+    (application) => {
+      const candidateId = application.candidate?._id?.toString();
+
+      return {
+        ...application,
+        candidateRecommendations:
+          recommendationsByCandidate.get(candidateId) || [],
+      };
+    }
+  );
+
   return {
-    applications,
+    applications: applicationsWithRecommendations,
     pagination: {
       total,
       page: currentPage,
@@ -151,6 +216,7 @@ export const getCompanyApplications = async (
     },
   };
 };
+
 
 // Update application status by the owning company
 export const updateCompanyApplicationStatus = async (
@@ -190,6 +256,156 @@ export const updateCompanyApplicationStatus = async (
 
   application.status = status;
   application.statusUpdatedAt = new Date();
+
+  await application.save();
+
+  return application;
+};
+// Get all applications for admin
+export const getAllApplications = async ({
+  search = "",
+  status = "All",
+  sort = "Newest",
+  page = 1,
+  limit = 10,
+} = {}) => {
+  const currentPage = Math.max(1, Number(page) || 1);
+  const pageLimit = Math.min(50, Math.max(1, Number(limit) || 10));
+
+  const filter = {};
+
+  const allowedStatuses = [
+    "Pending",
+    "Under Review",
+    "On-Hold",
+    "Shortlisted",
+    "Rejected",
+    "Hired",
+  ];
+
+  if (status !== "All") {
+    if (!allowedStatuses.includes(status)) {
+      throw createError("Invalid application status.", 400);
+    }
+
+    filter.status = status;
+  }
+
+  if (search.trim()) {
+    const safeSearch = search.trim().replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
+
+    const [matchingCandidates, matchingCompanies, matchingJobs] =
+      await Promise.all([
+        Candidate.find({
+          $or: [
+            { firstName: { $regex: safeSearch, $options: "i" } },
+            { lastName: { $regex: safeSearch, $options: "i" } },
+          ],
+        }).distinct("_id"),
+
+        Company.find({
+          $or: [
+            { brandName: { $regex: safeSearch, $options: "i" } },
+            { legalName: { $regex: safeSearch, $options: "i" } },
+          ],
+        }).distinct("_id"),
+
+        Job.find({
+          title: { $regex: safeSearch, $options: "i" },
+        }).distinct("_id"),
+      ]);
+
+    filter.$or = [
+      { _id: mongoose.isValidObjectId(search.trim()) ? search.trim() : null },
+      { candidate: { $in: matchingCandidates } },
+      { company: { $in: matchingCompanies } },
+      { job: { $in: matchingJobs } },
+    ];
+  }
+
+  const sortOrder = sort === "Oldest" ? 1 : -1;
+
+  const [applications, total, totalRecords] = await Promise.all([
+    Application.find(filter)
+      .populate({
+        path: "candidate",
+        select: "firstName lastName phone headline",
+        populate: {
+          path: "user",
+          select: "email",
+        },
+      })
+      .populate("company", "brandName legalName companyEmail")
+      .populate("job", "title employmentType workMode")
+      .sort({ createdAt: sortOrder })
+      .skip((currentPage - 1) * pageLimit)
+      .limit(pageLimit)
+      .lean(),
+
+    Application.countDocuments(filter),
+    Application.countDocuments(),
+  ]);
+
+  return {
+    applications,
+    pagination: {
+      total,
+      page: currentPage,
+      limit: pageLimit,
+      totalPages: Math.ceil(total / pageLimit),
+    },
+    totalRecords,
+  };
+};
+
+
+// Update application feedback by the owning company
+export const updateCompanyApplicationFeedback = async (
+  userId,
+  applicationId,
+  message
+) => {
+  validateObjectId(applicationId, "Invalid application ID.");
+
+  if (typeof message !== "string") {
+    throw createError("Feedback message is required.", 400);
+  }
+
+  const trimmedMessage = message.trim();
+
+  if (!trimmedMessage) {
+    throw createError("Feedback message cannot be empty.", 400);
+  }
+
+  if (trimmedMessage.length > 2000) {
+    throw createError(
+      "Feedback cannot exceed 2000 characters.",
+      400
+    );
+  }
+
+  const company = await Company.findOne({ user: userId });
+
+  if (!company) {
+    throw createError("Company profile not found.", 404);
+  }
+
+  // Ensure this application belongs to the logged-in company
+  const application = await Application.findOne({
+    _id: applicationId,
+    company: company._id,
+  });
+
+  if (!application) {
+    throw createError("Application not found.", 404);
+  }
+
+  application.set("feedback.message", trimmedMessage);
+  application.set("feedback.updatedAt", new Date());
+  application.set("feedback.updatedBy", userId);
 
   await application.save();
 

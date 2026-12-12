@@ -2824,3 +2824,291 @@
   object-fit: cover;
   display: block;
 }
+
+/* =========================================
+   HHS CANDIDATE DASHBOARD - RESPONSIVE FIXES
+========================================= */
+
+/* Tablet and smaller laptops */
+@media (max-width: 1050px) {
+  .candidate-dashboard-content {
+    padding: 24px;
+  }
+
+  .candidate-dashboard-grid {
+    gap: 14px;
+  }
+
+  .candidate-messages-layout {
+    grid-template-columns: 250px minmax(0, 1fr);
+  }
+
+  .candidate-account-layout {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+
+/* Tablet */
+@media (max-width: 850px) {
+  .candidate-dashboard-content {
+    padding: 20px;
+  }
+
+  .candidate-section-intro {
+    gap: 15px;
+    flex-wrap: wrap;
+  }
+
+  .candidate-account-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .candidate-account-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .candidate-project-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .candidate-project-field.full-width,
+  .candidate-project-featured {
+    grid-column: auto;
+  }
+
+  .candidate-messages-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .candidate-messages-sidebar {
+    max-height: 300px;
+    overflow-y: auto;
+  }
+}
+
+/* Mobile and tablet sidebar */
+@media (max-width: 750px) {
+  .candidate-sidebar {
+    width: 75px;
+    padding: 20px 8px;
+  }
+
+  .candidate-dashboard-main {
+    margin-left: 75px;
+    width: calc(100% - 75px);
+    min-width: 0;
+  }
+
+  .candidate-sidebar-brand h2 {
+    font-size: 17px;
+    letter-spacing: 1px;
+    text-align: center;
+  }
+
+  .candidate-sidebar-brand {
+    padding: 0 5px 25px;
+  }
+
+  .candidate-sidebar-brand p,
+  .candidate-sidebar-label,
+  .candidate-nav-link > span:last-child,
+  .candidate-sidebar-help {
+    display: none;
+  }
+
+  .candidate-nav-link {
+    justify-content: center;
+    padding: 13px 5px;
+  }
+
+  .candidate-nav-icon {
+    width: auto;
+  }
+
+  .candidate-header {
+    padding: 15px 18px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .candidate-welcome {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .candidate-dashboard-content {
+    padding: 18px;
+  }
+}
+
+/* Small mobile */
+@media (max-width: 600px) {
+  .candidate-dashboard-content {
+    padding: 14px;
+  }
+
+  .candidate-header {
+    min-height: 75px;
+    padding: 12px;
+  }
+
+  .candidate-header h1 {
+    font-size: 19px;
+  }
+
+  .candidate-header-actions {
+    gap: 8px;
+  }
+
+  .candidate-header-icon {
+    width: 35px;
+    height: 35px;
+  }
+
+  .candidate-stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .candidate-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .candidate-welcome {
+    padding: 20px;
+  }
+
+  .candidate-welcome h2 {
+    font-size: 21px;
+  }
+
+  .candidate-section-intro {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .candidate-section-intro h2 {
+    font-size: 23px;
+  }
+
+  .candidate-section-panel {
+    padding: 16px;
+  }
+
+  .candidate-section-panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .candidate-project-form {
+    padding: 16px;
+  }
+
+  .candidate-project-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .candidate-project-form-actions button {
+    width: 100%;
+  }
+
+  .candidate-project-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .candidate-account-content {
+    padding: 16px;
+  }
+
+  .candidate-account-privacy-option {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .candidate-account-privacy-option select {
+    width: 100%;
+  }
+
+  .candidate-chat-messages {
+    min-height: 300px;
+    max-height: 450px;
+    padding: 14px;
+  }
+
+  .candidate-chat-form {
+    flex-wrap: wrap;
+  }
+
+  .candidate-chat-form button {
+    min-height: 42px;
+  }
+}
+
+/* Very small mobile */
+@media (max-width: 400px) {
+  .candidate-sidebar {
+    width: 60px;
+    padding: 16px 5px;
+  }
+
+  .candidate-dashboard-main {
+    margin-left: 60px;
+    width: calc(100% - 60px);
+  }
+
+  .candidate-dashboard-content {
+    padding: 10px;
+  }
+
+  .candidate-header h1 {
+    font-size: 17px;
+  }
+
+  .candidate-header-actions,
+  .candidate-header-profile {
+    gap: 7px;
+  }
+
+  .candidate-stat-card,
+  .candidate-panel {
+    padding: 15px;
+  }
+
+  .candidate-account-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .candidate-personal-project-card {
+    padding: 15px;
+  }
+
+  .candidate-personal-project-top {
+    flex-direction: column;
+  }
+
+  .candidate-delete-modal {
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 22px 16px;
+  }
+
+  .candidate-delete-actions {
+    flex-direction: column-reverse;
+  }
+}
+
+/* Prevent horizontal overflow */
+.candidate-dashboard-layout,
+.candidate-dashboard-main,
+.candidate-dashboard-content {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.candidate-dashboard-layout {
+  overflow-x: clip;
+}
+
+.candidate-dashboard-content img {
+  max-width: 100%;
+}

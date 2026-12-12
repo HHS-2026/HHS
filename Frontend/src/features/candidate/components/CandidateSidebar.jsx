@@ -20,6 +20,11 @@ const menuItems = [
     path: "/candidate/dashboard/projects",
   },
   {
+  label: "My Applications",
+  icon: "▣",
+  path: ROUTES.candidateApplications,
+},
+  {
     label: "Projects by Company",
     icon: "▣",
     path: "/candidate/dashboard/company-projects",
@@ -29,6 +34,11 @@ const menuItems = [
     icon: "✉",
     path: "/candidate/dashboard/messages",
   },
+  {
+  label: "My Recommendations",
+  icon: "✦",
+  path: ROUTES.candidateRecommendations,
+},
   {
     label: "Account",
     icon: "⚙",

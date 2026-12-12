@@ -6,12 +6,15 @@ import {
   saveCandidateProfile,
   publishMyCandidateProfile,
   uploadMyCandidatePhoto,
+  uploadMyCandidateResume, 
   updateMyPrivacySettings,
     getMyNotificationSettings,
   updateMyNotificationSettings,
   getMyAssignedProjects,
   submitMyAssignedProject,
   getMyDashboardOverview,
+  downloadMyData,
+  deleteMyAccount,
 } from "../controllers/candidateController.js";
 
 import {
@@ -34,6 +37,14 @@ import {
 import {
   validateCandidatePhoto,
 } from "../middleware/validateCandidatePhoto.js";
+
+import {
+  uploadCandidateResume,
+} from "../middleware/resumeUpload.js";
+
+import {
+  validateCandidateResume,
+} from "../middleware/validateCandidateResume.js";
 
 
 const router = express.Router();
@@ -61,11 +72,23 @@ router.post(
   uploadMyCandidatePhoto
 );
 
+// Candidate Resume Upload
+router.post(
+  "/resume",
+  uploadCandidateResume,
+  validateCandidateResume,
+  uploadMyCandidateResume
+);
+
 router.patch("/publish", publishMyCandidateProfile);
 
 // Notification settings
 router.get("/notification-settings", getMyNotificationSettings);
 
 router.patch("/notification-settings", updateMyNotificationSettings);
+// Account Management - Export My Data
+router.get("/export-data", downloadMyData);
+
+router.delete("/delete-account", deleteMyAccount);
 
 export default router;

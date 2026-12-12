@@ -182,6 +182,105 @@ photo: {
       maxlength: 500,
     },
 
+    // Resume document
+resume: {
+  fileName: {
+    type: String,
+    trim: true,
+    maxlength: 255,
+  },
+  originalName: {
+    type: String,
+    trim: true,
+    maxlength: 255,
+  },
+  mimeType: {
+    type: String,
+    enum: [
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ],
+  },
+  fileSize: {
+    type: Number,
+    min: 0,
+    max: 10 * 1024 * 1024,
+  },
+  uploadedAt: {
+    type: Date,
+  },
+},
+
+    // Resume Builder content
+    rSummary: {
+      type: String,
+      trim: true,
+      maxlength: 3000,
+      default: "",
+    },
+    rSkills: {
+      type: String,
+      trim: true,
+      maxlength: 3000,
+      default: "",
+    },
+    rExp: {
+      type: String,
+      trim: true,
+      maxlength: 5000,
+      default: "",
+    },
+    rEdu: {
+      type: String,
+      trim: true,
+      maxlength: 3000,
+      default: "",
+    },
+    rProjects: {
+      type: String,
+      trim: true,
+      maxlength: 5000,
+      default: "",
+    },
+    rCerts: {
+      type: String,
+      trim: true,
+      maxlength: 3000,
+      default: "",
+    },
+
+    // Cover Letter
+    coverLetter: {
+      type: String,
+      trim: true,
+      maxlength: 10000,
+      default: "",
+    },
+
+    // Project Links
+    projectLinks: {
+      type: [
+        {
+          label: {
+            type: String,
+            trim: true,
+            maxlength: 100,
+          },
+          url: {
+            type: String,
+            trim: true,
+            maxlength: 500,
+          },
+        },
+      ],
+      default: [],
+      validate: {
+        validator: (items) => items.length <= 20,
+        message: "A maximum of 20 project links is allowed.",
+      },
+    },
+
     // Professional profile
     headline: {
       type: String,

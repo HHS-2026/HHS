@@ -56,6 +56,28 @@ const applicationSchema = new Schema(
       type: Date,
       default: null,
     },
+
+    // Feedback shared by the company with the candidate
+    feedback: {
+      message: {
+        type: String,
+        trim: true,
+        maxlength: 2000,
+        default: "",
+      },
+
+      updatedAt: {
+        type: Date,
+        default: null,
+      },
+
+      updatedBy: {
+        type: Schema.Types.ObjectId,
+        ref: "User",
+        default: null,
+      },
+    },
+
   },
   {
     timestamps: true,
