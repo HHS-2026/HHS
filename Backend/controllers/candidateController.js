@@ -16,7 +16,6 @@ import fs from "fs/promises";
 import path from "path";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
-import CandidateProject from "../models/CandidateProject.js";
 
 // GET: Logged-in candidate profile
 export const getMyCandidateProfile = async (req, res, next) => {
