@@ -1,4 +1,3 @@
-
 import { validateCandidateProfile } from "../validators/candidateValidator.js";
 
 import {
@@ -16,7 +15,6 @@ import fs from "fs/promises";
 import path from "path";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
-
 
 // GET: Logged-in candidate profile
 export const getMyCandidateProfile = async (req, res, next) => {
@@ -94,8 +92,6 @@ export const publishMyCandidateProfile = async (req, res, next) => {
   }
 };
 
-
-
 export const uploadMyCandidatePhoto = async (req, res, next) => {
   try {
     if (!req.file) {
@@ -121,7 +117,6 @@ export const uploadMyCandidatePhoto = async (req, res, next) => {
     next(error);
   }
 };
-
 
 // POST: Upload or replace candidate resume
 export const uploadMyCandidateResume = async (req, res, next) => {
@@ -164,7 +159,7 @@ export const uploadMyCandidateResume = async (req, res, next) => {
     if (oldFileName) {
       const oldFilePath = path.resolve(
         "uploads/candidates/resumes",
-        path.basename(oldFileName)
+        path.basename(oldFileName),
       );
 
       await fs.unlink(oldFilePath).catch((error) => {
@@ -191,15 +186,10 @@ export const uploadMyCandidateResume = async (req, res, next) => {
   }
 };
 
-
 // PATCH: Update candidate privacy settings
 export const updateMyPrivacySettings = async (req, res, next) => {
   try {
-    const {
-      profileVisibility,
-      showContactInformation,
-      showResume,
-    } = req.body;
+    const { profileVisibility, showContactInformation, showResume } = req.body;
 
     // Validate profile visibility
     if (
@@ -223,10 +213,7 @@ export const updateMyPrivacySettings = async (req, res, next) => {
       });
     }
 
-    if (
-      showResume !== undefined &&
-      typeof showResume !== "boolean"
-    ) {
+    if (showResume !== undefined && typeof showResume !== "boolean") {
       return res.status(400).json({
         success: false,
         message: "Show resume must be a boolean.",
@@ -262,8 +249,7 @@ export const updateMyPrivacySettings = async (req, res, next) => {
     }
 
     if (showContactInformation !== undefined) {
-      candidate.privacySettings.showContactInformation =
-        showContactInformation;
+      candidate.privacySettings.showContactInformation = showContactInformation;
     }
 
     if (showResume !== undefined) {
@@ -284,7 +270,6 @@ export const updateMyPrivacySettings = async (req, res, next) => {
     next(error);
   }
 };
-
 
 const DEFAULT_NOTIFICATION_SETTINGS = {
   applicationUpdates: true,
@@ -333,11 +318,7 @@ export const updateMyNotificationSettings = async (req, res) => {
     const allowedFields = Object.keys(DEFAULT_NOTIFICATION_SETTINGS);
     const updates = req.body;
 
-    if (
-      !updates ||
-      typeof updates !== "object" ||
-      Array.isArray(updates)
-    ) {
+    if (!updates || typeof updates !== "object" || Array.isArray(updates)) {
       return res.status(400).json({
         success: false,
         message: "Invalid notification settings.",
@@ -389,7 +370,6 @@ export const updateMyNotificationSettings = async (req, res) => {
   }
 };
 
-
 const SUBMISSION_EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const formatProjectSubmission = (submission) => {
@@ -439,15 +419,15 @@ export const getMyAssignedProjects = async (req, res, next) => {
   try {
     const candidate = await Candidate.findOne({ user: req.user.id })
       .select(
-        "assignedProject assignedProjectAt assignedProjectDeadline assignedProjects"
+        "assignedProject assignedProjectAt assignedProjectDeadline assignedProjects",
       )
       .populate(
         "assignedProject",
-        "name description features level type createdAt"
+        "name description features level type createdAt",
       )
       .populate(
         "assignedProjects.project",
-        "name description features level type createdAt"
+        "name description features level type createdAt",
       )
       .lean();
 
@@ -519,14 +499,13 @@ export const getMyAssignedProjects = async (req, res, next) => {
   }
 };
 
-
 export const submitMyAssignedProject = async (req, res, next) => {
   const cleanupReqFiles = async () => {
     const allFiles = Object.values(req.files || {}).flat();
     await Promise.all(
       allFiles.map((file) =>
-        file?.path ? fs.unlink(file.path).catch(() => {}) : Promise.resolve()
-      )
+        file?.path ? fs.unlink(file.path).catch(() => {}) : Promise.resolve(),
+      ),
     );
   };
 
@@ -580,7 +559,7 @@ export const submitMyAssignedProject = async (req, res, next) => {
 
     const candidate = await Candidate.findOne({ user: req.user.id })
       .select(
-        "assignedProject assignedProjectAt assignedProjectDeadline assignedProjects"
+        "assignedProject assignedProjectAt assignedProjectDeadline assignedProjects",
       )
       .lean();
 
@@ -597,7 +576,7 @@ export const submitMyAssignedProject = async (req, res, next) => {
       : [];
 
     let entry = assignedProjects.find(
-      (item) => item.project?.toString() === projectId
+      (item) => item.project?.toString() === projectId,
     );
 
     if (!entry && candidate.assignedProject?.toString() === projectId) {
@@ -639,7 +618,7 @@ export const submitMyAssignedProject = async (req, res, next) => {
       : [];
 
     const submissionRoot = path.resolve(
-      "uploads/candidates/project-submissions"
+      "uploads/candidates/project-submissions",
     );
 
     if (oldZip) {
@@ -651,8 +630,8 @@ export const submitMyAssignedProject = async (req, res, next) => {
       oldImages.map((filename) =>
         fs
           .unlink(path.join(submissionRoot, "images", filename))
-          .catch(() => {})
-      )
+          .catch(() => {}),
+      ),
     );
 
     const newSubmission = {
@@ -686,7 +665,7 @@ export const submitMyAssignedProject = async (req, res, next) => {
     await Candidate.updateOne(
       { _id: candidate._id },
       { $set: { assignedProjects } },
-      { runValidators: true }
+      { runValidators: true },
     );
 
     return res.status(200).json({
@@ -707,7 +686,7 @@ export const submitMyAssignedProject = async (req, res, next) => {
 export const updateAssignedProjectFeedbackVisibility = async (
   req,
   res,
-  next
+  next,
 ) => {
   try {
     const { projectId } = req.params;
@@ -742,7 +721,7 @@ export const updateAssignedProjectFeedbackVisibility = async (
     }
 
     const entry = (candidate.assignedProjects || []).find(
-      (item) => item.project?.toString() === projectId
+      (item) => item.project?.toString() === projectId,
     );
 
     if (!entry?.submission?.feedback?.comment) {
@@ -764,7 +743,7 @@ export const updateAssignedProjectFeedbackVisibility = async (
           "assignedProjects.$.submission.feedback.isPublic": isPublic,
           "assignedProjects.$.submission.feedback.publishStatus": decision,
         },
-      }
+      },
     );
 
     return res.status(200).json({
@@ -824,7 +803,8 @@ export const getMyDashboardOverview = async (req, res, next) => {
     ]);
 
     const plan = user?.subscriptionPlan || null;
-    const rawPlanTitle = typeof plan?.title === "string" ? plan.title.trim() : "";
+    const rawPlanTitle =
+      typeof plan?.title === "string" ? plan.title.trim() : "";
     const isPaidPlan = Boolean(rawPlanTitle && !/\bfree\b/i.test(rawPlanTitle));
     const planTitle = rawPlanTitle || "Free Plan";
     const rawAccountStatus = user?.accountStatus || "active";
@@ -933,8 +913,7 @@ export const getMyDashboardOverview = async (req, res, next) => {
 
 export const downloadMyData = async (req, res, next) => {
   try {
-    const user = await User.findById(req.user.id)
-      .select("-password -__v");
+    const user = await User.findById(req.user.id).select("-password -__v");
 
     if (!user) {
       return res.status(404).json({
@@ -1055,10 +1034,7 @@ export const deleteMyAccount = async (req, res, next) => {
     user.email = `deleted-${user._id}@deleted.hhs.invalid`;
 
     // Replace the old password with a random, unusable credential.
-    user.password = await bcrypt.hash(
-      randomBytes(48).toString("hex"),
-      12
-    );
+    user.password = await bcrypt.hash(randomBytes(48).toString("hex"), 12);
 
     user.accountStatus = "deactivated";
     user.failedLoginAttempts = 0;
