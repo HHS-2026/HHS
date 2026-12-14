@@ -204,3 +204,74 @@ export function createSupportTicket(ticketData) {
 export function getMySupportTickets() {
   return candidateRequest("/support/my-tickets");
 }
+
+// Get public candidate plans
+export async function getCandidatePlansPublic() {
+  const response = await fetch(`${API_URL}/plans?type=Candidate`);
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(result.message || "Unable to load candidate plans.");
+  }
+
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+// Get logged-in candidate's saved payment screenshots
+export function getMyPayments() {
+  return candidateRequest("/candidates/payments");
+}
+
+// Upload and save a payment screenshot
+export async function saveCandidatePayment({
+  planId,
+  planTitle,
+  paymentMethod,
+  screenshot,
+}) {
+  const token = sessionStorage.getItem("token");
+
+  if (!token) {
+    throw new Error("Please log in first.");
+  }
+
+  const formData = new FormData();
+  formData.append("paymentMethod", paymentMethod);
+  if (planId) {
+    formData.append("planId", planId);
+  }
+  if (planTitle) {
+    formData.append("planTitle", planTitle);
+  }
+  formData.append("screenshot", screenshot);
+
+  const response = await fetch(`${API_URL}/candidates/payments`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+
+  const responseText = await response.text();
+  let result;
+
+  try {
+    result = responseText ? JSON.parse(responseText) : {};
+  } catch {
+    throw new Error("Server returned an unreadable response.");
+  }
+
+  if (!response.ok) {
+    throw new Error(result.message || "Payment proof upload failed.");
+  }
+
+  return result;
+}
+
+// Delete a pending payment screenshot
+export function deleteCandidatePayment(paymentId) {
+  return candidateRequest(`/candidates/payments/${paymentId}`, {
+    method: "DELETE",
+  });
+}

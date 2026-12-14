@@ -20,6 +20,7 @@ candidateSupport: "/candidate/dashboard/support",
 candidateProjects: "/candidate/dashboard/projects",
 candidateCompanyProjects: "/candidate/dashboard/company-projects",
 candidateMessages: "/candidate/dashboard/messages",
+candidatePayment: "/candidate/dashboard/payment",
 candidateAccount: "/candidate/dashboard/account",
 
   // Admin Routes

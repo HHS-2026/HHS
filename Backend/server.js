@@ -21,6 +21,7 @@ import notificationRoutes from "./routes/notificationRoutes.js";
 import supportRoutes from "./routes/supportRoutes.js";
 import candidateJobRoutes from "./routes/candidateJobRoutes.js";
 import recommendationRoutes from "./routes/recommendationRoutes.js";
+import { getPlans } from "./controllers/adminPlanController.js";
 
 dotenv.config();
 
@@ -64,6 +65,7 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/support", supportRoutes);
 app.use("/api/candidate/jobs", candidateJobRoutes);
 app.use("/api/recommendations", recommendationRoutes);
+app.get("/api/plans", getPlans);
 
 
 app.use(
@@ -83,6 +85,16 @@ app.use(
   }),
   express.static(
     path.resolve("uploads/candidates/project-submissions")
+  )
+);
+
+app.use(
+  "/payment-screenshots",
+  helmet.crossOriginResourcePolicy({
+    policy: "cross-origin",
+  }),
+  express.static(
+    path.resolve("uploads/candidates/payment-screenshots")
   )
 );
 

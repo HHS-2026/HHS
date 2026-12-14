@@ -8,6 +8,7 @@ const pageTitles = {
   "/candidate/dashboard/projects": "My Projects",
   "/candidate/dashboard/company-projects": "Projects by Company",
   "/candidate/dashboard/messages": "Messages",
+  "/candidate/dashboard/payment": "Payment",
   "/candidate/dashboard/account": "Account",
 };
 

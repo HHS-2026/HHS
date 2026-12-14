@@ -1,10 +1,18 @@
 
+import { lazy, Suspense, useEffect } from 'react'
 import {
   BrowserRouter,
   Routes,
   Route,
   Navigate,
+  useLocation,
 } from 'react-router-dom'
+
+const HomePage = lazy(() => import('./pages/Home-Page/HHS'))
+const AboutPage = lazy(() => import('./pages/About-Us-Page/AboutUs'))
+const CandidatesInfoPage = lazy(() => import('./pages/Candidates/Candidates'))
+const CompaniesInfoPage = lazy(() => import('./features/Companies/Companies'))
+const Ask = lazy(() => import('./pages/Ask/Ask'))
 
 import CandidateProfilePage from '../src/features/candidate/pages/CandidateProfilePage'
 import Login from '../src/features/public/auth/pages/Login'
@@ -39,10 +47,68 @@ import MyApplicationsPage from "./features/candidate/pages/MyApplicationsPage";
 import JobDetailsPage from "./features/candidate/pages/JobDetailsPage";
 import CompanyApplicationsPage from "./features/Companies/Applications/pages/CompanyApplicationsPage";
 import CandidateRecommendationsPage from "./features/candidate/pages/CandidateRecommendationsPage";
+import CandidatePaymentPage from "./features/candidate/pages/CandidatePaymentPage";
+function ScrollToHash() {
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (hash) {
+      const id = decodeURIComponent(hash.slice(1));
+      const scrollToTarget = () => {
+        const element = document.getElementById(id);
+        if (element) {
+          element.scrollIntoView({ behavior: "smooth" });
+          return true;
+        }
+        return false;
+      };
+
+      if (!scrollToTarget()) {
+        const timer = setTimeout(scrollToTarget, 100);
+        return () => clearTimeout(timer);
+      }
+      return undefined;
+    }
+
+    window.scrollTo(0, 0);
+    return undefined;
+  }, [pathname, hash]);
+
+  return null;
+}
+
 function App() {
   return (
     <BrowserRouter>
+      <ScrollToHash />
+      <Suspense fallback={null}>
       <Routes>
+
+        {/* Public Pages */}
+        <Route
+          path={ROUTES.home}
+          element={<HomePage />}
+        />
+
+        <Route
+          path={ROUTES.aboutUs}
+          element={<AboutPage />}
+        />
+
+        <Route
+          path={ROUTES.candidates}
+          element={<CandidatesInfoPage />}
+        />
+
+        <Route
+          path={ROUTES.companies}
+          element={<CompaniesInfoPage />}
+        />
+
+        <Route
+          path={ROUTES.ask}
+          element={<Ask />}
+        />
 
         {/* Authentication */}
         <Route
@@ -116,6 +182,15 @@ function App() {
           element={
             <ProtectedRoute allowedRole="candidate">
               <CandidateAccountPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path={ROUTES.candidatePayment}
+          element={
+            <ProtectedRoute allowedRole="candidate">
+              <CandidatePaymentPage />
             </ProtectedRoute>
           }
         />
@@ -291,12 +366,6 @@ function App() {
           }
         />
 
-        {/* Unknown Routes */}
-        <Route
-          path="*"
-          element={<Navigate to={ROUTES.login} replace />}
-        />
-   
 {/* Admin Projects */}
 <Route
   path={ROUTES.adminProjects}
@@ -327,8 +396,14 @@ function App() {
   }
 />
 
+        {/* Unknown Routes */}
+        <Route
+          path="*"
+          element={<Navigate to={ROUTES.home} replace />}
+        />
 
       </Routes>
+      </Suspense>
     </BrowserRouter>
   )
 }

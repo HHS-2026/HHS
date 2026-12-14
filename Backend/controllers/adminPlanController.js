@@ -3,6 +3,36 @@ import mongoose from "mongoose";
 import Plan, { PLAN_TYPES } from "../models/Plan.js";
 import { validatePlanPayload } from "../validators/planValidator.js";
 
+// /api/plans (Public)
+export const getPlans = async (req, res, next) => {
+  try {
+    const filter = {};
+
+    if (req.query.type && req.query.type !== "All") {
+      if (!PLAN_TYPES.includes(req.query.type)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid plan type filter.",
+        });
+      }
+      filter.type = req.query.type;
+    }
+
+    const plans = await Plan.find(filter)
+      .select("type title detail createdAt")
+      .sort({ createdAt: 1, _id: 1 })
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      message: "Plans fetched successfully.",
+      data: plans,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // GET /api/admin/plans
 export const getAllPlans = async (req, res, next) => {
   try {

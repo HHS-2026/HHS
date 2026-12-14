@@ -40,6 +40,11 @@ const menuItems = [
   path: ROUTES.candidateRecommendations,
 },
   {
+    label: "Payment",
+    icon: "◈",
+    path: ROUTES.candidatePayment,
+  },
+  {
     label: "Account",
     icon: "⚙",
     path: "/candidate/dashboard/account",

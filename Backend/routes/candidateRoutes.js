@@ -47,6 +47,20 @@ import {
   validateCandidateResume,
 } from "../middleware/validateCandidateResume.js";
 
+import {
+  getMyPayments,
+  createMyPayment,
+  deleteMyPayment,
+} from "../controllers/paymentController.js";
+
+import {
+  uploadPaymentScreenshot,
+} from "../middleware/paymentScreenshotUpload.js";
+
+import {
+  validatePaymentScreenshot,
+} from "../middleware/validatePaymentScreenshot.js";
+
 
 const router = express.Router();
 
@@ -95,5 +109,15 @@ router.patch("/notification-settings", updateMyNotificationSettings);
 router.get("/export-data", downloadMyData);
 
 router.delete("/delete-account", deleteMyAccount);
+
+// Candidate Payment Screenshots
+router.get("/payments", getMyPayments);
+router.post(
+  "/payments",
+  uploadPaymentScreenshot,
+  validatePaymentScreenshot,
+  createMyPayment
+);
+router.delete("/payments/:id", deleteMyPayment);
 
 export default router;

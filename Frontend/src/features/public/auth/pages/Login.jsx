@@ -40,15 +40,20 @@ const data = response.data?.data ?? response.data;
 
    if (role === "admin") {
   sessionStorage.setItem("token", data.token);
+  sessionStorage.setItem("user", JSON.stringify(data.user));
   navigate(ROUTES.adminDashboard);
 
 } else if (role === "candidate") {
   sessionStorage.setItem("token", data.token);
-  navigate(ROUTES.candidateDashboard);
+  sessionStorage.setItem("user", JSON.stringify(data.user));
+  const redirectTarget =
+    location.state?.redirectTo || ROUTES.candidateDashboard;
+  navigate(redirectTarget);
 }else if (
   ["company", "company_admin", "company_member", "employer", "recruiter"].includes(role)
 ) {
   sessionStorage.setItem("token", data.token);
+  sessionStorage.setItem("user", JSON.stringify(data.user));
   navigate(ROUTES.companyProfile);
 
 } else {
