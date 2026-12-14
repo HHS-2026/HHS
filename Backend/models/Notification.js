@@ -26,6 +26,8 @@ const notificationSchema = new Schema(
         "company_message",
         "platform_announcement",
         "system",
+        "interview_invitation",
+       "interview_response",
       ],
       required: true,
     },
@@ -48,7 +50,7 @@ const notificationSchema = new Schema(
     relatedEntity: {
       entityType: {
         type: String,
-        enum: ["application", "job", "conversation", "announcement"],
+        enum: ["application", "job", "conversation", "announcement","interview",],
         default: null,
       },
       entityId: {

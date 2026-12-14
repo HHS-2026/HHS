@@ -1,0 +1,494 @@
+
+/* =========================================
+   COMPANY DASHBOARD - GLOBAL
+========================================= */
+
+.company-dashboard-layout {
+  min-height: 100vh;
+  background: #090909;
+  color: #f1f1f1;
+  font-family: "Outfit", sans-serif;
+}
+
+.company-dashboard-layout * {
+  box-sizing: border-box;
+}
+
+.company-dashboard-main {
+  min-height: 100vh;
+  margin-left: 260px;
+  background: #090909;
+}
+
+/* =========================================
+   COMPANY SIDEBAR
+========================================= */
+
+.company-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  height: 100vh;
+  padding: 30px 18px 20px;
+  background: #101010;
+  border-right: 1px solid #292929;
+  overflow-y: auto;
+}
+
+.company-sidebar-brand {
+  padding: 0 12px 35px;
+  border-bottom: 1px solid #292929;
+}
+
+.company-sidebar-brand h2 {
+  margin: 0;
+  color: #f1f1f1;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.company-sidebar-brand h2 span {
+  color: #3ddc84;
+}
+
+.company-sidebar-brand p {
+  margin: 5px 0 0;
+  color: #737373;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.company-sidebar-section {
+  margin-top: 32px;
+}
+
+.company-sidebar-label {
+  margin: 0 12px 14px;
+  color: #737373;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.company-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.company-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 48px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #a2a2a2;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.company-nav-link:hover {
+  color: #f1f1f1;
+  background: #151515;
+}
+
+.company-nav-link.active {
+  color: #3ddc84;
+  background: rgba(61, 220, 132, 0.08);
+  border-color: rgba(61, 220, 132, 0.15);
+}
+
+.company-nav-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  font-size: 18px;
+}
+
+.company-sidebar-bottom {
+  margin-top: auto;
+  padding-top: 25px;
+}
+
+.company-sidebar-help {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 12px;
+  background: #151515;
+  border: 1px solid #292929;
+  border-radius: 10px;
+}
+
+.company-sidebar-help > span {
+  color: #3ddc84;
+  font-size: 21px;
+}
+
+.company-sidebar-help strong {
+  display: block;
+  color: #f1f1f1;
+  font-size: 12px;
+}
+
+.company-sidebar-help p {
+  margin: 4px 0 0;
+  color: #737373;
+  font-size: 11px;
+}
+
+/* =========================================
+   COMPANY HEADER
+========================================= */
+
+.company-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 90px;
+  padding: 18px 35px;
+  background: #101010;
+  border-bottom: 1px solid #292929;
+}
+
+.company-header-title p {
+  margin: 0 0 5px;
+  color: #737373;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.company-header-title h1 {
+  margin: 0;
+  color: #f1f1f1;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.company-header-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.company-header-user {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.company-header-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(61, 220, 132, 0.12);
+  border: 1px solid rgba(61, 220, 132, 0.25);
+  color: #3ddc84;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.company-header-user-info strong {
+  display: block;
+  color: #f1f1f1;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.company-header-user-info span {
+  display: block;
+  margin-top: 3px;
+  color: #737373;
+  font-size: 11px;
+}
+
+/* =========================================
+   DASHBOARD CONTENT
+========================================= */
+
+.company-dashboard-content {
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 38px 35px;
+}
+
+.company-welcome-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 190px;
+  padding: 35px;
+  background:
+    radial-gradient(
+      circle at 90% 20%,
+      rgba(61, 220, 132, 0.09),
+      transparent 35%
+    ),
+    #101010;
+  border: 1px solid #292929;
+  border-radius: 14px;
+}
+
+.company-welcome-label {
+  margin: 0 0 12px;
+  color: #3ddc84;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+}
+
+.company-welcome-section h2 {
+  margin: 0;
+  color: #f1f1f1;
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.company-welcome-section > div > p:last-child {
+  max-width: 650px;
+  margin: 12px 0 0;
+  color: #a2a2a2;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* =========================================
+   SECTION HEADING
+========================================= */
+
+.company-dashboard-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 38px 0 20px;
+}
+
+.company-dashboard-section-heading h2 {
+  margin: 0;
+  color: #f1f1f1;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.company-dashboard-section-heading p {
+  margin: 6px 0 0;
+  color: #737373;
+  font-size: 12px;
+}
+
+/* =========================================
+   DASHBOARD ACTION CARDS
+========================================= */
+
+.company-dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.company-dashboard-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 245px;
+  padding: 25px;
+  background: #101010;
+  border: 1px solid #292929;
+  border-radius: 13px;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.company-dashboard-card:hover {
+  transform: translateY(-4px);
+  background: #121212;
+  border-color: rgba(61, 220, 132, 0.4);
+}
+
+.company-dashboard-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 49px;
+  height: 49px;
+  margin-bottom: 22px;
+  border-radius: 11px;
+  background: rgba(61, 220, 132, 0.09);
+  border: 1px solid rgba(61, 220, 132, 0.17);
+  color: #3ddc84;
+  font-size: 23px;
+}
+
+.company-dashboard-card h3 {
+  margin: 0;
+  color: #f1f1f1;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.company-dashboard-card > p {
+  flex: 1;
+  margin: 10px 0 22px;
+  color: #8c8c8c;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.company-dashboard-card button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 43px;
+  padding: 0 14px;
+  background: #151515;
+  border: 1px solid #333;
+  border-radius: 8px;
+  color: #f1f1f1;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.company-dashboard-card button:hover {
+  background: rgba(61, 220, 132, 0.1);
+  border-color: #3ddc84;
+  color: #3ddc84;
+}
+
+.company-dashboard-card button span {
+  font-size: 18px;
+}
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 1100px) {
+  .company-dashboard-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .company-sidebar {
+    width: 75px;
+    padding: 25px 9px 15px;
+  }
+
+  .company-sidebar-brand {
+    padding: 0 0 25px;
+    text-align: center;
+  }
+
+  .company-sidebar-brand h2 {
+    font-size: 23px;
+  }
+
+  .company-sidebar-brand p,
+  .company-sidebar-label,
+  .company-nav-link > span:last-child,
+  .company-sidebar-help {
+    display: none;
+  }
+
+  .company-sidebar-nav {
+    align-items: center;
+  }
+
+  .company-nav-link {
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+  }
+
+  .company-nav-icon {
+    font-size: 20px;
+  }
+
+  .company-dashboard-main {
+    margin-left: 75px;
+  }
+
+  .company-header {
+    min-height: 78px;
+    padding: 14px 20px;
+  }
+
+  .company-header-title h1 {
+    font-size: 19px;
+  }
+
+  .company-header-user-info {
+    display: none;
+  }
+
+  .company-dashboard-content {
+    padding: 25px 20px;
+  }
+
+  .company-welcome-section {
+    min-height: 160px;
+    padding: 25px;
+  }
+
+  .company-welcome-section h2 {
+    font-size: 22px;
+  }
+}
+
+@media (max-width: 520px) {
+  .company-dashboard-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .company-dashboard-card {
+    min-height: 220px;
+  }
+
+  .company-dashboard-content {
+    padding: 20px 14px;
+  }
+
+  .company-welcome-section {
+    padding: 22px 18px;
+  }
+
+  .company-welcome-section h2 {
+    font-size: 19px;
+  }
+
+  .company-welcome-section > div > p:last-child {
+    font-size: 12px;
+  }
+
+  .company-dashboard-section-heading {
+    margin-top: 28px;
+  }
+
+  .company-header {
+    padding: 12px 14px;
+  }
+}

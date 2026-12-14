@@ -33,6 +33,10 @@ adminCandidates: '/admin/candidates',
 adminCandidateDetails: '/admin/candidates/:id',
 
 // Company Job Routes
+
+// Company Dashboard Routes
+companyDashboard: "/company/dashboard",
+
   companyJobs: '/company/jobs',
   companyCreateJob: '/company/jobs/create',
   companyApplications: "/company/applications",

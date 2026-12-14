@@ -4,6 +4,9 @@ import {
   getReceivedApplications,
   updateApplicationStatus,
     updateApplicationFeedback,
+     scheduleCompanyInterview,
+  getCompanyInterviews,
+  updateCompanyInterview,
 } from "../services/companyApplicationService";
 import "../styles/CompanyApplicationsPage.css";
 import {
@@ -42,6 +45,25 @@ const [recommendationLoading, setRecommendationLoading] = useState(false);
 const [recommendationError, setRecommendationError] = useState("");
 const [recommendationSuccess, setRecommendationSuccess] = useState("");
 const [recommendationSubmitted, setRecommendationSubmitted] = useState(false);
+
+// Interview states
+const [interviews, setInterviews] = useState([]);
+const [interviewLoading, setInterviewLoading] = useState(false);
+const [interviewError, setInterviewError] = useState("");
+const [interviewSuccess, setInterviewSuccess] = useState("");
+
+const [showInterviewForm, setShowInterviewForm] = useState(false);
+const [schedulingInterview, setSchedulingInterview] = useState(false);
+const [updatingInterviewId, setUpdatingInterviewId] = useState(null);
+
+const [interviewForm, setInterviewForm] = useState({
+  scheduledAt: "",
+  duration: 30,
+  interviewType: "Online",
+  meetingLink: "",
+  location: "",
+  instructions: "",
+});
 
   const [pagination, setPagination] = useState({
     total: 0,
@@ -91,9 +113,31 @@ const [recommendationSubmitted, setRecommendationSubmitted] = useState(false);
     }
   };
 
-  useEffect(() => {
-    fetchApplications(1, statusFilter);
-  }, [statusFilter]);
+  const fetchCompanyInterviews = async () => {
+  try {
+    setInterviewLoading(true);
+    setInterviewError("");
+
+    const response = await getCompanyInterviews();
+
+    setInterviews(response.data?.interviews || []);
+  } catch (err) {
+    setInterviewError(
+      err.response?.data?.message ||
+        err.message ||
+        "Unable to load company interviews."
+    );
+  } finally {
+    setInterviewLoading(false);
+  }
+};
+useEffect(() => {
+  fetchApplications(1, statusFilter);
+}, [statusFilter]);
+
+useEffect(() => {
+  fetchCompanyInterviews();
+}, []);
 
   const handleStatusChange = async (applicationId, newStatus) => {
     try {
@@ -257,6 +301,135 @@ const handleRecommendationSubmit = async () => {
   }
 };
 
+const resetInterviewForm = () => {
+  setInterviewForm({
+    scheduledAt: "",
+    duration: 30,
+    interviewType: "Online",
+    meetingLink: "",
+    location: "",
+    instructions: "",
+  });
+
+  setInterviewError("");
+};
+
+const handleScheduleInterview = async (e) => {
+  e.preventDefault();
+
+  if (!selectedApplication) return;
+
+  const scheduledDate = new Date(interviewForm.scheduledAt);
+
+  if (
+    !interviewForm.scheduledAt ||
+    Number.isNaN(scheduledDate.getTime()) ||
+    scheduledDate <= new Date()
+  ) {
+    setInterviewError("Please select a valid future date and time.");
+    return;
+  }
+
+  if (
+    interviewForm.interviewType === "Online" &&
+    !interviewForm.meetingLink.trim()
+  ) {
+    setInterviewError("Meeting link is required.");
+    return;
+  }
+
+  if (
+    interviewForm.interviewType === "On-site" &&
+    !interviewForm.location.trim()
+  ) {
+    setInterviewError("Interview location is required.");
+    return;
+  }
+
+  try {
+    setSchedulingInterview(true);
+    setInterviewError("");
+    setInterviewSuccess("");
+
+    const payload = {
+      scheduledAt: scheduledDate.toISOString(),
+      duration: Number(interviewForm.duration),
+      interviewType: interviewForm.interviewType,
+      meetingLink:
+        interviewForm.interviewType === "Online"
+          ? interviewForm.meetingLink.trim()
+          : "",
+      location:
+        interviewForm.interviewType === "On-site"
+          ? interviewForm.location.trim()
+          : "",
+      instructions: interviewForm.instructions.trim(),
+    };
+
+    await scheduleCompanyInterview(
+      selectedApplication._id,
+      payload
+    );
+
+    setInterviewSuccess("Interview scheduled successfully.");
+    setShowInterviewForm(false);
+    resetInterviewForm();
+
+    await fetchCompanyInterviews();
+  } catch (err) {
+    setInterviewError(
+      err.response?.data?.message ||
+        err.message ||
+        "Unable to schedule interview."
+    );
+  } finally {
+    setSchedulingInterview(false);
+  }
+};
+
+const handleInterviewUpdate = async (
+  interviewId,
+  action,
+  scheduledAt = ""
+) => {
+  try {
+    setUpdatingInterviewId(interviewId);
+    setInterviewError("");
+    setInterviewSuccess("");
+
+    const payload = { action };
+
+    if (action === "Set New Date") {
+      const date = new Date(scheduledAt);
+
+      if (
+        !scheduledAt ||
+        Number.isNaN(date.getTime()) ||
+        date <= new Date()
+      ) {
+        setInterviewError("Please select a valid future date.");
+        return;
+      }
+
+      payload.scheduledAt = date.toISOString();
+    }
+
+    await updateCompanyInterview(interviewId, payload);
+
+    setInterviewSuccess("Interview updated successfully.");
+
+    await fetchCompanyInterviews();
+  } catch (err) {
+    setInterviewError(
+      err.response?.data?.message ||
+        err.message ||
+        "Unable to update interview."
+    );
+  } finally {
+    setUpdatingInterviewId(null);
+  }
+};
+
 
   const changePage = (newPage) => {
     if (
@@ -292,6 +465,27 @@ const handleRecommendationSubmit = async () => {
       .toLowerCase()
       .replace(/\s+/g, "-");
   };
+
+  const formatInterviewDate = (date) => {
+  if (!date) return "N/A";
+
+  return new Date(date).toLocaleString("en-PK", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+};
+
+const getApplicationInterviews = (applicationId) => {
+  return interviews.filter((interview) => {
+    const id =
+      interview.application?._id || interview.application;
+
+    return String(id) === String(applicationId);
+  });
+};
 
   return (
     <div className="company-applications-page">
@@ -586,6 +780,344 @@ setRecommendationSubmitted(false);
                   {formatDate(selectedApplication.createdAt)}
                 </strong>
               </div>
+
+              {/* Interview Management */}
+<div className="application-detail-item full company-interview-section">
+
+  <span>Interview Management</span>
+
+  <p className="feedback-description">
+    Schedule interviews and manage candidate responses.
+  </p>
+
+  {interviewError && (
+    <p className="feedback-error">{interviewError}</p>
+  )}
+
+  {interviewSuccess && (
+    <p className="interview-success">{interviewSuccess}</p>
+  )}
+
+  {interviewLoading ? (
+    <p>Loading interviews...</p>
+  ) : (
+    <>
+      {getApplicationInterviews(selectedApplication._id).length === 0 ? (
+        <p className="interview-empty">
+          No interviews scheduled for this application yet.
+        </p>
+      ) : (
+        <div className="company-interview-list">
+
+          {getApplicationInterviews(selectedApplication._id).map(
+            (interview) => (
+              <article
+                className="company-interview-card"
+                key={interview._id}
+              >
+                <div className="company-interview-card-header">
+                  <div>
+                    <h3>Interview Invitation</h3>
+
+                    <span
+                      className={`application-status ${getStatusClass(
+                        interview.status
+                      )}`}
+                    >
+                      {interview.status}
+                    </span>
+                  </div>
+
+                  <strong>
+                    {interview.duration} minutes
+                  </strong>
+                </div>
+
+                <div className="interview-information">
+                  <p>
+                    <strong>Date:</strong>{" "}
+                    {formatInterviewDate(interview.scheduledAt)}
+                  </p>
+
+                  <p>
+                    <strong>Type:</strong>{" "}
+                    {interview.interviewType}
+                  </p>
+
+                  {interview.meetingLink && (
+                    <p>
+                      <strong>Meeting Link:</strong>{" "}
+                      <a
+                        href={interview.meetingLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Join Meeting
+                      </a>
+                    </p>
+                  )}
+
+                  {interview.location && (
+                    <p>
+                      <strong>Location:</strong>{" "}
+                      {interview.location}
+                    </p>
+                  )}
+
+                  {interview.instructions && (
+                    <p>
+                      <strong>Instructions:</strong>{" "}
+                      {interview.instructions}
+                    </p>
+                  )}
+
+                  {interview.candidateResponse?.message && (
+                    <p>
+                      <strong>Candidate Response:</strong>{" "}
+                      {interview.candidateResponse.message}
+                    </p>
+                  )}
+
+                  {interview.requestedDate && (
+                    <p>
+                      <strong>Requested Date:</strong>{" "}
+                      {formatInterviewDate(interview.requestedDate)}
+                    </p>
+                  )}
+                </div>
+
+                {updatingInterviewId === interview._id ? (
+                  <p>Updating interview...</p>
+                ) : (
+                  <div className="interview-management-actions">
+
+                    {interview.status === "Reschedule Requested" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleInterviewUpdate(
+                            interview._id,
+                            "Approve Reschedule"
+                          )
+                        }
+                      >
+                        Approve Requested Date
+                      </button>
+                    )}
+
+                    {["Scheduled", "Accepted", "Reschedule Requested"].includes(
+                      interview.status
+                    ) && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const value = window.prompt(
+                              "Enter new interview date and time (YYYY-MM-DDTHH:mm):"
+                            );
+
+                            if (value) {
+                              handleInterviewUpdate(
+                                interview._id,
+                                "Set New Date",
+                                value
+                              );
+                            }
+                          }}
+                        >
+                          Set New Date
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                "Are you sure you want to cancel this interview?"
+                              )
+                            ) {
+                              handleInterviewUpdate(
+                                interview._id,
+                                "Cancel"
+                              );
+                            }
+                          }}
+                        >
+                          Cancel Interview
+                        </button>
+                      </>
+                    )}
+
+                    {["Accepted", "Scheduled"].includes(interview.status) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              "Mark this interview as completed?"
+                            )
+                          ) {
+                            handleInterviewUpdate(
+                              interview._id,
+                              "Complete"
+                            );
+                          }
+                        }}
+                      >
+                        Mark Completed
+                      </button>
+                    )}
+
+                  </div>
+                )}
+              </article>
+            )
+          )}
+
+        </div>
+      )}
+
+      <button
+        type="button"
+        className="schedule-interview-btn"
+        onClick={() => {
+          setShowInterviewForm(!showInterviewForm);
+          setInterviewError("");
+          setInterviewSuccess("");
+          resetInterviewForm();
+        }}
+      >
+        {showInterviewForm ? "Close Scheduling Form" : "Schedule Another Interview"}
+      </button>
+    </>
+  )}
+
+  {/* Scheduling Form */}
+  {showInterviewForm && (
+    <form
+      className="company-interview-form"
+      onSubmit={handleScheduleInterview}
+    >
+      <h3>Schedule New Interview</h3>
+
+      <label>Interview Date & Time</label>
+
+      <input
+        type="datetime-local"
+        value={interviewForm.scheduledAt}
+        min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+          .toISOString()
+          .slice(0, 16)}
+        onChange={(e) =>
+          setInterviewForm({
+            ...interviewForm,
+            scheduledAt: e.target.value,
+          })
+        }
+        required
+      />
+
+      <label>Duration</label>
+
+      <select
+        value={interviewForm.duration}
+        onChange={(e) =>
+          setInterviewForm({
+            ...interviewForm,
+            duration: e.target.value,
+          })
+        }
+      >
+        <option value="15">15 minutes</option>
+        <option value="30">30 minutes</option>
+        <option value="45">45 minutes</option>
+        <option value="60">60 minutes</option>
+        <option value="90">90 minutes</option>
+        <option value="120">120 minutes</option>
+      </select>
+
+      <label>Interview Type</label>
+
+      <select
+        value={interviewForm.interviewType}
+        onChange={(e) =>
+          setInterviewForm({
+            ...interviewForm,
+            interviewType: e.target.value,
+            meetingLink: "",
+            location: "",
+          })
+        }
+      >
+        <option value="Online">Online</option>
+        <option value="On-site">On-site</option>
+      </select>
+
+      {interviewForm.interviewType === "Online" && (
+        <>
+          <label>Meeting Link</label>
+
+          <input
+            type="url"
+            placeholder="https://meet.google.com/..."
+            value={interviewForm.meetingLink}
+            onChange={(e) =>
+              setInterviewForm({
+                ...interviewForm,
+                meetingLink: e.target.value,
+              })
+            }
+            required
+          />
+        </>
+      )}
+
+      {interviewForm.interviewType === "On-site" && (
+        <>
+          <label>Interview Location</label>
+
+          <input
+            type="text"
+            placeholder="Enter office address"
+            value={interviewForm.location}
+            onChange={(e) =>
+              setInterviewForm({
+                ...interviewForm,
+                location: e.target.value,
+              })
+            }
+            required
+          />
+        </>
+      )}
+
+      <label>Instructions (Optional)</label>
+
+      <textarea
+        rows={4}
+        maxLength={2000}
+        placeholder="Share any preparation instructions..."
+        value={interviewForm.instructions}
+        onChange={(e) =>
+          setInterviewForm({
+            ...interviewForm,
+            instructions: e.target.value,
+          })
+        }
+      />
+
+      <button
+        type="submit"
+        className="schedule-interview-submit"
+        disabled={schedulingInterview}
+      >
+        {schedulingInterview
+          ? "Scheduling..."
+          : "Send Interview Invitation"}
+      </button>
+    </form>
+  )}
+</div>
 
               <div className="application-detail-item full">
                 <span>Cover Letter</span>

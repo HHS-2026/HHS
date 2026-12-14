@@ -74,8 +74,6 @@ export const saveCandidateProfile = async (userId, data) => {
     };
   }
 
-  console.log("INCOMING EXPECTED SALARY:", data.expectedSalary);
-console.log("PICKED EXPECTED SALARY:", profileData.expectedSalary);
 
   return Candidate.findOneAndUpdate(
     { user: userId },

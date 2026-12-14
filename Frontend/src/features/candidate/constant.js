@@ -82,3 +82,18 @@ export const APPLICATION_STATUSES = [
   "Rejected",
   "Hired",
 ];
+
+export const COUNTRY_DIAL_CODES = {
+  Pakistan: "+92",
+  "United States": "+1",
+  "United Kingdom": "+44",
+  Canada: "+1",
+  Australia: "+61",
+  Germany: "+49",
+  UAE: "+971",
+  India: "+91",
+  Netherlands: "+31",
+  Singapore: "+65",
+  France: "+33",
+  Sweden: "+46",
+};
