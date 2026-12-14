@@ -3200,3 +3200,296 @@
 .candidate-dashboard-content img {
   max-width: 100%;
 }
+
+
+/* Interview section */
+
+.application-interviews {
+  margin-top: 24px;
+  padding-top: 22px;
+  border-top: 1px solid #292929;
+}
+
+.interview-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.interview-section-heading h3 {
+  margin: 5px 0 0;
+  color: #f1f1f1;
+  font-size: 18px;
+}
+
+.interview-count {
+  background: #151515;
+  border: 1px solid #292929;
+  border-radius: 8px;
+  padding: 6px 12px;
+  color: #3ddc84;
+  font-weight: 600;
+}
+
+.no-interviews {
+  color: #a2a2a2;
+  font-size: 13px;
+  padding: 14px;
+  background: #101010;
+  border-radius: 8px;
+}
+
+.interview-card {
+  background: #101010;
+  border: 1px solid #292929;
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 14px;
+}
+
+.interview-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.interview-card-header h4 {
+  color: #f1f1f1;
+  margin: 0 0 5px;
+  font-size: 16px;
+}
+
+.interview-card-header p {
+  color: #a2a2a2;
+  margin: 0;
+  font-size: 13px;
+}
+
+.interview-status {
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #202020;
+  color: #a2a2a2;
+  white-space: nowrap;
+}
+
+.interview-status.scheduled {
+  color: #e6bd65;
+  background: rgba(230, 189, 101, 0.1);
+}
+
+.interview-status.accepted {
+  color: #3ddc84;
+  background: rgba(61, 220, 132, 0.1);
+}
+
+.interview-status.declined,
+.interview-status.cancelled {
+  color: #ef7777;
+  background: rgba(239, 119, 119, 0.1);
+}
+
+.interview-status.reschedule-requested {
+  color: #e6bd65;
+  background: rgba(230, 189, 101, 0.1);
+}
+
+.interview-status.completed {
+  color: #3ddc84;
+  background: rgba(61, 220, 132, 0.1);
+}
+
+.interview-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.interview-meta div,
+.interview-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.interview-meta span,
+.interview-detail span {
+  color: #737373;
+  font-size: 12px;
+}
+
+.interview-meta strong,
+.interview-detail strong {
+  color: #f1f1f1;
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.interview-detail {
+  padding: 12px 0;
+  border-top: 1px solid #292929;
+}
+
+.interview-detail p {
+  color: #a2a2a2;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.interview-detail a {
+  color: #3ddc84;
+  font-size: 13px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.interview-detail a:hover {
+  text-decoration: underline;
+}
+
+.interview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.interview-actions button {
+  padding: 10px 14px;
+  border-radius: 7px;
+  border: 1px solid #292929;
+  background: #151515;
+  color: #f1f1f1;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.interview-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.interview-accept-btn {
+  background: rgba(61, 220, 132, 0.1) !important;
+  border-color: rgba(61, 220, 132, 0.35) !important;
+  color: #3ddc84 !important;
+}
+
+.interview-accept-btn:hover:not(:disabled) {
+  background: rgba(61, 220, 132, 0.18) !important;
+}
+
+.interview-decline-btn:hover:not(:disabled) {
+  border-color: #ef7777;
+  color: #ef7777;
+}
+
+.interview-reschedule-btn:hover:not(:disabled) {
+  border-color: #3ddc84;
+}
+
+.reschedule-form {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid #292929;
+  border-radius: 9px;
+  background: #090909;
+}
+
+.reschedule-form h4 {
+  color: #f1f1f1;
+  font-size: 14px;
+  margin: 0 0 16px;
+}
+
+.reschedule-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #a2a2a2;
+  font-size: 12px;
+  margin-bottom: 14px;
+}
+
+.reschedule-form input,
+.reschedule-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid #292929;
+  border-radius: 7px;
+  background: #151515;
+  color: #f1f1f1;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.reschedule-form input:focus,
+.reschedule-form textarea:focus {
+  border-color: #3ddc84;
+}
+
+.interview-action-message {
+  padding: 12px 15px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.interview-action-message.success {
+  color: #3ddc84;
+  background: rgba(61, 220, 132, 0.08);
+  border: 1px solid rgba(61, 220, 132, 0.2);
+}
+
+.interview-action-message.error {
+  color: #ef7777;
+  background: rgba(239, 119, 119, 0.08);
+  border: 1px solid rgba(239, 119, 119, 0.2);
+}
+
+.interview-action-message button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .interview-card {
+    padding: 14px;
+  }
+
+  .interview-card-header {
+    flex-direction: column;
+  }
+
+  .interview-meta {
+    gap: 14px;
+  }
+
+  .interview-actions {
+    flex-direction: column;
+  }
+
+  .interview-actions button {
+    width: 100%;
+  }
+}

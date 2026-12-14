@@ -257,20 +257,23 @@
 .company-profile-submit-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 1.3rem; }
 .company-profile-submit-row p { max-width: 350px; margin: 0; color: #8d8d8d; font-size: 0.73rem; line-height: 1.55; }
 .company-profile-submit {
-  min-height: 44px;
+  min-height: 38px;
+  width: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
-  padding: 0.7rem 1rem;
+  gap: 0.5rem;
+  padding: 0.5rem 0.9rem;
   border: 1px solid #dedede;
-  border-radius: 8px;
+  border-radius: 7px;
   background: linear-gradient(180deg, #eee, #c5c5c5);
   color: #111;
   font: inherit;
-  font-size: 0.77rem;
+  font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease, transform 0.2s ease;
 }
 .company-profile-submit:hover { background: #fff; }
 .company-profile-submit:disabled { opacity: 0.55; cursor: wait; }

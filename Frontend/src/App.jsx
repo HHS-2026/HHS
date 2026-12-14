@@ -39,6 +39,8 @@ import MyApplicationsPage from "./features/candidate/pages/MyApplicationsPage";
 import JobDetailsPage from "./features/candidate/pages/JobDetailsPage";
 import CompanyApplicationsPage from "./features/Companies/Applications/pages/CompanyApplicationsPage";
 import CandidateRecommendationsPage from "./features/candidate/pages/CandidateRecommendationsPage";
+import CompanyDashboardPage from "./features/Companies/Dashboard/pages/CompanyDashboardPage";
+import CompanyLayout from "./features/Companies/Dashboard/layout/CompanyLayout";
 function App() {
   return (
     <BrowserRouter>
@@ -160,42 +162,46 @@ function App() {
   }
 />
 
-        {/* Company Routes */}
-        <Route
-          path={ROUTES.companyProfile}
-          element={
-            <ProtectedRoute allowedRole="company">
-              <CompanyProfilePage />
-            </ProtectedRoute>
-          }
-        />
 
-        <Route
-          path={ROUTES.companyJobs}
-          element={
-            <ProtectedRoute allowedRole="company">
-              <CompanyJobsPage />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path={ROUTES.companyCreateJob}
-          element={
-            <ProtectedRoute allowedRole="company">
-              <CreateJobPage />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-  path={ROUTES.companyApplications}
+{/* Company Routes */}
+<Route
   element={
     <ProtectedRoute allowedRole="company">
-      <CompanyApplicationsPage />
+      <CompanyLayout />
     </ProtectedRoute>
   }
-/>
+>
+  {/* Company Dashboard */}
+  <Route
+    path={ROUTES.companyDashboard}
+    element={<CompanyDashboardPage />}
+  />
+
+  {/* Company Profile */}
+  <Route
+    path={ROUTES.companyProfile}
+    element={<CompanyProfilePage />}
+  />
+
+  {/* Company Jobs */}
+  <Route
+    path={ROUTES.companyJobs}
+    element={<CompanyJobsPage />}
+  />
+
+  {/* Create Job */}
+  <Route
+    path={ROUTES.companyCreateJob}
+    element={<CreateJobPage />}
+  />
+
+  {/* Company Applications */}
+  <Route
+    path={ROUTES.companyApplications}
+    element={<CompanyApplicationsPage />}
+  />
+</Route>
+
 
         {/* Admin Routes */}
         <Route

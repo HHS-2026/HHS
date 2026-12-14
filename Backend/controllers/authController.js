@@ -1,8 +1,10 @@
 import { loginUser, registerUser,changeUserPassword, } from "../services/authService.js";
 
 export const login = async (req, res, next) => {
+  const { email, password } = req.body;
   try {
-    const { email, password } = req.body;
+
+    
 
     if (
       typeof email !== "string" ||

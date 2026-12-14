@@ -1,4 +1,4 @@
-
+import { handleSessionExpiry } from "../../../utils/handleSessionExpiry";
 const API_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
@@ -16,7 +16,9 @@ async function candidateRequest(path, options = {}) {
       Authorization: `Bearer ${token}`,
       ...options.headers,
     },
-  });
+  }
+);
+handleSessionExpiry(response);
 
   const responseText = await response.text();
 
@@ -102,6 +104,7 @@ export async function submitAssignedProject(
       body: formData,
     }
   );
+   handleSessionExpiry(response);
 
   const responseText = await response.text();
   let result;
@@ -144,6 +147,7 @@ export async function uploadCandidatePhoto(file) {
     },
     body: formData,
   });
+   handleSessionExpiry(response);
 
   const result = await response.json();
 
@@ -173,6 +177,7 @@ export async function uploadCandidateResume(file) {
     },
     body: formData,
   });
+   handleSessionExpiry(response);
 
   const result = await response.json();
 

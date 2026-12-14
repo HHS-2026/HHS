@@ -1,5 +1,6 @@
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+import { handleSessionExpiry } from "../../../utils/handleSessionExpiry";
 
 // Get authentication token
 const getToken = () => {
@@ -22,6 +23,7 @@ const adminRequest = async (endpoint, options = {}) => {
       ...options.headers,
     },
   });
+  handleSessionExpiry(response);
 
   const result = await response.json();
 
@@ -80,6 +82,7 @@ export const getCompanyDocument = async (companyId, type) => {
       },
     }
   );
+  handleSessionExpiry(response);
 
   if (!response.ok) {
     let message = "Unable to load company document.";
@@ -122,6 +125,7 @@ export const getRecruiterDocument = async (recruiterId, type) => {
       },
     }
   );
+  handleSessionExpiry(response);
 
   if (!response.ok) {
     let message = "Unable to load recruiter document.";

@@ -1,6 +1,8 @@
 
 const API_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+  import { handleSessionExpiry } from "../../../utils/handleSessionExpiry";
 // ==========================================
 // COMMON API REQUEST
 // ==========================================
@@ -19,6 +21,7 @@ async function companyRequest(path, options = {}) {
       ...options.headers,
     },
   });
+  handleSessionExpiry(response);
 
   let result = {};
 
