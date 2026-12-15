@@ -84,7 +84,7 @@ function AdminCandidatesPage() {
       <main className="admin-main">
         <AdminHeader />
 
-        <div className="admin-dashboard admin-candidates-page">
+        <div className="admin-candidates-page">
           {/* Page Heading */}
           <div className="admin-page-heading">
             <div>

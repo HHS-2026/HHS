@@ -863,3 +863,206 @@
   font-size: 13px;
   line-height: 1.6;
 }
+
+
+/* Company Interview Management */
+
+.application-action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 135px;
+}
+
+.schedule-interview-btn {
+  background: #3ddc84;
+  color: #090909;
+  border: none;
+  border-radius: 7px;
+  padding: 10px 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.schedule-interview-btn:hover {
+  background: #2fc574;
+}
+
+.schedule-interview-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.company-interview-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.interview-success {
+  color: #3ddc84;
+  font-size: 13px;
+}
+
+.interview-empty {
+  color: #a2a2a2;
+  font-size: 13px;
+  padding: 15px;
+  background: #151515;
+  border: 1px solid #292929;
+  border-radius: 8px;
+}
+
+.company-interview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.company-interview-card {
+  background: #101010;
+  border: 1px solid #292929;
+  border-radius: 10px;
+  padding: 17px;
+}
+
+.company-interview-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.company-interview-card-header h3 {
+  color: #f1f1f1;
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+
+.company-interview-card-header > strong {
+  color: #a2a2a2;
+  font-size: 12px;
+}
+
+.interview-information {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.interview-information p {
+  color: #a2a2a2;
+  font-size: 13px;
+  margin: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.interview-information strong {
+  color: #f1f1f1;
+}
+
+.interview-information a {
+  color: #3ddc84;
+  text-decoration: none;
+}
+
+.interview-information a:hover {
+  text-decoration: underline;
+}
+
+.interview-management-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 17px;
+}
+
+.interview-management-actions button {
+  background: #151515;
+  color: #f1f1f1;
+  border: 1px solid #292929;
+  padding: 9px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.interview-management-actions button:hover {
+  border-color: #3ddc84;
+}
+
+.company-interview-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 18px;
+  background: #101010;
+  border: 1px solid #292929;
+  border-radius: 10px;
+}
+
+.company-interview-form h3 {
+  color: #f1f1f1;
+  font-size: 17px;
+  margin: 0 0 8px;
+}
+
+.company-interview-form label {
+  color: #a2a2a2;
+  font-size: 13px;
+}
+
+.company-interview-form input,
+.company-interview-form select,
+.company-interview-form textarea {
+  width: 100%;
+  padding: 11px 12px;
+  background: #090909;
+  color: #f1f1f1;
+  border: 1px solid #292929;
+  border-radius: 7px;
+  font: inherit;
+  outline: none;
+}
+
+.company-interview-form input:focus,
+.company-interview-form select:focus,
+.company-interview-form textarea:focus {
+  border-color: #3ddc84;
+}
+
+.schedule-interview-submit {
+  background: #3ddc84;
+  color: #090909;
+  border: none;
+  border-radius: 7px;
+  padding: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.schedule-interview-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .application-action-buttons {
+    min-width: 110px;
+  }
+
+  .company-interview-card-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .interview-management-actions {
+    flex-direction: column;
+  }
+
+  .interview-management-actions button {
+    width: 100%;
+  }
+}

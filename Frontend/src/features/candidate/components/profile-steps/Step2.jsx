@@ -5,15 +5,55 @@
   import Field from "../../../../shared/components/forms/Field";
   import SelectInput from "../../../../shared/components/forms/SelectInput";
   import TextareaInput from "../../../../shared/components/forms/TextareaInput";
-  import { CITIES, COUNTRIES } from "../../constant";
+  import { CITIES, COUNTRIES,COUNTRY_DIAL_CODES } from "../../constant";
   import { uploadCandidatePhoto } from "../../services/candidateService";
+
 
   function Step2({ data, setData }) {
     const [photoUploading, setPhotoUploading] = useState(false);
     const fileRef = useRef();
-    const upd = (k, v) => setData(d => ({ ...d, [k]:v }));
-    const bioWords = (data.bio||'').trim().split(/\s+/).filter(Boolean).length;
-    const cities = CITIES[data.country] || [];
+const upd = (k, v) => setData(d => ({ ...d, [k]: v }));
+
+const selectedCountry = data.country || "Pakistan";
+
+const dialCode = COUNTRY_DIAL_CODES[selectedCountry] || "+92";
+
+const cities = CITIES[selectedCountry] || [];
+
+const bioWords = (data.bio || '').trim().split(/\s+/).filter(Boolean).length;
+
+const getLocalPhone = (phone, code) => {
+  if (!phone) return "";
+
+  const value = String(phone).trim();
+
+  if (value.startsWith(code)) {
+    return value.slice(code.length).trim();
+  }
+
+  if (value.startsWith("+")) {
+    return value.replace(/^\+\d{1,4}\s*/, "");
+  }
+
+  return value;
+};
+
+const handleCountryChange = (country) => {
+  const oldCode =
+    COUNTRY_DIAL_CODES[data.country || "Pakistan"] || "+92";
+
+  const newCode = COUNTRY_DIAL_CODES[country] || "+92";
+
+  const localNumber = getLocalPhone(data.phone, oldCode);
+
+  upd("country", country);
+  upd("city", "");
+
+  upd(
+    "phone",
+    localNumber ? `${newCode} ${localNumber}` : ""
+  );
+};
 
   const handlePhoto = async (e) => {
     const file = e.target.files?.[0];
@@ -123,13 +163,55 @@ try {
 
         <div className="form-grid-2" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14, marginBottom:14 }}>
           <Field label="Email Address"><TextInput value={data.email||''} onChange={v=>upd('email',v)} placeholder="alex@example.com" type="email"/></Field>
-          <Field label="Phone Number"><TextInput value={data.phone||''} onChange={v=>upd('phone',v)} placeholder="+92 300 0000000"/></Field>
-        </div>
+<Field label="Phone Number">
+  <div style={{
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+  }}>
+    <div style={{
+      minWidth: 65,
+      height: 42,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      background: "#151515",
+      border: "1px solid #292929",
+      borderRadius: 8,
+      color: "#3ddc84",
+      fontSize: 14,
+      fontWeight: 600,
+      padding: "0 10px",
+    }}>
+      {dialCode}
+    </div>
+
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <TextInput
+        value={getLocalPhone(data.phone, dialCode)}
+        onChange={v => {
+          const localNumber = v.replace(/[^\d]/g, "");
+
+          upd(
+            "phone",
+            localNumber ? `${dialCode} ${localNumber}` : ""
+          );
+        }}
+        placeholder="300 0000000"
+      />
+    </div>
+  </div>
+</Field>        </div>
 
         <div className="form-grid-2" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14, marginBottom:14 }}>
           <Field label="Country">
-            <SelectInput value={data.country||''} onChange={v=>{upd('country',v);upd('city','');}} options={COUNTRIES} placeholder="Select country"/>
-          </Field>
+    <SelectInput
+      value={selectedCountry}
+      onChange={handleCountryChange}
+      options={COUNTRIES}
+      placeholder="Select country"
+    />
+  </Field>
           <Field label="City">
             <SelectInput value={data.city||''} onChange={v=>upd('city',v)} options={cities} placeholder="Select city"/>
           </Field>

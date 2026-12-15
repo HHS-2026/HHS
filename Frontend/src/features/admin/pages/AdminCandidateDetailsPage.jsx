@@ -898,6 +898,138 @@ const candidatePhotoUrl = candidate?.photo
                 </div>
               </section>
 
+
+              {/* Resume Document */}
+              <section className="recruiter-review-section">
+                <h2>Resume Document</h2>
+
+                {candidate.resume?.fileName ? (
+                  <div className="recruiter-info-grid">
+                    <InfoItem
+                      label="File Name"
+                      value={candidate.resume.originalName || candidate.resume.fileName}
+                    />
+
+                    <InfoItem
+                      label="File Type"
+                      value={candidate.resume.mimeType}
+                    />
+
+                    <InfoItem
+                      label="File Size"
+                      value={
+                        candidate.resume.fileSize
+                          ? `${(candidate.resume.fileSize / (1024 * 1024)).toFixed(2)} MB`
+                          : "—"
+                      }
+                    />
+
+                    <InfoItem
+                      label="Uploaded Date"
+                      value={formatDate(candidate.resume.uploadedAt)}
+                    />
+                  </div>
+                ) : (
+                  <p className="recruiter-section-description">
+                    No resume document uploaded.
+                  </p>
+                )}
+              </section>
+
+              {/* Resume Builder */}
+              <section className="recruiter-review-section">
+                <h2>Resume Builder</h2>
+
+                {[
+                  ["Professional Summary", candidate.rSummary],
+                  ["Skills", candidate.rSkills],
+                  ["Work Experience", candidate.rExp],
+                  ["Education", candidate.rEdu],
+                  ["Projects", candidate.rProjects],
+                  ["Certifications", candidate.rCerts],
+                ].some(([, value]) => value?.trim()) ? (
+                  <div className="candidate-detail-list">
+                    {[
+                      ["Professional Summary", candidate.rSummary],
+                      ["Skills", candidate.rSkills],
+                      ["Work Experience", candidate.rExp],
+                      ["Education", candidate.rEdu],
+                      ["Projects", candidate.rProjects],
+                      ["Certifications", candidate.rCerts],
+                    ].map(([label, value]) =>
+                      value?.trim() ? (
+                        <div
+                          className="candidate-detail-card candidate-detail-card-column"
+                          key={label}
+                        >
+                          <h4>{label}</h4>
+                          <p className="candidate-detail-description">
+                            {value}
+                          </p>
+                        </div>
+                      ) : null
+                    )}
+                  </div>
+                ) : (
+                  <p className="recruiter-section-description">
+                    No resume builder information added.
+                  </p>
+                )}
+              </section>
+
+              {/* Cover Letter */}
+              <section className="recruiter-review-section">
+                <h2>Cover Letter</h2>
+
+                {candidate.coverLetter?.trim() ? (
+                  <div className="recruiter-description">
+                    <p>{candidate.coverLetter}</p>
+                  </div>
+                ) : (
+                  <p className="recruiter-section-description">
+                    No cover letter added.
+                  </p>
+                )}
+              </section>
+
+              {/* Portfolio & Project Links */}
+              <section className="recruiter-review-section">
+                <h2>Portfolio & Project Links</h2>
+
+                {candidate.projectLinks?.length > 0 ? (
+                  <div className="candidate-detail-list">
+                    {candidate.projectLinks.map((item, index) => (
+                      <div
+                        className="candidate-detail-card"
+                        key={item._id || index}
+                      >
+                        <div>
+                          <h4>{showValue(item.label)}</h4>
+
+                          {item.url ? (
+                            <a
+                              className="candidate-profile-link"
+                              href={item.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              View Project
+                            </a>
+                          ) : (
+                            <p>—</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="recruiter-section-description">
+                    No project links added.
+                  </p>
+                )}
+              </section>
+
+
               {/* Profile Overview */}
               <section className="recruiter-review-section">
                 <h2>Profile Overview</h2>

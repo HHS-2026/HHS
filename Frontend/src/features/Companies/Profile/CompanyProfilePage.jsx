@@ -479,6 +479,7 @@ setRecruiterProfiles((current) =>
       ← Companies
     </Link> */}
   </div>
+ 
 </header>
 
       <div className="company-profile-shell">

@@ -47,9 +47,19 @@ export const validateCandidateProfile = (data) => {
     errors.push("Last name cannot exceed 60 characters.");
   }
 
-  if (!isOptionalString(data.phone) || (data.phone?.length ?? 0) > 25) {
-    errors.push("Phone must be a string of at most 25 characters.");
+ // Phone number validation (international format)
+if (data.phone !== undefined && data.phone !== null && data.phone !== "") {
+  const phone = data.phone.trim();
+
+  if (
+    phone.length > 25 ||
+    !/^\+[1-9]\d{0,3}\s?\d{6,15}$/.test(phone)
+  ) {
+    errors.push(
+      "Please enter a valid international phone number with country code."
+    );
   }
+}
 
   // Contact email validation
 if (

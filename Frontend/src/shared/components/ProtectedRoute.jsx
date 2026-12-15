@@ -1,38 +1,88 @@
-import { Link } from "react-router-dom";
+
+import { useEffect } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import "./ProtectedRoute.css";
 
-function ProtectedRoute({ children, allowedRole }) {
-  const token = sessionStorage.getItem("token");
+function getTokenExpiry(token) {
+  try {
+    const payloadPart = token.split(".")[1];
 
-  // User login nahi hai
-  if (!token) {
-    return (
-      <div className="auth-required">
-        <div className="auth-r\equired-card">
-          <h2>You are not logged in</h2>
+    if (!payloadPart) return null;
 
-          <p>
-            Please login to your account to access this page.
-          </p>
+    const base64 = payloadPart
+      .replace(/-/g, "+")
+      .replace(/_/g, "/");
 
-          <Link to="/login" className="auth-required-btn">
-            Go to Login
-          </Link>
-        </div>
-      </div>
+    const padded = base64.padEnd(
+      Math.ceil(base64.length / 4) * 4,
+      "="
     );
+
+    const payload = JSON.parse(atob(padded));
+
+    return typeof payload.exp === "number"
+      ? payload.exp * 1000
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function ProtectedRoute({ children, allowedRole }) {
+  const navigate = useNavigate();
+
+  const token = sessionStorage.getItem("token");
+  const storedUser = sessionStorage.getItem("user");
+
+  const expiresAt = token ? getTokenExpiry(token) : null;
+
+  const isTokenValid = Boolean(
+    token && expiresAt && expiresAt > Date.now()
+  );
+
+  let user = null;
+
+  try {
+    user = storedUser ? JSON.parse(storedUser) : null;
+  } catch {
+    user = null;
   }
 
-  // Optional role check
-  const storedUser = sessionStorage.getItem("user");
-  const user = storedUser ? JSON.parse(storedUser) : null;
+  // Automatically redirect when JWT expires
+  useEffect(() => {
+    if (!isTokenValid) {
+      sessionStorage.removeItem("token");
+      sessionStorage.removeItem("user");
+      return;
+    }
 
-  if (allowedRole && user && user.role !== allowedRole) {
+    const remainingTime = expiresAt - Date.now();
+
+    const timer = window.setTimeout(() => {
+      sessionStorage.removeItem("token");
+      sessionStorage.removeItem("user");
+
+      navigate("/login", { replace: true });
+    }, remainingTime);
+
+    return () => window.clearTimeout(timer);
+  }, [token, isTokenValid, expiresAt, navigate]);
+
+  if (!isTokenValid) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (allowedRole && user.role !== allowedRole) {
     return (
       <div className="auth-required">
         <div className="auth-required-card">
           <h2>Access Denied</h2>
           <p>You are not authorized to access this page.</p>
+
           <Link to="/" className="auth-required-btn">
             Go to Home
           </Link>

@@ -138,12 +138,18 @@ export const loginUser = async (email, password) => {
 
   await user.save();
 
-  // JWT claim "id" matches your existing authMiddleware
-  const token = jwt.sign(
-    { id: user._id.toString() },
-    process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRES_IN || "1d" }
-  );
+
+const expiresIn = process.env.JWT_EXPIRES_IN || "1d";
+
+
+const token = jwt.sign(
+  { id: user._id.toString() },
+  process.env.JWT_SECRET,
+  { expiresIn }
+);
+
+const decodedToken = jwt.decode(token);
+
 
   return {
     token,
