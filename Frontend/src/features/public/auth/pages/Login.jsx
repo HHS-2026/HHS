@@ -46,15 +46,21 @@ const data = response.data?.data ?? response.data;
 } else if (role === "candidate") {
   sessionStorage.setItem("token", data.token);
   sessionStorage.setItem("user", JSON.stringify(data.user));
-  const redirectTarget =
-    location.state?.redirectTo || ROUTES.candidateDashboard;
+  const rawRedirect = location.state?.redirectTo || "";
+  const redirectTarget = rawRedirect.startsWith("/candidate")
+    ? rawRedirect
+    : ROUTES.candidateDashboard;
   navigate(redirectTarget);
 }else if (
   ["company", "company_admin", "company_member", "employer", "recruiter"].includes(role)
 ) {
   sessionStorage.setItem("token", data.token);
   sessionStorage.setItem("user", JSON.stringify(data.user));
-  navigate(ROUTES.companyProfile);
+  const rawRedirect = location.state?.redirectTo || "";
+  const redirectTarget = rawRedirect.startsWith("/company")
+    ? rawRedirect
+    : ROUTES.companyProfile;
+  navigate(redirectTarget);
 
 } else {
   setMessage("This account does not have a valid HHS role.");

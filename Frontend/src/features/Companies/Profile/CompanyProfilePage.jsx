@@ -467,6 +467,14 @@ setRecruiterProfiles((current) =>
   <span aria-hidden="true">↗</span>
 </Link>
 
+    <Link
+      className="company-profile-jobs-link"
+      to={ROUTES.companyPayment}
+    >
+      Payment
+      <span aria-hidden="true">↗</span>
+    </Link>
+
     {/* <Link className="company-profile-back" to={ROUTES.companies}>
       ← Companies
     </Link> */}

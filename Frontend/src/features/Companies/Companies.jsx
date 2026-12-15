@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import './Companies.css'
 import Navbar from '../../components/Navbar.jsx'
 import Footer from '../../components/Footer.jsx'
@@ -45,10 +45,174 @@ const COMPANIES_SECTION = `${ROUTES.companies}#companies`
 const SERVICES_SECTION = `${ROUTES.companies}#services`
 const PRICING_SECTION = `${ROUTES.companies}#pricing`
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+const COMPANY_ROLES = new Set([
+  'company',
+  'company_admin',
+  'company_member',
+  'employer',
+  'recruiter',
+])
+
+const parsePlanFeatures = (detail = '') => {
+  const raw = String(detail || '').trim()
+  if (!raw) return []
+
+  const lines = raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+
+  const items = []
+
+  for (const line of lines) {
+    if (/^a[.)]\s+/i.test(line)) {
+      items.push(...line.split(/(?:^|\s+)[a-z][.)]\s+/i))
+    } else if (/^1[.)]\s+/.test(line)) {
+      items.push(...line.split(/(?:^|\s+)\d+[.)]\s+/))
+    } else if (line.includes('•')) {
+      items.push(...line.split('•'))
+    } else {
+      items.push(line)
+    }
+  }
+
+  return items
+    .map((item) =>
+      item.replace(/^(?:[a-z][.)]|\d+[.)]|[-•✓✔*])\s*/i, '').trim(),
+    )
+    .filter(Boolean)
+}
+
+const getCompanyPlanMeta = (plan) => {
+  const rawTitle = String(plan?.title || 'Company Plan').trim()
+  const isFree = /\bfree\b/i.test(rawTitle)
+
+  const priceMatch = rawTitle.match(
+    /(?:\$|USD\s*|PKR\s*|Rs\.?\s*)\d+(?:[.,]\d+)?/i,
+  )
+  const displayPrice = priceMatch
+    ? priceMatch[0].trim()
+    : isFree
+      ? '$0'
+      : rawTitle
+
+  const periodMatch = rawTitle.match(
+    /\b(?:for\s+\d+\s+\w+|per\s+\w+|\/\s*(?:mo|month|yr|year)|monthly|yearly|annually)\b/i,
+  )
+  const displayPeriod = periodMatch
+    ? periodMatch[0].trim()
+    : isFree
+      ? 'forever · free plan'
+      : 'Company subscription plan'
+
+  return {
+    rawTitle,
+    isFree,
+    displayPrice,
+    isLongPriceText: !priceMatch && !isFree && displayPrice.length > 10,
+    displayPeriod,
+    features: parsePlanFeatures(plan?.detail),
+  }
+}
+
 const Companies = () => {
   useScrollReveal('.reveal')
+  const navigate = useNavigate()
 
   const [activeFilter, setActiveFilter] = useState('all')
+  const [companyPlans, setCompanyPlans] = useState([])
+  const [plansLoading, setPlansLoading] = useState(true)
+  const [plansError, setPlansError] = useState('')
+
+  useEffect(() => {
+    let isMounted = true
+
+    const fetchCompanyPlans = async () => {
+      try {
+        setPlansLoading(true)
+        setPlansError('')
+
+        const response = await fetch(`${API_URL}/plans?type=Companies`)
+        const result = await response.json().catch(() => ({}))
+
+        if (!response.ok) {
+          throw new Error(result.message || 'Unable to load company plans.')
+        }
+
+        const list = Array.isArray(result.data) ? result.data : []
+        const sorted = [...list].sort((a, b) => {
+          const aFree = /\bfree\b/i.test(a.title || '') ? 0 : 1
+          const bFree = /\bfree\b/i.test(b.title || '') ? 0 : 1
+          return aFree - bFree
+        })
+
+        if (isMounted) {
+          setCompanyPlans(sorted)
+        }
+      } catch (err) {
+        if (isMounted) {
+          setPlansError(err.message || 'Unable to load company plans.')
+          setCompanyPlans([])
+        }
+      } finally {
+        if (isMounted) {
+          setPlansLoading(false)
+        }
+      }
+    }
+
+    fetchCompanyPlans()
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
+  const featuredPlanId = useMemo(() => {
+    const firstPaid = companyPlans.find(
+      (plan) => !/\bfree\b/i.test(plan.title || ''),
+    )
+    return firstPaid?._id || null
+  }, [companyPlans])
+
+  const handleSelectCompanyPlan = (plan) => {
+    if (plan) {
+      sessionStorage.setItem(
+        'selectedCompanyPlan',
+        JSON.stringify({
+          _id: plan._id,
+          title: plan.title,
+          detail: plan.detail,
+          type: plan.type,
+        }),
+      )
+    }
+
+    const targetPaymentUrl = plan?._id
+      ? `${ROUTES.companyPayment}?planId=${encodeURIComponent(plan._id)}`
+      : ROUTES.companyPayment
+
+    const token = sessionStorage.getItem('token')
+    let storedRole = null
+    try {
+      const rawUser = sessionStorage.getItem('user')
+      storedRole = rawUser ? JSON.parse(rawUser)?.role?.toLowerCase() : null
+    } catch {
+      storedRole = null
+    }
+
+    if (!token || (storedRole && !COMPANY_ROLES.has(storedRole))) {
+      navigate(ROUTES.login, {
+        state: {
+          redirectTo: targetPaymentUrl,
+        },
+      })
+      return
+    }
+
+    navigate(targetPaymentUrl)
+  }
 
   const filteredCompanies = useMemo(
     () => (activeFilter === 'all' ? COMPANIES : COMPANIES.filter((company) => company.industry === activeFilter)),
@@ -282,64 +446,107 @@ const Companies = () => {
           <div className="section-tag reveal">Transparent Pricing</div>
           <h2 className="section-title reveal reveal-delay-1">PLANS FOR EVERY<br />TEAM SIZE</h2>
 
-          <div className="pricing-grid">
-            <div className="pricing-card reveal">
-              <div className="pricing-card-top" />
-              <div className="pricing-tier">Starter</div>
-              <div className="pricing-price">$0</div>
-              <div className="pricing-period">per month · billed annually</div>
-              <div className="pricing-divider" />
-              <ul className="pricing-features">
-                <li className="pricing-feature"><span className="check">✓</span> 3 active job listings</li>
-                <li className="pricing-feature"><span className="check">✓</span> 20 Random candidate views / mo</li>
-                <li className="pricing-feature"><span className="check">✓</span> Basic AI matching</li>
-                <li className="pricing-feature"><span className="check">✓</span> Email support</li>
-                <li className="pricing-feature"><span className="dash">—</span> <span style={{ color: 'var(--t4)' }}>Analytics dashboard</span></li>
-                <li className="pricing-feature"><span className="dash">—</span> <span style={{ color: 'var(--t4)' }}>Dedicated CSM</span></li>
-                <li className="pricing-feature"><span className="dash">—</span> <span style={{ color: 'var(--t4)' }}>API access</span></li>
-              </ul>
-              <button className="pricing-btn pricing-btn-outline" type="button">Get Started</button>
+          {plansLoading ? (
+            <p style={{ color: 'var(--t3)', textAlign: 'center', marginTop: '2.5rem' }}>
+              Loading company plans...
+            </p>
+          ) : plansError ? (
+            <p style={{ color: 'var(--t3)', textAlign: 'center', marginTop: '2.5rem' }}>
+              {plansError}
+            </p>
+          ) : companyPlans.length === 0 ? (
+            <p style={{ color: 'var(--t3)', textAlign: 'center', marginTop: '2.5rem' }}>
+              No company plans available right now.
+            </p>
+          ) : (
+            <div
+              className="pricing-grid"
+              style={
+                companyPlans.length < 3
+                  ? {
+                      gridTemplateColumns:
+                        'repeat(auto-fit, minmax(280px, 1fr))',
+                    }
+                  : undefined
+              }
+            >
+              {companyPlans.map((plan, index) => {
+                const meta = getCompanyPlanMeta(plan)
+                const isFeatured = featuredPlanId === plan._id
+                const delayClass =
+                  index === 1
+                    ? ' reveal-delay-1'
+                    : index >= 2
+                      ? ' reveal-delay-2'
+                      : ''
+
+                return (
+                  <div
+                    key={plan._id}
+                    className={`pricing-card${isFeatured ? ' featured' : ''} reveal${delayClass}`}
+                    style={{ display: 'flex', flexDirection: 'column' }}
+                  >
+                    <div className="pricing-card-top" />
+                    <div
+                      className="pricing-tier"
+                      style={isFeatured ? { color: 'var(--white)' } : undefined}
+                    >
+                      {meta.rawTitle}
+                      {isFeatured && (
+                        <span
+                          style={{
+                            background: 'var(--white)',
+                            color: 'var(--bg)',
+                            fontSize: '9px',
+                            padding: '2px 7px',
+                            borderRadius: '3px',
+                            marginLeft: '8px',
+                            fontWeight: 800,
+                            letterSpacing: '0.1em',
+                          }}
+                        >
+                          POPULAR
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      className="pricing-price"
+                      style={
+                        meta.isLongPriceText
+                          ? { fontSize: '2.1rem', lineHeight: 1.15 }
+                          : undefined
+                      }
+                    >
+                      {meta.displayPrice}
+                    </div>
+                    <div className="pricing-period">{meta.displayPeriod}</div>
+                    <div className="pricing-divider" />
+                    <ul className="pricing-features" style={{ flex: 1 }}>
+                      {meta.features.map((feature, featureIndex) => (
+                        <li
+                          className="pricing-feature"
+                          key={`${plan._id}-cf-${featureIndex}`}
+                        >
+                          <span className="check">✓</span> {feature}
+                        </li>
+                      ))}
+                    </ul>
+                    <button
+                      className={`pricing-btn ${
+                        isFeatured
+                          ? 'pricing-btn-solid'
+                          : 'pricing-btn-outline'
+                      }`}
+                      type="button"
+                      onClick={() => handleSelectCompanyPlan(plan)}
+                    >
+                      {meta.isFree ? 'Get Started Free' : 'Get Started'}
+                    </button>
+                  </div>
+                )
+              })}
             </div>
-            <div className="pricing-card featured reveal reveal-delay-1">
-              <div className="pricing-card-top" />
-              <div className="pricing-tier" style={{ color: 'var(--white)' }}>
-                Growth
-                <span style={{ background: 'var(--white)', color: 'var(--bg)', fontSize: '9px', padding: '2px 7px', borderRadius: '3px', marginLeft: '8px', fontWeight: 800, letterSpacing: '0.1em' }}>
-                  POPULAR
-                </span>
-              </div>
-              <div className="pricing-price">$799</div>
-              <div className="pricing-period">per month · billed annually</div>
-              <div className="pricing-divider" />
-              <ul className="pricing-features">
-                <li className="pricing-feature"><span className="check">✓</span> 15 active job listings</li>
-                <li className="pricing-feature"><span className="check">✓</span> Unlimited candidate views</li>
-                <li className="pricing-feature"><span className="check">✓</span> Advanced AI matching</li>
-                <li className="pricing-feature"><span className="check">✓</span> Priority support</li>
-                <li className="pricing-feature"><span className="check">✓</span> Analytics dashboard</li>
-                <li className="pricing-feature"><span className="check">✓</span> Employer branding tools</li>
-                <li className="pricing-feature"><span className="dash">—</span> <span style={{ color: 'var(--t4)' }}>Dedicated CSM</span></li>
-              </ul>
-              <button className="pricing-btn pricing-btn-solid" type="button">Start Free Trial</button>
-            </div>
-            <div className="pricing-card reveal reveal-delay-2">
-              <div className="pricing-card-top" />
-              <div className="pricing-tier">Enterprise</div>
-              <div className="pricing-price">Custom</div>
-              <div className="pricing-period">tailored to your team size</div>
-              <div className="pricing-divider" />
-              <ul className="pricing-features">
-                <li className="pricing-feature"><span className="check">✓</span> Unlimited listings</li>
-                <li className="pricing-feature"><span className="check">✓</span> Unlimited views &amp; contacts</li>
-                <li className="pricing-feature"><span className="check">✓</span> Custom AI training</li>
-                <li className="pricing-feature"><span className="check">✓</span> 24/7 dedicated support</li>
-                <li className="pricing-feature"><span className="check">✓</span> Advanced analytics &amp; API</li>
-                <li className="pricing-feature"><span className="check">✓</span> Dedicated CSM</li>
-                <li className="pricing-feature"><span className="check">✓</span> SSO &amp; custom integrations</li>
-              </ul>
-              <button className="pricing-btn pricing-btn-outline" type="button">Talk to Sales</button>
-            </div>
-          </div>
+          )}
         </div>
       </section>
 

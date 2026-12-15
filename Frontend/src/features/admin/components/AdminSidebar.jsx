@@ -10,6 +10,7 @@ const menuItems = [
   { label: "Projects", path: "/admin/projects" },
   { label: "Project Feedback", path: "/admin/project-feedback" },
   { label: "Plans", path: "/admin/plans" },
+  { label: "Payments", path: "/admin/payments" },
   { label: "Applications", path: "/admin/applications" },
 ];
 

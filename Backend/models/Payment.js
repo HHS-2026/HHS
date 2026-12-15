@@ -11,9 +11,19 @@ const paymentSchema = new Schema(
       ref: "User",
       required: true,
     },
+    payerRole: {
+      type: String,
+      enum: ["candidate", "company"],
+      default: "candidate",
+    },
     candidate: {
       type: Schema.Types.ObjectId,
       ref: "Candidate",
+      default: null,
+    },
+    company: {
+      type: Schema.Types.ObjectId,
+      ref: "Company",
       default: null,
     },
     plan: {
@@ -68,6 +78,15 @@ const paymentSchema = new Schema(
         if (normalized === "pending") return "Pending";
         return val;
       },
+    },
+    reviewedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    reviewedAt: {
+      type: Date,
+      default: null,
     },
   },
   {

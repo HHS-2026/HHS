@@ -340,3 +340,18 @@ export const getAdminApplications = async (params = {}) => {
     `/applications${query ? `?${query}` : ""}`
   );
 };
+
+// =====================================
+// Admin Payment Proof Management APIs
+// =====================================
+
+export const getAdminPayments = async () => {
+  return adminRequest("/payments");
+};
+
+export const updateAdminPaymentStatus = async (paymentId, status) => {
+  return adminRequest(`/payments/${paymentId}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+};
