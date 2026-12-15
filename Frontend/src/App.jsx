@@ -32,6 +32,7 @@ import AdminJobsPage from "./features/admin/pages/AdminJobsPage"
 import AdminJobDetailsPage from "./features/admin/pages/AdminJobDetailsPage"
 import AdminProjectsPage from "./features/admin/pages/AdminProjectsPage";
 import AdminPlansPage from "./features/admin/pages/AdminPlansPage";
+import AdminPaymentsPage from "./features/admin/pages/AdminPaymentsPage";
 import { ROUTES } from '../src/routes'
 import ProtectedRoute from "./shared/components/ProtectedRoute"
 import AdminApplicationsPage from "./features/admin/pages/AdminApplicationsPage"
@@ -46,6 +47,9 @@ import CandidateJobsPage from "./features/candidate/pages/CandidateJobsPage";
 import MyApplicationsPage from "./features/candidate/pages/MyApplicationsPage";
 import JobDetailsPage from "./features/candidate/pages/JobDetailsPage";
 import CompanyApplicationsPage from "./features/Companies/Applications/pages/CompanyApplicationsPage";
+import CompanyPaymentPage from "./features/Companies/Payment/CompanyPaymentPage";
+import CompanyLayout from "./features/Companies/Dashboard/layout/CompanyLayout";
+import CompanyDashboardPage from "./features/Companies/Dashboard/pages/CompanyDashboardPage";
 import CandidateRecommendationsPage from "./features/candidate/pages/CandidateRecommendationsPage";
 import CandidatePaymentPage from "./features/candidate/pages/CandidatePaymentPage";
 import CandidateLayout from "./features/candidate/layout/CandidateLayout";
@@ -82,8 +86,6 @@ function ScrollToHash() {
   return null;
 }
 
-import CompanyDashboardPage from "./features/Companies/Dashboard/pages/CompanyDashboardPage";
-import CompanyLayout from "./features/Companies/Dashboard/layout/CompanyLayout";
 function App() {
   return (
     <BrowserRouter>
@@ -297,8 +299,13 @@ function App() {
     path={ROUTES.companyApplications}
     element={<CompanyApplicationsPage />}
   />
-</Route>
 
+  {/* Company Payment */}
+  <Route
+    path={ROUTES.companyPayment}
+    element={<CompanyPaymentPage />}
+  />
+</Route>
 
         {/* Admin Routes */}
         <Route
@@ -430,6 +437,16 @@ function App() {
   element={
     <ProtectedRoute allowedRole="admin">
       <AdminPlansPage />
+    </ProtectedRoute>
+  }
+/>
+
+{/* Admin Payments */}
+<Route
+  path={ROUTES.adminPayments}
+  element={
+    <ProtectedRoute allowedRole="admin">
+      <AdminPaymentsPage />
     </ProtectedRoute>
   }
 />

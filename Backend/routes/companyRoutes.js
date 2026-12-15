@@ -19,6 +19,20 @@ import {
   validateCompanyDocuments,
 } from "../middleware/validateCompanyDocuments.js";
 
+import {
+  getMyPayments,
+  createMyPayment,
+  deleteMyPayment,
+} from "../controllers/paymentController.js";
+
+import {
+  uploadPaymentScreenshot,
+} from "../middleware/paymentScreenshotUpload.js";
+
+import {
+  validatePaymentScreenshot,
+} from "../middleware/validatePaymentScreenshot.js";
+
 const router = express.Router();
 
 // All company routes require authentication and company role
@@ -35,5 +49,15 @@ router.post(
   validateCompanyDocuments,
   submitProfile
 );
+
+// Company Payment Proofs
+router.get("/payments", getMyPayments);
+router.post(
+  "/payments",
+  uploadPaymentScreenshot,
+  validatePaymentScreenshot,
+  createMyPayment
+);
+router.delete("/payments/:id", deleteMyPayment);
 
 export default router;

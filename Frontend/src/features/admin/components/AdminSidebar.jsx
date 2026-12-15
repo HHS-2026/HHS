@@ -56,6 +56,11 @@ const menuItems = [
     icon: CreditCard,
   },
   {
+  label: "Payments",
+  path: "/admin/payments",
+  icon: CreditCard,
+},
+  {
     label: "Applications",
     path: "/admin/applications",
     icon: ClipboardList,

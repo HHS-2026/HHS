@@ -450,6 +450,35 @@ setRecruiterProfiles((current) =>
     <span>HIRE AND HIRED STARS</span>
   </Link>
 
+  <div className="company-profile-topbar-actions">
+    <Link
+      className="company-profile-jobs-link"
+      to={ROUTES.companyJobs}
+    >
+        My Jobs
+      <span aria-hidden="true">↗</span>
+    </Link>
+
+    <Link
+  className="company-profile-jobs-link"
+  to={ROUTES.companyApplications}
+>
+  View Applications
+  <span aria-hidden="true">↗</span>
+</Link>
+
+    <Link
+      className="company-profile-jobs-link"
+      to={ROUTES.companyPayment}
+    >
+      Payment
+      <span aria-hidden="true">↗</span>
+    </Link>
+
+    {/* <Link className="company-profile-back" to={ROUTES.companies}>
+      ← Companies
+    </Link> */}
+  </div>
  
 </header>
 

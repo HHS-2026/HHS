@@ -19,6 +19,11 @@ const menuItems = [
     icon: "▣",
   },
   {
+    label: "Payment",
+    path: ROUTES.companyPayment,
+    icon: "◈",
+  },
+  {
     label: "Complete Profile",
     path: ROUTES.companyProfile,
     icon: "◉",

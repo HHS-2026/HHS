@@ -345,7 +345,6 @@ export const getAdminApplications = async (params = {}) => {
   );
 };
 
-
 // =====================================
 // Admin Mock Interview Management APIs
 // =====================================
@@ -394,5 +393,20 @@ export const submitMockInterviewFeedback = async (
   return adminRequest(`/mock-interviews/${interviewId}/feedback`, {
     method: "PATCH",
     body: JSON.stringify(data),
+  });
+};
+
+// =====================================
+// Admin Payment Proof Management APIs
+// =====================================
+
+export const getAdminPayments = async () => {
+  return adminRequest("/payments");
+};
+
+export const updateAdminPaymentStatus = async (paymentId, status) => {
+  return adminRequest(`/payments/${paymentId}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
   });
 };

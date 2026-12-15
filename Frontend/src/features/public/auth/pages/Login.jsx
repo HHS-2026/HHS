@@ -3,7 +3,6 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { ROUTES } from "../../../../routes";
 import { loginUser } from '../services/authService'
 import "./Login.css";
-import candidateDashboard from "../../../candidate/pages/CandidateDashboardPage"
 
 function Login() {
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -29,6 +28,7 @@ async function handleSubmit(event) {
     password: formData.get("password"),
   };
 
+
   try {
     const response = await loginUser(credentials);
     const data = response.data?.data ?? response.data;
@@ -39,20 +39,24 @@ async function handleSubmit(event) {
 
     const originalRole = data.user.role?.toLowerCase();
 
-    let normalizedRole = originalRole;
 
-    if (
-      ["company", "company_admin", "company_member", "employer", "recruiter"].includes(
-        originalRole
-      )
-    ) {
-      normalizedRole = "company";
-    }
+let normalizedRole = originalRole;
 
-    if (!["admin", "candidate", "company"].includes(normalizedRole)) {
-      throw new Error("This account does not have a valid HHS role.");
-    }
+if (
+  [
+    "company",
+    "company_admin",
+    "company_member",
+    "employer",
+    "recruiter",
+  ].includes(originalRole)
+) {
+  normalizedRole = "company";
+}
 
+if (!["admin", "candidate", "company"].includes(normalizedRole)) {
+  throw new Error("This account does not have a valid HHS role.");
+}
     const normalizedUser = {
       ...data.user,
       role: normalizedRole,
@@ -61,16 +65,24 @@ async function handleSubmit(event) {
     sessionStorage.setItem("token", data.token);
     sessionStorage.setItem("user", JSON.stringify(normalizedUser));
 
-    if (normalizedRole === "admin") {
-      navigate(ROUTES.adminDashboard, { replace: true });
-    } else if (normalizedRole === "candidate") {
-      const redirectTarget =
-        location.state?.redirectTo || ROUTES.candidateDashboard;
+const rawRedirect = location.state?.redirectTo || "";
 
-      navigate(redirectTarget, { replace: true });
-    } else {
-      navigate(ROUTES.companyDashboard, { replace: true });
-    }
+if (normalizedRole === "admin") {
+  navigate(ROUTES.adminDashboard, { replace: true });
+} else if (normalizedRole === "candidate") {
+  const target = rawRedirect.startsWith("/candidate")
+    ? rawRedirect
+    : ROUTES.candidateDashboard;
+
+  navigate(target, { replace: true });
+} else if (normalizedRole === "company") {
+  const target = rawRedirect.startsWith("/company")
+    ? rawRedirect
+    : ROUTES.companyDashboard;
+
+  navigate(target, { replace: true });
+}
+    
   } catch (error) {
     setMessage(error.message || "Login failed. Please try again.");
   } finally {

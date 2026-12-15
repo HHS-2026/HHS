@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 
 import Payment, { PAYMENT_METHODS } from "../models/Payment.js";
 import Candidate from "../models/Candidate.js";
+import Company from "../models/Company.js";
 import Plan from "../models/Plan.js";
 
 const normalizePaymentStatus = (rawStatus) => {
@@ -83,6 +84,9 @@ export const createMyPayment = async (req, res, next) => {
       });
     }
 
+    const isCompanyUser = req.user.role === "company";
+    const expectedPlanType = isCompanyUser ? "Companies" : "Candidate";
+
     let matchedPlan = null;
     const rawPlanId =
       typeof req.body?.planId === "string" ? req.body.planId.trim() : "";
@@ -90,7 +94,7 @@ export const createMyPayment = async (req, res, next) => {
     if (rawPlanId && mongoose.isValidObjectId(rawPlanId)) {
       matchedPlan = await Plan.findOne({
         _id: rawPlanId,
-        type: "Candidate",
+        type: expectedPlanType,
       })
         .select("_id title")
         .lean();
@@ -101,13 +105,24 @@ export const createMyPayment = async (req, res, next) => {
         ? req.body.planTitle.trim().slice(0, 120)
         : "";
 
-    const candidate = await Candidate.findOne({ user: req.user.id })
-      .select("_id")
-      .lean();
+    let candidateDoc = null;
+    let companyDoc = null;
+
+    if (isCompanyUser) {
+      companyDoc = await Company.findOne({ user: req.user.id })
+        .select("_id")
+        .lean();
+    } else {
+      candidateDoc = await Candidate.findOne({ user: req.user.id })
+        .select("_id")
+        .lean();
+    }
 
     const payment = await Payment.create({
       user: req.user.id,
-      candidate: candidate?._id || null,
+      payerRole: isCompanyUser ? "company" : "candidate",
+      candidate: candidateDoc?._id || null,
+      company: companyDoc?._id || null,
       plan: matchedPlan?._id || null,
       planTitle: matchedPlan?.title || rawPlanTitle,
       paymentMethod,

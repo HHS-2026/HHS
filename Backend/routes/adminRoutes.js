@@ -43,6 +43,11 @@ import {
   deletePlan,
 } from "../controllers/adminPlanController.js";
 
+import {
+  getAllAdminPayments,
+  updateAdminPaymentStatus,
+} from "../controllers/adminPaymentController.js";
+
 import { analyzeCandidateProfile } from "../controllers/adminAiController.js";
 
 import {
@@ -163,6 +168,10 @@ router.patch(
   "/mock-interviews/:id/feedback",
   submitMockInterviewFeedback
 );
+
+// Payment Proof Management
+router.get("/payments", getAllAdminPayments);
+router.patch("/payments/:id/status", updateAdminPaymentStatus);
 
 // Application Management
 router.get("/applications", getAdminApplications);
