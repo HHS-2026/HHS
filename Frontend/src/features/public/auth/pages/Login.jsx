@@ -29,87 +29,62 @@ async function handleSubmit(event) {
   };
 
  
-try {
-  const response = await loginUser(credentials);
-  const data = response.data?.data ?? response.data;
+  try {
+    const response = await loginUser(credentials);
+    const data = response.data?.data ?? response.data;
 
-    if (!data?.token) {
-      throw new Error("Login response did not include a token");
+    if (!data?.token || !data?.user) {
+      throw new Error("Login response is missing token or user information");
     }
 
-    const role = data.user?.role?.toLowerCase();
+    const originalRole = data.user.role?.toLowerCase();
+    let normalizedRole = originalRole;
 
-   if (role === "admin") {
-  sessionStorage.setItem("token", data.token);
-  sessionStorage.setItem("user", JSON.stringify(data.user));
-  navigate(ROUTES.adminDashboard);
+    if (
+      [
+        "company",
+        "company_admin",
+        "company_member",
+        "employer",
+        "recruiter",
+      ].includes(originalRole)
+    ) {
+      normalizedRole = "company";
+    }
 
-} else if (role === "candidate") {
-  sessionStorage.setItem("token", data.token);
-  sessionStorage.setItem("user", JSON.stringify(data.user));
-  const rawRedirect = location.state?.redirectTo || "";
-  const redirectTarget = rawRedirect.startsWith("/candidate")
-    ? rawRedirect
-    : ROUTES.candidateDashboard;
-  navigate(redirectTarget);
-}else if (
-  ["company", "company_admin", "company_member", "employer", "recruiter"].includes(role)
-) {
-  sessionStorage.setItem("token", data.token);
-  sessionStorage.setItem("user", JSON.stringify(data.user));
-  const rawRedirect = location.state?.redirectTo || "";
-  const redirectTarget = rawRedirect.startsWith("/company")
-    ? rawRedirect
-    : ROUTES.companyProfile;
-  navigate(redirectTarget);
+    if (!["admin", "candidate", "company"].includes(normalizedRole)) {
+      setMessage("This account does not have a valid HHS role.");
+      return;
+    }
 
-} else {
-  setMessage("This account does not have a valid HHS role.");
-}
+    const normalizedUser = {
+      ...data.user,
+      role: normalizedRole,
+    };
+
+    sessionStorage.setItem("token", data.token);
+    sessionStorage.setItem("user", JSON.stringify(normalizedUser));
+
+    const rawRedirect = location.state?.redirectTo || "";
+
+    if (normalizedRole === "admin") {
+      navigate(ROUTES.adminDashboard, { replace: true });
+    } else if (normalizedRole === "candidate") {
+      const target = rawRedirect.startsWith("/candidate")
+        ? rawRedirect
+        : ROUTES.candidateDashboard;
+      navigate(target, { replace: true });
+    } else if (normalizedRole === "company") {
+      const target = rawRedirect.startsWith("/company")
+        ? rawRedirect
+        : ROUTES.companyDashboard;
+      navigate(target, { replace: true });
+    }
   } catch (error) {
     setMessage(error.message || "Login failed. Please try again.");
   } finally {
     setLoading(false);
-  if (!data?.token || !data?.user) {
-    throw new Error("Login response is missing token or user information");
   }
-
-  const originalRole = data.user.role?.toLowerCase();
-
-  let normalizedRole = originalRole;
-
-  if (
-    ["company", "company_admin", "company_member", "employer", "recruiter"].includes(originalRole)
-  ) {
-    normalizedRole = "company";
-  }
-
-  if (!["admin", "candidate", "company"].includes(normalizedRole)) {
-    setMessage("This account does not have a valid HHS role.");
-    return;
-  }
-
-  const normalizedUser = {
-    ...data.user,
-    role: normalizedRole,
-  };
-
-  sessionStorage.setItem("token", data.token);
-  sessionStorage.setItem("user", JSON.stringify(normalizedUser));
-
-  if (normalizedRole === "admin") {
-    navigate(ROUTES.adminDashboard, { replace: true });
-  } else if (normalizedRole === "candidate") {
-    navigate(ROUTES.candidateDashboard, { replace: true });
-  } else if (normalizedRole === "company") {
-    navigate(ROUTES.companyDashboard, { replace: true });
-  }
-
-} catch (error) {
-  setMessage(error.message || "Login failed. Please try again.");
-} finally {
-  setLoading(false);
-}
 }
 
 

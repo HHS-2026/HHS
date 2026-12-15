@@ -435,32 +435,7 @@ function CompanyPaymentPage() {
   };
 
   return (
-    <main className="company-payment-page">
-      {/* Top Navigation Bar */}
-      <header className="company-payment-topbar">
-        <Link className="company-payment-brand" to={ROUTES.home}>
-          <span className="company-payment-brand-mark" aria-hidden="true">
-            H
-          </span>
-          <span>HIRE AND HIRED STARS</span>
-        </Link>
-
-        <nav className="company-payment-topbar-actions">
-          <Link className="company-payment-nav-link" to={ROUTES.companyProfile}>
-            Company Profile <span aria-hidden="true">↗</span>
-          </Link>
-          <Link className="company-payment-nav-link" to={ROUTES.companyJobs}>
-            My Jobs <span aria-hidden="true">↗</span>
-          </Link>
-          <Link
-            className="company-payment-nav-link"
-            to={ROUTES.companyApplications}
-          >
-            View Applications <span aria-hidden="true">↗</span>
-          </Link>
-        </nav>
-      </header>
-
+    <div className="company-payment-page">
       <div className="company-payment-shell">
         <section className="company-payment-intro">
           <p className="company-payment-eyebrow">COMPANY SUBSCRIPTION</p>
@@ -964,7 +939,7 @@ function CompanyPaymentPage() {
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }
 

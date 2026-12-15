@@ -48,6 +48,8 @@ import MyApplicationsPage from "./features/candidate/pages/MyApplicationsPage";
 import JobDetailsPage from "./features/candidate/pages/JobDetailsPage";
 import CompanyApplicationsPage from "./features/Companies/Applications/pages/CompanyApplicationsPage";
 import CompanyPaymentPage from "./features/Companies/Payment/CompanyPaymentPage";
+import CompanyLayout from "./features/Companies/Dashboard/layout/CompanyLayout";
+import CompanyDashboardPage from "./features/Companies/Dashboard/pages/CompanyDashboardPage";
 import CandidateRecommendationsPage from "./features/candidate/pages/CandidateRecommendationsPage";
 import CandidatePaymentPage from "./features/candidate/pages/CandidatePaymentPage";
 function ScrollToHash() {
@@ -79,8 +81,6 @@ function ScrollToHash() {
   return null;
 }
 
-import CompanyDashboardPage from "./features/Companies/Dashboard/pages/CompanyDashboardPage";
-import CompanyLayout from "./features/Companies/Dashboard/layout/CompanyLayout";
 function App() {
   return (
     <BrowserRouter>
@@ -277,17 +277,13 @@ function App() {
     path={ROUTES.companyApplications}
     element={<CompanyApplicationsPage />}
   />
+
+  {/* Company Payment */}
+  <Route
+    path={ROUTES.companyPayment}
+    element={<CompanyPaymentPage />}
+  />
 </Route>
-
-
-        <Route
-          path={ROUTES.companyPayment}
-          element={
-            <ProtectedRoute allowedRole="company">
-              <CompanyPaymentPage />
-            </ProtectedRoute>
-          }
-        />
 
         {/* Admin Routes */}
         <Route
