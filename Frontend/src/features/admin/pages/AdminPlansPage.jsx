@@ -19,6 +19,19 @@ const INITIAL_FORM = {
   type: "Candidate",
   title: "",
   detail: "",
+  price: "0",
+  currency: "USD",
+  billingInterval: "lifetime",
+  features: {
+    mockInterviewLimit: "0",
+    projectAssignmentLimit: "0",
+    projectAssignmentWindowDays: "",
+    internshipDurationDays: "0",
+    dailyJobApplicationLimit: "",
+    unlimitedDailyJobApplications: false,
+    weeklyCompetitionLimit: "0",
+  },
+  isActive: true,
 };
 
 function AdminPlansPage() {
@@ -124,16 +137,44 @@ function AdminPlansPage() {
     setIsFormOpen(true);
   };
 
-  const openEditModal = (plan) => {
-    setEditingPlan(plan);
-    setFormData({
-      type: PLAN_TYPES.includes(plan.type) ? plan.type : "Candidate",
-      title: plan.title || "",
-      detail: plan.detail || "",
-    });
-    setFormError("");
-    setIsFormOpen(true);
-  };
+ const openEditModal = (plan) => {
+  setEditingPlan(plan);
+
+  setFormData({
+    type: PLAN_TYPES.includes(plan.type) ? plan.type : "Candidate",
+    title: plan.title || "",
+    detail: plan.detail || "",
+    price: String(plan.price ?? 0),
+    currency: plan.currency || "USD",
+    billingInterval: plan.billingInterval || "lifetime",
+    features: {
+      mockInterviewLimit: String(plan.features?.mockInterviewLimit ?? 0),
+      projectAssignmentLimit: String(
+        plan.features?.projectAssignmentLimit ?? 0
+      ),
+      projectAssignmentWindowDays:
+        plan.features?.projectAssignmentWindowDays == null
+          ? ""
+          : String(plan.features.projectAssignmentWindowDays),
+      internshipDurationDays: String(
+        plan.features?.internshipDurationDays ?? 0
+      ),
+      dailyJobApplicationLimit:
+        plan.features?.dailyJobApplicationLimit == null
+          ? ""
+          : String(plan.features.dailyJobApplicationLimit),
+      unlimitedDailyJobApplications:
+        plan.features?.unlimitedDailyJobApplications === true,
+      weeklyCompetitionLimit: String(
+        plan.features?.weeklyCompetitionLimit ?? 0
+      ),
+    },
+    isActive: plan.isActive !== false,
+  });
+
+  setFormError("");
+  setIsFormOpen(true);
+};
 
   const closeFormModal = () => {
     setIsFormOpen(false);
@@ -171,11 +212,42 @@ function AdminPlansPage() {
       return;
     }
 
-    const payload = {
-      type: formData.type,
-      title: trimmedTitle,
-      detail: trimmedDetail,
-    };
+   const features = {
+  mockInterviewLimit: Number(
+    formData.features.mockInterviewLimit || 0
+  ),
+  projectAssignmentLimit: Number(
+    formData.features.projectAssignmentLimit || 0
+  ),
+  projectAssignmentWindowDays:
+    formData.features.projectAssignmentWindowDays === ""
+      ? null
+      : Number(formData.features.projectAssignmentWindowDays),
+  internshipDurationDays: Number(
+    formData.features.internshipDurationDays || 0
+  ),
+  dailyJobApplicationLimit:
+    formData.features.unlimitedDailyJobApplications ||
+    formData.features.dailyJobApplicationLimit === ""
+      ? null
+      : Number(formData.features.dailyJobApplicationLimit),
+  unlimitedDailyJobApplications:
+    formData.features.unlimitedDailyJobApplications,
+  weeklyCompetitionLimit: Number(
+    formData.features.weeklyCompetitionLimit || 0
+  ),
+};
+
+const payload = {
+  type: formData.type,
+  title: trimmedTitle,
+  detail: trimmedDetail,
+  price: Number(formData.price || 0),
+  currency: "USD",
+  billingInterval: formData.billingInterval,
+  features,
+  isActive: formData.isActive,
+};
 
     try {
       setSubmitting(true);
@@ -527,6 +599,197 @@ function AdminPlansPage() {
                 />
               </div>
 
+              {/* Pricing */}
+<div className="admin-plan-field">
+  <label htmlFor="plan-price">Price (USD)</label>
+  <input
+    id="plan-price"
+    type="number"
+    min="0"
+    step="0.01"
+    value={formData.price}
+    onChange={(e) =>
+      setFormData((prev) => ({
+        ...prev,
+        price: e.target.value,
+      }))
+    }
+    required
+  />
+</div>
+
+<div className="admin-plan-field">
+  <label htmlFor="plan-billing">Billing Interval</label>
+  <select
+    id="plan-billing"
+    value={formData.billingInterval}
+    onChange={(e) =>
+      setFormData((prev) => ({
+        ...prev,
+        billingInterval: e.target.value,
+      }))
+    }
+  >
+    <option value="lifetime">Lifetime</option>
+    <option value="monthly">Monthly</option>
+    <option value="two_months">Every 2 Months</option>
+    <option value="yearly">Yearly</option>
+  </select>
+</div>
+
+<div className="admin-plan-field">
+  <label>Mock Interviews Limit</label>
+  <input
+    type="number"
+    min="0"
+    step="1"
+    value={formData.features.mockInterviewLimit}
+    onChange={(e) =>
+      setFormData((prev) => ({
+        ...prev,
+        features: {
+          ...prev.features,
+          mockInterviewLimit: e.target.value,
+        },
+      }))
+    }
+  />
+</div>
+
+<div className="admin-plan-field">
+  <label>Project Assignment Limit</label>
+  <input
+    type="number"
+    min="0"
+    step="1"
+    value={formData.features.projectAssignmentLimit}
+    onChange={(e) =>
+      setFormData((prev) => ({
+        ...prev,
+        features: {
+          ...prev.features,
+          projectAssignmentLimit: e.target.value,
+        },
+      }))
+    }
+  />
+</div>
+
+<div className="admin-plan-field">
+  <label>Project Assignment Window (Days)</label>
+  <input
+    type="number"
+    min="0"
+    step="1"
+    placeholder="Leave empty for no window"
+    value={formData.features.projectAssignmentWindowDays}
+    onChange={(e) =>
+      setFormData((prev) => ({
+        ...prev,
+        features: {
+          ...prev.features,
+          projectAssignmentWindowDays: e.target.value,
+        },
+      }))
+    }
+  />
+</div>
+
+<div className="admin-plan-field">
+  <label>Internship Duration (Days)</label>
+  <input
+    type="number"
+    min="0"
+    step="1"
+    value={formData.features.internshipDurationDays}
+    onChange={(e) =>
+      setFormData((prev) => ({
+        ...prev,
+        features: {
+          ...prev.features,
+          internshipDurationDays: e.target.value,
+        },
+      }))
+    }
+  />
+</div>
+
+<div className="admin-plan-field">
+  <label>Daily Job Applications Limit</label>
+  <input
+    type="number"
+    min="0"
+    step="1"
+    placeholder="Leave empty if unlimited"
+    disabled={formData.features.unlimitedDailyJobApplications}
+    value={formData.features.dailyJobApplicationLimit}
+    onChange={(e) =>
+      setFormData((prev) => ({
+        ...prev,
+        features: {
+          ...prev.features,
+          dailyJobApplicationLimit: e.target.value,
+        },
+      }))
+    }
+  />
+</div>
+
+<div className="admin-plan-field">
+  <label>
+    <input
+      type="checkbox"
+      checked={formData.features.unlimitedDailyJobApplications}
+      onChange={(e) =>
+        setFormData((prev) => ({
+          ...prev,
+          features: {
+            ...prev.features,
+            unlimitedDailyJobApplications: e.target.checked,
+            dailyJobApplicationLimit: "",
+          },
+        }))
+      }
+    />
+    Unlimited Daily Job Applications
+  </label>
+</div>
+
+<div className="admin-plan-field">
+  <label>Weekly Competition Limit</label>
+  <input
+    type="number"
+    min="0"
+    step="1"
+    value={formData.features.weeklyCompetitionLimit}
+    onChange={(e) =>
+      setFormData((prev) => ({
+        ...prev,
+        features: {
+          ...prev.features,
+          weeklyCompetitionLimit: e.target.value,
+        },
+      }))
+    }
+  />
+</div>
+
+<div className="admin-plan-field">
+  <label>
+    <input
+      type="checkbox"
+      checked={formData.isActive}
+      onChange={(e) =>
+        setFormData((prev) => ({
+          ...prev,
+          isActive: e.target.checked,
+        }))
+      }
+    />
+    Plan Active
+  </label>
+</div>
+
               <div className="admin-plan-modal-footer">
                 <button
                   type="button"
@@ -599,11 +862,90 @@ function AdminPlansPage() {
             </div>
 
             <div className="admin-plan-details-body">
-              <p className="admin-plan-details-label">Detail</p>
-              <div className="admin-plan-details-text">
-                {viewingPlan.detail || "No detail provided."}
-              </div>
-            </div>
+  <p className="admin-plan-details-label">Description</p>
+  <div className="admin-plan-details-text">
+    {viewingPlan.detail || "No detail provided."}
+  </div>
+
+  <div className="admin-plan-view-grid">
+    <div className="admin-plan-view-item">
+      <span>Price</span>
+      <strong>
+        {viewingPlan.currency || "USD"}{" "}
+        {Number(viewingPlan.price || 0).toFixed(2)}
+      </strong>
+    </div>
+
+    <div className="admin-plan-view-item">
+      <span>Billing Interval</span>
+      <strong>
+        {{
+          lifetime: "Lifetime",
+          monthly: "Monthly",
+          two_months: "Every 2 Months",
+          yearly: "Yearly",
+        }[viewingPlan.billingInterval] || viewingPlan.billingInterval || "—"}
+      </strong>
+    </div>
+
+    <div className="admin-plan-view-item">
+      <span>Status</span>
+      <strong>
+        {viewingPlan.isActive === false ? "Inactive" : "Active"}
+      </strong>
+    </div>
+  </div>
+
+  <div className="admin-plan-view-features">
+    <h3>Plan Features</h3>
+
+    <div className="admin-plan-view-feature">
+      <span>Mock Interviews</span>
+      <strong>
+        {viewingPlan.features?.mockInterviewLimit ?? 0}
+      </strong>
+    </div>
+
+    <div className="admin-plan-view-feature">
+      <span>Project Assignments</span>
+      <strong>
+        {viewingPlan.features?.projectAssignmentLimit ?? 0}
+      </strong>
+    </div>
+
+    <div className="admin-plan-view-feature">
+      <span>Project Assignment Window</span>
+      <strong>
+        {viewingPlan.features?.projectAssignmentWindowDays == null
+          ? "No time window"
+          : `${viewingPlan.features.projectAssignmentWindowDays} days`}
+      </strong>
+    </div>
+
+    <div className="admin-plan-view-feature">
+      <span>Internship Duration</span>
+      <strong>
+        {viewingPlan.features?.internshipDurationDays ?? 0} days
+      </strong>
+    </div>
+
+    <div className="admin-plan-view-feature">
+      <span>Daily Job Applications</span>
+      <strong>
+        {viewingPlan.features?.unlimitedDailyJobApplications
+          ? "Unlimited"
+          : viewingPlan.features?.dailyJobApplicationLimit ?? "Not specified"}
+      </strong>
+    </div>
+
+    <div className="admin-plan-view-feature">
+      <span>Weekly Competition Limit</span>
+      <strong>
+        {viewingPlan.features?.weeklyCompetitionLimit ?? 0}
+      </strong>
+    </div>
+  </div>
+</div>
 
             <div className="admin-plan-modal-footer">
               <button

@@ -6,12 +6,142 @@ import Candidate from "../models/Candidate.js";
 import Company from "../models/Company.js";
 import Job from "../models/Job.js";
 import Recommendation from "../models/Recommendation.js";
+import Subscription from "../models/Subscription.js";
 
 const createError = (message, statusCode) => {
   const error = new Error(message);
   error.statusCode = statusCode;
   return error;
 };
+
+const getPakistanDateKey = (date = new Date()) =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Karachi",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+const reserveDailyApplicationSlot = async (userId) => {
+  const now = new Date();
+  const today = getPakistanDateKey(now);
+
+  const subscription = await Subscription.findOne({
+    user: userId,
+    status: "Active",
+    "planSnapshot.type": "Candidate",
+    startsAt: { $lte: now },
+    $and: [
+      {
+        $or: [
+          { expiresAt: null },
+          { expiresAt: { $gt: now } },
+        ],
+      },
+    ],
+  })
+    .sort({ startsAt: -1, createdAt: -1 })
+    .select("_id planSnapshot.features")
+    .lean();
+
+  if (!subscription) {
+    throw createError("No active candidate subscription found.", 403);
+  }
+
+  const features = subscription.planSnapshot?.features || {};
+
+  if (features.unlimitedDailyJobApplications === true) {
+    return null;
+  }
+
+  const dailyLimit = Number(features.dailyJobApplicationLimit);
+
+  if (!Number.isInteger(dailyLimit) || dailyLimit <= 0) {
+    throw createError("Your current plan does not allow job applications.", 403);
+  }
+
+  const reserved = await Subscription.findOneAndUpdate(
+    {
+      _id: subscription._id,
+      status: "Active",
+      startsAt: { $lte: now },
+      $and: [
+        {
+          $or: [
+            { expiresAt: null },
+            { expiresAt: { $gt: now } },
+          ],
+        },
+        {
+          $or: [
+            { "usage.applicationDay": { $ne: today } },
+            {
+              $expr: {
+                $lt: [
+                  { $ifNull: ["$usage.dailyJobApplicationCount", 0] },
+                  dailyLimit,
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    },
+    [
+      {
+        $set: {
+          "usage.applicationDay": today,
+          "usage.dailyJobApplicationCount": {
+            $cond: [
+              { $eq: ["$usage.applicationDay", today] },
+              {
+                $add: [
+                  { $ifNull: ["$usage.dailyJobApplicationCount", 0] },
+                  1,
+                ],
+              },
+              1,
+            ],
+          },
+        },
+      },
+    ],
+     {
+  returnDocument: "after",
+  updatePipeline: true,
+}
+  );
+
+  if (!reserved) {
+    throw createError(
+      `You have reached your daily application limit (${dailyLimit}). Try again tomorrow.`,
+      403
+    );
+  }
+
+  return {
+    subscriptionId: subscription._id,
+    applicationDay: today,
+  };
+};
+
+const releaseDailyApplicationSlot = async (reservation) => {
+  if (!reservation) return;
+
+  await Subscription.updateOne(
+    {
+      _id: reservation.subscriptionId,
+      "usage.applicationDay": reservation.applicationDay,
+      "usage.dailyJobApplicationCount": { $gt: 0 },
+    },
+    {
+      $inc: {
+        "usage.dailyJobApplicationCount": -1,
+      },
+    }
+  );
+};
+
+
 
 const validateObjectId = (id, message) => {
   if (!mongoose.isValidObjectId(id)) {
@@ -41,7 +171,10 @@ export const submitJobApplication = async (
   }
 
   if (candidate.profileStatus !== "Published") {
-    throw createError("Please publish your candidate profile before applying.", 403);
+    throw createError(
+      "Please publish your candidate profile before applying.",
+      403
+    );
   }
 
   const job = await Job.findById(jobId);
@@ -53,17 +186,18 @@ export const submitJobApplication = async (
   if (job.status !== "Published") {
     throw createError("You can only apply for published jobs.", 400);
   }
-  const company = await Company.findOne({
-  _id: job.company,
-  verificationStatus: "approved",
-});
 
-if (!company) {
-  throw createError(
-    "This company's job is not available for applications.",
-    403
-  );
-}
+  const company = await Company.findOne({
+    _id: job.company,
+    verificationStatus: "approved",
+  });
+
+  if (!company) {
+    throw createError(
+      "This company's job is not available for applications.",
+      403
+    );
+  }
 
   if (
     job.applicationDeadline &&
@@ -71,6 +205,19 @@ if (!company) {
   ) {
     throw createError("The application deadline has passed.", 400);
   }
+
+  // Check duplicate applications before reserving a daily slot.
+  const existingApplication = await Application.exists({
+    candidate: candidate._id,
+    job: job._id,
+  });
+
+  if (existingApplication) {
+    throw createError("You have already applied for this job.", 409);
+  }
+
+  // Reserve the subscription's daily application allowance.
+  const reservation = await reserveDailyApplicationSlot(userId);
 
   try {
     return await Application.create({
@@ -80,6 +227,8 @@ if (!company) {
       coverLetter: coverLetter.trim(),
     });
   } catch (error) {
+    await releaseDailyApplicationSlot(reservation);
+
     if (error.code === 11000) {
       throw createError("You have already applied for this job.", 409);
     }

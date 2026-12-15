@@ -6,7 +6,9 @@ import { validatePlanPayload } from "../validators/planValidator.js";
 // /api/plans (Public)
 export const getPlans = async (req, res, next) => {
   try {
-    const filter = {};
+    const filter = {
+      isActive: true,
+    };
 
     if (req.query.type && req.query.type !== "All") {
       if (!PLAN_TYPES.includes(req.query.type)) {
@@ -15,11 +17,14 @@ export const getPlans = async (req, res, next) => {
           message: "Invalid plan type filter.",
         });
       }
+
       filter.type = req.query.type;
     }
 
     const plans = await Plan.find(filter)
-      .select("type title detail createdAt")
+      .select(
+        "type title detail price currency billingInterval features isActive createdAt"
+      )
       .sort({ createdAt: 1, _id: 1 })
       .lean();
 
@@ -221,7 +226,14 @@ export const deletePlan = async (req, res, next) => {
       });
     }
 
-    const deletedPlan = await Plan.findByIdAndDelete(id);
+    const deletedPlan = await Plan.findByIdAndUpdate(
+      id,
+      { $set: { isActive: false } },
+      {
+        returnDocument: "after",
+        runValidators: true,
+      }
+    );
 
     if (!deletedPlan) {
       return res.status(404).json({
@@ -232,7 +244,7 @@ export const deletePlan = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      message: "Plan deleted successfully.",
+      message: "Plan deactivated successfully.",
       data: deletedPlan,
     });
   } catch (error) {

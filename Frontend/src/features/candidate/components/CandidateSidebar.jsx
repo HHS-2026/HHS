@@ -29,6 +29,16 @@ const menuItems = [
     icon: "▣",
     path: "/candidate/dashboard/company-projects",
   },
+ {
+  label: "Browse Jobs",
+  icon: "⌕",
+  path: ROUTES.candidateJobs,
+},
+{
+  label: "Mock Interviews",
+  icon: "◉",
+  path: ROUTES.candidateMockInterviews,
+},
   {
     label: "Messages",
     icon: "✉",

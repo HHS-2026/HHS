@@ -1,0 +1,357 @@
+
+.candidate-mock-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.candidate-mock-welcome {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.candidate-mock-welcome h2 {
+  color: #f1f1f1;
+  font-size: 26px;
+  margin: 8px 0;
+}
+
+.candidate-mock-welcome p:not(.candidate-eyebrow) {
+  color: #a2a2a2;
+  font-size: 13px;
+  line-height: 1.7;
+  max-width: 600px;
+}
+
+.candidate-mock-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.candidate-mock-request-panel form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.candidate-mock-request-panel label {
+  color: #f1f1f1;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.candidate-mock-request-panel textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 120px;
+  padding: 14px;
+  color: #f1f1f1;
+  background: #090909;
+  border: 1px solid #292929;
+  border-radius: 8px;
+  outline: none;
+  font: inherit;
+  font-size: 13px;
+}
+
+.candidate-mock-request-panel textarea:focus {
+  border-color: #3ddc84;
+}
+
+.candidate-mock-form-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-top: 5px;
+}
+
+.candidate-mock-form-footer span {
+  color: #737373;
+  font-size: 12px;
+}
+
+.candidate-mock-total {
+  color: #a2a2a2;
+  font-size: 12px;
+}
+
+.candidate-mock-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.candidate-mock-card {
+  background: #090909;
+  border: 1px solid #292929;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.candidate-mock-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+}
+
+.candidate-mock-card-header h3 {
+  color: #f1f1f1;
+  font-size: 16px;
+  margin-top: 8px;
+}
+
+.candidate-mock-status {
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #292929;
+  color: #a2a2a2;
+}
+
+.candidate-mock-status.scheduled,
+.candidate-mock-status.accepted {
+  color: #3ddc84;
+  background: rgba(61, 220, 132, 0.1);
+}
+
+.candidate-mock-status.pending,
+.candidate-mock-status.reschedule-requested {
+  color: #e5bd70;
+  background: rgba(229, 189, 112, 0.1);
+}
+
+.candidate-mock-status.completed {
+  color: #80b7ff;
+  background: rgba(128, 183, 255, 0.1);
+}
+
+.candidate-mock-status.rejected,
+.candidate-mock-status.declined,
+.candidate-mock-status.cancelled {
+  color: #ff8585;
+  background: rgba(255, 133, 133, 0.1);
+}
+
+.candidate-mock-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+  padding: 18px 0;
+  margin-top: 15px;
+  border-top: 1px solid #292929;
+  border-bottom: 1px solid #292929;
+}
+
+.candidate-mock-meta div,
+.candidate-mock-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.candidate-mock-meta span,
+.candidate-mock-detail span {
+  color: #737373;
+  font-size: 11px;
+}
+
+.candidate-mock-meta strong {
+  color: #f1f1f1;
+  font-size: 12px;
+}
+
+.candidate-mock-detail {
+  margin-top: 15px;
+}
+
+.candidate-mock-detail p,
+.candidate-mock-note {
+  color: #a2a2a2;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.candidate-mock-detail a {
+  color: #3ddc84;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.candidate-mock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.candidate-mock-secondary-btn {
+  background: #151515;
+  color: #f1f1f1;
+  border: 1px solid #292929;
+  border-radius: 7px;
+  padding: 10px 15px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.candidate-mock-secondary-btn:hover {
+  border-color: #3ddc84;
+}
+
+.candidate-mock-empty {
+  text-align: center;
+  padding: 45px 15px;
+}
+
+.candidate-mock-empty > span {
+  color: #3ddc84;
+  font-size: 30px;
+}
+
+.candidate-mock-empty h3 {
+  color: #f1f1f1;
+  margin: 12px 0 8px;
+}
+
+.candidate-mock-empty p {
+  color: #a2a2a2;
+  font-size: 13px;
+  margin-bottom: 18px;
+}
+
+.candidate-mock-feedback {
+  margin-top: 18px;
+  padding: 15px;
+  background: #151515;
+  border-radius: 8px;
+}
+
+.candidate-mock-feedback h4 {
+  color: #3ddc84;
+  margin-bottom: 8px;
+}
+
+.candidate-mock-feedback p,
+.candidate-mock-feedback strong {
+  color: #a2a2a2;
+  font-size: 12px;
+}
+
+.candidate-mock-message {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 15px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.candidate-mock-message.success {
+  color: #3ddc84;
+  background: rgba(61, 220, 132, 0.08);
+  border: 1px solid rgba(61, 220, 132, 0.2);
+}
+
+.candidate-mock-message.error {
+  color: #ff8585;
+  background: rgba(255, 133, 133, 0.08);
+  border: 1px solid rgba(255, 133, 133, 0.2);
+}
+
+.candidate-mock-message button {
+  background: transparent;
+  color: inherit;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .candidate-mock-welcome {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .candidate-mock-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .candidate-mock-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .candidate-mock-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .candidate-mock-card {
+    padding: 15px;
+  }
+
+  .candidate-mock-card-header {
+    flex-direction: column;
+  }
+
+  .candidate-mock-form-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .candidate-mock-actions {
+    flex-direction: column;
+  }
+
+  .candidate-mock-actions button {
+    width: 100%;
+  }
+}
+
+
+.candidate-mock-reschedule-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 18px;
+  background: #151515;
+  border: 1px solid #292929;
+  border-radius: 10px;
+}
+
+.candidate-mock-reschedule-form input,
+.candidate-mock-reschedule-form textarea {
+  width: 100%;
+  padding: 12px;
+  color: #f1f1f1;
+  background: #101010;
+  border: 1px solid #292929;
+  border-radius: 7px;
+  font: inherit;
+}
+
+.candidate-mock-reschedule-form input:focus,
+.candidate-mock-reschedule-form textarea:focus {
+  outline: none;
+  border-color: #3ddc84;
+}
+
+.candidate-mock-reschedule-form label {
+  color: #f1f1f1;
+  font-size: 14px;
+}
+
+.candidate-mock-actions button:disabled,
+.candidate-mock-form-footer button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

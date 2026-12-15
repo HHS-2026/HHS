@@ -11,6 +11,7 @@ import {
   MessageSquare,
   CreditCard,
   ClipboardList,
+  Video,
 } from "lucide-react";
 
 const menuItems = [
@@ -59,6 +60,11 @@ const menuItems = [
     path: "/admin/applications",
     icon: ClipboardList,
   },
+  {
+  label: "Mock Interviews",
+  path: "/admin/mock-interviews",
+  icon: Video,
+},
 ];
 
 function AdminSidebar() {
@@ -66,7 +72,7 @@ function AdminSidebar() {
   const location = useLocation();
 
   return (
-    <aside className="admin-sidebar">
+    <aside className="admin-sidebar admin-mock-sidebar">
 
       <div className="admin-brand">
         <h2>HHS</h2>

@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import Plan from "../models/Plan.js";
+import Subscription from "../models/Subscription.js";
 
 const ROLE_TO_PLAN_TYPE = {
   candidate: "Candidate",
@@ -15,6 +16,7 @@ const findFreePlanForRole = async (role) => {
   const exactFreePlan = await Plan.findOne({
     type: planType,
     title: { $regex: /^free$/i },
+     isActive: true,
   })
     .sort({ createdAt: -1 })
     .lean();
@@ -24,6 +26,7 @@ const findFreePlanForRole = async (role) => {
   return Plan.findOne({
     type: planType,
     title: { $regex: /\bfree\b/i },
+     isActive: true,
   })
     .sort({ createdAt: -1 })
     .lean();
@@ -165,6 +168,7 @@ const decodedToken = jwt.decode(token);
 };
 
 //Signup
+
 export const registerUser = async (email, password, role) => {
   const normalizedEmail = email.trim().toLowerCase();
 
@@ -179,7 +183,6 @@ export const registerUser = async (email, password, role) => {
     throw error;
   }
 
-  // Detect role (candidate/company) and find matching Free plan in subscription collection
   const [hashedPassword, freePlan] = await Promise.all([
     bcrypt.hash(password, 12),
     findFreePlanForRole(role),
@@ -187,7 +190,7 @@ export const registerUser = async (email, password, role) => {
 
   const subscriptionAssignedAt = freePlan ? new Date() : null;
 
-  // Database mein user create karna
+  // Create user first
   const user = await User.create({
     email: normalizedEmail,
     password: hashedPassword,
@@ -196,7 +199,46 @@ export const registerUser = async (email, password, role) => {
     subscriptionAssignedAt,
   });
 
-  // Password response mein return nahi karna
+  try {
+    // Candidate Free Subscription
+    if (role === "candidate" && freePlan) {
+      await Subscription.create({
+        user: user._id,
+        plan: freePlan._id,
+        payment: null,
+
+        planSnapshot: {
+          title: freePlan.title,
+          type: freePlan.type,
+          price: freePlan.price ?? 0,
+          currency: freePlan.currency || "USD",
+          billingInterval: freePlan.billingInterval || "lifetime",
+          features: freePlan.features || {},
+        },
+
+        status: "Active",
+
+        startsAt: subscriptionAssignedAt,
+        expiresAt: null,
+
+        usage: {
+          mockInterviewsUsed: 0,
+          projectsAssigned: 0,
+          internshipStartedAt: null,
+          internshipEndsAt: null,
+          weeklyCompetitionCount: 0,
+          competitionWeekStart: null,
+          dailyJobApplicationCount: 0,
+          applicationDay: null,
+        },
+      });
+    }
+  } catch (error) {
+    // Prevent an account without its required subscription
+    await User.findByIdAndDelete(user._id);
+    throw error;
+  }
+
   return {
     id: user._id.toString(),
     email: user.email,
@@ -206,6 +248,7 @@ export const registerUser = async (email, password, role) => {
     subscriptionAssignedAt,
   };
 };
+
 
 // Initialize the default admin account
 export const initializeAdmin = async () => {

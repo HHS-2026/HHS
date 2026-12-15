@@ -78,37 +78,68 @@ const parsePlanFeatures = (detail = '') => {
     .filter(Boolean)
 }
 
+
 const getPlanCardMeta = (plan) => {
-  const rawTitle = String(plan?.title || 'Candidate Plan').trim()
-  const isFree = /\bfree\b/i.test(rawTitle)
+  const rawTitle = String(plan?.title || 'Candidate Plan').trim();
+  const features = plan?.features || {};
 
-  const priceMatch = rawTitle.match(
-    /(?:\$|USD\s*|PKR\s*|Rs\.?\s*)\d+(?:[.,]\d+)?/i,
-  )
-  const displayPrice = priceMatch
-    ? priceMatch[0].trim()
-    : isFree
-      ? '$0'
-      : rawTitle
+  const isFree = Number(plan?.price || 0) === 0;
 
-  const periodMatch = rawTitle.match(
-    /\b(?:for\s+\d+\s+\w+|per\s+\w+|\/\s*(?:mo|month|yr|year)|monthly|yearly|annually)\b/i,
-  )
-  const displayPeriod = periodMatch
-    ? periodMatch[0].trim()
-    : isFree
-      ? 'forever · no credit card'
-      : 'Candidate subscription plan'
+  const billingLabels = {
+    lifetime: 'Lifetime',
+    monthly: 'Monthly',
+    two_months: 'Every 2 Months',
+    yearly: 'Yearly',
+  };
+
+  const displayPrice = `${plan?.currency || 'USD'} ${Number(
+    plan?.price || 0
+  ).toFixed(2)}`;
+
+  const displayPeriod =
+    billingLabels[plan?.billingInterval] || 'Subscription';
+
+  const featureList = [
+    {
+      label: 'Mock Interviews',
+      value: features.mockInterviewLimit ?? 0,
+    },
+    {
+      label: 'Project Assignments',
+      value: features.projectAssignmentLimit ?? 0,
+    },
+    {
+      label: 'Project Assignment Window',
+      value:
+        features.projectAssignmentWindowDays == null
+          ? 'No time window'
+          : `${features.projectAssignmentWindowDays} days`,
+    },
+    {
+      label: 'Internship Duration',
+      value: `${features.internshipDurationDays ?? 0} days`,
+    },
+    {
+      label: 'Daily Job Applications',
+      value: features.unlimitedDailyJobApplications
+        ? 'Unlimited'
+        : features.dailyJobApplicationLimit ?? 0,
+    },
+    {
+      label: 'Weekly Competitions',
+      value: features.weeklyCompetitionLimit ?? 0,
+    },
+  ];
 
   return {
     rawTitle,
     isFree,
     displayPrice,
-    isLongPriceText: !priceMatch && !isFree && displayPrice.length > 10,
     displayPeriod,
-    features: parsePlanFeatures(plan?.detail),
-  }
-}
+    features: featureList,
+  };
+};
+
 
 const getInitialSearch = (search = '') => {
   const params = new URLSearchParams(search)
@@ -744,16 +775,21 @@ const Candidates = () => {
                     </div>
                     <div className="plan-period">{meta.displayPeriod}</div>
                     <div className="plan-divider" />
-                    <ul className="plan-features" style={{ flex: 1 }}>
-                      {meta.features.map((feature, featureIndex) => (
-                        <li
-                          className="plan-feature"
-                          key={`${plan._id}-f-${featureIndex}`}
-                        >
-                          <span className="p-check">✓</span> {feature}
-                        </li>
-                      ))}
-                    </ul>
+                   
+<ul className="plan-features" style={{ flex: 1 }}>
+  {meta.features.map((feature, featureIndex) => (
+    <li
+      className="plan-feature"
+      key={`${plan._id}-f-${featureIndex}`}
+    >
+      <span className="p-check">✓</span>
+      <span>
+        <strong>{feature.label}:</strong> {feature.value}
+      </span>
+    </li>
+  ))}
+</ul>
+
                     <button
                       className={`plan-btn ${isFeatured ? 'plan-btn-solid' : 'plan-btn-outline'}`}
                       type="button"

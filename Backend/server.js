@@ -23,6 +23,7 @@ import supportRoutes from "./routes/supportRoutes.js";
 import candidateJobRoutes from "./routes/candidateJobRoutes.js";
 import recommendationRoutes from "./routes/recommendationRoutes.js";
 import { getPlans } from "./controllers/adminPlanController.js";
+import mockInterviewRoutes from "./routes/mockInterviewRoutes.js";
 
 dotenv.config();
 
@@ -61,6 +62,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/jobs", jobRoutes);
 app.use("/api/applications", applicationRoutes);
 app.use("/api/interviews", interviewRoutes);
+app.use("/api/mock-interviews", mockInterviewRoutes);
 app.use("/api/candidate-projects", candidateProjectRoutes);
 app.use("/api/messages", messageRoutes);
 app.use("/api/notifications", notificationRoutes);
@@ -68,6 +70,7 @@ app.use("/api/support", supportRoutes);
 app.use("/api/candidate/jobs", candidateJobRoutes);
 app.use("/api/recommendations", recommendationRoutes);
 app.get("/api/plans", getPlans);
+
 
 
 app.use(

@@ -8,6 +8,7 @@ import User from "../models/User.js";
 import Job from "../models/Job.js";
 import Project from "../models/Project.js";
 import Application from "../models/Application.js";
+import Subscription from "../models/Subscription.js";
 
 // Remove internal storage keys before sending company data to frontend
 const sanitizeCompany = (company) => {
@@ -729,7 +730,10 @@ export const getCandidateById = async (req, res, next) => {
 };
 
 // PATCH /api/admin/candidates/:id/assign-project
+
 export const assignProjectToCandidate = async (req, res, next) => {
+  let reservation = null;
+
   try {
     const { id } = req.params;
     const { projectId, deadline } = req.body || {};
@@ -741,7 +745,7 @@ export const assignProjectToCandidate = async (req, res, next) => {
       });
     }
 
-    if (!projectId || !mongoose.isValidObjectId(projectId)) {
+    if (!mongoose.isValidObjectId(projectId)) {
       return res.status(400).json({
         success: false,
         message: "Please select a valid project to assign.",
@@ -751,22 +755,19 @@ export const assignProjectToCandidate = async (req, res, next) => {
     if (!deadline) {
       return res.status(400).json({
         success: false,
-        message: "Please provide a deadline date and time for this project.",
+        message: "Please provide a deadline date and time.",
       });
     }
 
     const parsedDeadline = new Date(deadline);
-    if (Number.isNaN(parsedDeadline.getTime())) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid deadline date and time.",
-      });
-    }
 
-    if (parsedDeadline <= new Date()) {
+    if (
+      Number.isNaN(parsedDeadline.getTime()) ||
+      parsedDeadline <= new Date()
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Deadline must be a future date and time.",
+        message: "Deadline must be a valid future date and time.",
       });
     }
 
@@ -775,14 +776,6 @@ export const assignProjectToCandidate = async (req, res, next) => {
         .select(
           "user assignedProject assignedProjectAt assignedProjectDeadline assignedProjects"
         )
-        .populate({
-          path: "user",
-          select: "subscriptionPlan",
-          populate: {
-            path: "subscriptionPlan",
-            select: "type title",
-          },
-        })
         .lean(),
       Project.findById(projectId).lean(),
     ]);
@@ -800,8 +793,6 @@ export const assignProjectToCandidate = async (req, res, next) => {
         message: "Selected project not found.",
       });
     }
-
-    const planMeta = getCandidatePlanMeta(candidate.user);
 
     const existingEntries = Array.isArray(candidate.assignedProjects)
       ? candidate.assignedProjects.filter((item) => item?.project)
@@ -830,17 +821,97 @@ export const assignProjectToCandidate = async (req, res, next) => {
       });
     }
 
-    if (
-      planMeta.maxAssignedProjects !== null &&
-      existingEntries.length >= planMeta.maxAssignedProjects
-    ) {
-      return res.status(400).json({
+    // Find active candidate subscription
+    const now = new Date();
+
+    const subscription = await Subscription.findOne({
+      user: candidate.user,
+      status: "Active",
+      "planSnapshot.type": "Candidate",
+      startsAt: { $lte: now },
+      $or: [
+        { expiresAt: null },
+        { expiresAt: { $gt: now } },
+      ],
+    })
+      .sort({ startsAt: -1, createdAt: -1 })
+      .select("_id startsAt planSnapshot.features")
+      .lean();
+
+    if (!subscription) {
+      return res.status(403).json({
         success: false,
-        message: "A project is already assigned to this candidate.",
+        message: "No active candidate subscription found.",
       });
     }
 
-    const now = new Date();
+    const features = subscription.planSnapshot?.features || {};
+
+    const projectLimit = Number(features.projectAssignmentLimit);
+
+    if (!Number.isInteger(projectLimit) || projectLimit <= 0) {
+      return res.status(403).json({
+        success: false,
+        message: "Your current plan does not allow project assignments.",
+      });
+    }
+
+    // Check assignment window, if the plan has one
+    const windowDays = features.projectAssignmentWindowDays;
+
+    if (windowDays !== null && windowDays !== undefined) {
+      const windowEnd =
+        new Date(subscription.startsAt).getTime() +
+        Number(windowDays) * 24 * 60 * 60 * 1000;
+
+      if (
+        !Number.isFinite(windowEnd) ||
+        Number(windowDays) <= 0 ||
+        now.getTime() > windowEnd
+      ) {
+        return res.status(403).json({
+          success: false,
+          message: "Your project assignment period has expired.",
+        });
+      }
+    }
+
+    // Atomically reserve one project assignment
+    const reserved = await Subscription.findOneAndUpdate(
+      {
+        _id: subscription._id,
+        status: "Active",
+        startsAt: { $lte: now },
+        $or: [
+          { expiresAt: null },
+          { expiresAt: { $gt: now } },
+        ],
+        $expr: {
+          $lt: [
+            { $ifNull: ["$usage.projectsAssigned", 0] },
+            projectLimit,
+          ],
+        },
+      },
+      {
+        $inc: {
+          "usage.projectsAssigned": 1,
+        },
+      },
+      {
+        returnDocument: "after",
+      }
+    );
+
+    if (!reserved) {
+      return res.status(403).json({
+        success: false,
+        message: `You have reached your project assignment limit (${projectLimit}).`,
+      });
+    }
+
+    reservation = subscription._id;
+
     const nextAssignedProjects = [
       ...existingEntries.map((item) => ({
         project: item.project,
@@ -865,29 +936,24 @@ export const assignProjectToCandidate = async (req, res, next) => {
           assignedProjects: nextAssignedProjects,
         },
       },
-      { returnDocument: "after" }
+      {
+        returnDocument: "after",
+      }
     )
       .populate({
         path: "user",
-        select: "email accountStatus subscriptionPlan subscriptionAssignedAt",
-        populate: {
-          path: "subscriptionPlan",
-          select: "type title",
-        },
+        select: "email accountStatus",
       })
       .populate("assignedProject", "name level type createdAt")
       .populate("assignedProjects.project", "name level type createdAt")
       .lean();
 
     if (!updatedCandidate) {
-      return res.status(404).json({
-        success: false,
-        message: "Candidate not found.",
-      });
+      throw new Error("Candidate project assignment failed.");
     }
 
-    const updatedPlanMeta = getCandidatePlanMeta(updatedCandidate.user);
-    const assignedProjects = normalizeAssignedProjects(updatedCandidate);
+    // Assignment succeeded; do not release reservation.
+    reservation = null;
 
     return res.status(200).json({
       success: true,
@@ -896,17 +962,29 @@ export const assignProjectToCandidate = async (req, res, next) => {
         ...updatedCandidate,
         fullName: `${updatedCandidate.firstName || ""} ${updatedCandidate.lastName || ""}`.trim(),
         email: updatedCandidate.user?.email || "",
-        profileCompleteness: isCandidateProfileComplete(updatedCandidate)
-          ? "complete"
-          : "incomplete",
-        assignedProjects,
-        ...updatedPlanMeta,
+        assignedProjects: normalizeAssignedProjects(updatedCandidate),
       },
     });
   } catch (error) {
+    // Release reserved usage if candidate update failed
+    if (reservation) {
+      await Subscription.updateOne(
+        {
+          _id: reservation,
+          "usage.projectsAssigned": { $gt: 0 },
+        },
+        {
+          $inc: {
+            "usage.projectsAssigned": -1,
+          },
+        }
+      ).catch(() => {});
+    }
+
     next(error);
   }
 };
+
 
 
 // GET /api/admin/jobs

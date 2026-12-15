@@ -87,29 +87,46 @@ const parsePlanFeatures = (detail = "") => {
 
 const extractPlanMeta = (plan) => {
   if (!plan) return null;
+
   const title = String(plan.title || "Candidate Plan").trim();
   const isFree = /\bfree\b/i.test(title);
 
-  const priceMatch = title.match(
-    /(?:\$|USD\s*|PKR\s*|Rs\.?\s*)\d+(?:[.,]\d+)?/i
-  );
-  const price = priceMatch ? priceMatch[0].trim() : isFree ? "$0" : "";
+  const features = plan.features || {};
 
-  const periodMatch = title.match(
-    /\b(?:for\s+\d+\s+\w+|per\s+\w+|\/\s*(?:mo|month|yr|year)|monthly|yearly|annually)\b/i
-  );
-  const period = periodMatch
-    ? periodMatch[0].trim()
-    : isFree
-      ? "Free Membership"
-      : "Candidate Subscription";
+  const billingLabels = {
+    lifetime: "Lifetime",
+    monthly: "Monthly",
+    two_months: "Every 2 Months",
+    yearly: "Yearly",
+  };
+
+  const price = `${plan.currency || "USD"} ${Number(
+    plan.price || 0
+  ).toFixed(2)}`;
+
+  const featureList = [
+    `Mock Interviews: ${features.mockInterviewLimit ?? 0}`,
+    `Project Assignments: ${features.projectAssignmentLimit ?? 0}`,
+    `Project Assignment Window: ${
+      features.projectAssignmentWindowDays == null
+        ? "No time window"
+        : `${features.projectAssignmentWindowDays} days`
+    }`,
+    `Internship Duration: ${features.internshipDurationDays ?? 0} days`,
+    `Daily Job Applications: ${
+      features.unlimitedDailyJobApplications
+        ? "Unlimited"
+        : features.dailyJobApplicationLimit ?? 0
+    }`,
+    `Weekly Competitions: ${features.weeklyCompetitionLimit ?? 0}`,
+  ];
 
   return {
     title,
     isFree,
     price,
-    period,
-    features: parsePlanFeatures(plan.detail),
+    period: billingLabels[plan.billingInterval] || "Subscription",
+    features: featureList,
     rawDetail: String(plan.detail || "").trim(),
   };
 };
@@ -203,9 +220,9 @@ function CandidatePaymentPage() {
           resolved = sorted.find((p) => p._id === urlPlanId) || null;
         }
 
-        if (!resolved && stored?._id) {
-          resolved = sorted.find((p) => p._id === stored._id) || stored;
-        }
+       if (!resolved && stored?._id) {
+  resolved = sorted.find((p) => p._id === stored._id) || null;
+}
 
         if (!resolved && currentMembershipPlanId) {
           resolved =

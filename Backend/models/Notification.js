@@ -50,7 +50,7 @@ const notificationSchema = new Schema(
     relatedEntity: {
       entityType: {
         type: String,
-        enum: ["application", "job", "conversation", "announcement","interview",],
+        enum: ["application", "job", "conversation", "announcement","interview","mockInterview",],
         default: null,
       },
       entityId: {

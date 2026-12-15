@@ -48,6 +48,11 @@ import JobDetailsPage from "./features/candidate/pages/JobDetailsPage";
 import CompanyApplicationsPage from "./features/Companies/Applications/pages/CompanyApplicationsPage";
 import CandidateRecommendationsPage from "./features/candidate/pages/CandidateRecommendationsPage";
 import CandidatePaymentPage from "./features/candidate/pages/CandidatePaymentPage";
+import CandidateLayout from "./features/candidate/layout/CandidateLayout";
+import CandidateMockInterviewsPage from "./features/candidate/pages/CandidateMockInterviewsPage";
+import AdminMockInterviewsPage from "./features/admin/pages/AdminMockInterviewsPage";
+
+
 function ScrollToHash() {
   const { pathname, hash } = useLocation();
 
@@ -171,6 +176,17 @@ function App() {
         />
 
         <Route
+  path={ROUTES.candidateMockInterviews}
+  element={
+    <ProtectedRoute allowedRole="candidate">
+      <CandidateLayout>
+        <CandidateMockInterviewsPage />
+      </CandidateLayout>
+    </ProtectedRoute>
+  }
+/>
+
+        <Route
           path="/candidate/dashboard/messages"
           element={
             <ProtectedRoute allowedRole="candidate">
@@ -202,7 +218,9 @@ function App() {
   path={ROUTES.candidateJobs}
   element={
     <ProtectedRoute allowedRole="candidate">
-      <CandidateJobsPage />
+      <CandidateLayout>
+        <CandidateJobsPage />
+      </CandidateLayout>
     </ProtectedRoute>
   }
 />
@@ -222,7 +240,9 @@ function App() {
   path={ROUTES.candidateRecommendations}
   element={
     <ProtectedRoute allowedRole="candidate">
-      <CandidateRecommendationsPage />
+      <CandidateLayout>
+        <CandidateRecommendationsPage />
+      </CandidateLayout>
     </ProtectedRoute>
   }
 />
@@ -232,7 +252,9 @@ function App() {
   path={ROUTES.candidateApplications}
   element={
     <ProtectedRoute allowedRole="candidate">
-      <MyApplicationsPage />
+      <CandidateLayout>
+        <MyApplicationsPage />
+      </CandidateLayout>
     </ProtectedRoute>
   }
 />
@@ -371,6 +393,16 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        {/* Admin Mock Interviews */}
+<Route
+  path="/admin/mock-interviews"
+  element={
+    <ProtectedRoute allowedRole="admin">
+      <AdminMockInterviewsPage />
+    </ProtectedRoute>
+  }
+/>
 
 {/* Admin Projects */}
 <Route

@@ -4,6 +4,13 @@ const { Schema, model, models } = mongoose;
 
 export const PLAN_TYPES = ["Candidate", "Companies"];
 
+export const BILLING_INTERVALS = [
+  "lifetime",
+  "monthly",
+  "two_months",
+  "yearly",
+];
+
 const planSchema = new Schema(
   {
     type: {
@@ -25,6 +32,68 @@ const planSchema = new Schema(
       type: String,
       required: [true, "Plan detail is required."],
       trim: true,
+    },
+       // Pricing information
+    price: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 0,
+    },
+    currency: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      enum: ["USD"],
+      default: "USD",
+    },
+    billingInterval: {
+      type: String,
+      enum: BILLING_INTERVALS,
+      default: "lifetime",
+    },
+
+    // Plan features and limits
+    features: {
+      mockInterviewLimit: {
+        type: Number,
+        min: 0,
+        default: 0,
+      },
+      projectAssignmentLimit: {
+        type: Number,
+        min: 0,
+        default: 0,
+      },
+      projectAssignmentWindowDays: {
+        type: Number,
+        min: 0,
+        default: null,
+      },
+      internshipDurationDays: {
+        type: Number,
+        min: 0,
+        default: 0,
+      },
+      dailyJobApplicationLimit: {
+        type: Number,
+        min: 0,
+        default: null,
+      },
+      unlimitedDailyJobApplications: {
+        type: Boolean,
+        default: false,
+      },
+      weeklyCompetitionLimit: {
+        type: Number,
+        min: 0,
+        default: 0,
+      },
+    },
+
+    isActive: {
+      type: Boolean,
+      default: true,
     },
     createdBy: {
       type: Schema.Types.ObjectId,

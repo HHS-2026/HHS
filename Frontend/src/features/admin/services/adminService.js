@@ -344,3 +344,55 @@ export const getAdminApplications = async (params = {}) => {
     `/applications${query ? `?${query}` : ""}`
   );
 };
+
+
+// =====================================
+// Admin Mock Interview Management APIs
+// =====================================
+
+// Get candidate mock interview requests
+export const getMockInterviewRequests = async (status = "Pending") => {
+  const query = new URLSearchParams({ status }).toString();
+
+  return adminRequest(`/mock-interviews/requests?${query}`);
+};
+
+// Get all mock interviews
+export const getAllMockInterviews = async (status = "All") => {
+  const query = new URLSearchParams({ status }).toString();
+
+  return adminRequest(`/mock-interviews?${query}`);
+};
+
+// Approve or reject a candidate request
+export const reviewMockInterviewRequest = async (
+  interviewId,
+  data
+) => {
+  return adminRequest(`/mock-interviews/${interviewId}/review`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+};
+
+// Update, reschedule, complete or cancel an interview
+export const updateMockInterview = async (
+  interviewId,
+  data
+) => {
+  return adminRequest(`/mock-interviews/${interviewId}`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+};
+
+// Submit feedback for a completed interview
+export const submitMockInterviewFeedback = async (
+  interviewId,
+  data
+) => {
+  return adminRequest(`/mock-interviews/${interviewId}/feedback`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+};

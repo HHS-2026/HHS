@@ -49,6 +49,13 @@ import {
   protect,
   authorizeRoles,
 } from "../middleware/authMiddleware.js";
+import {
+  getMockInterviewRequests,
+  reviewMockInterviewRequest,
+  getAllMockInterviews,
+  updateMockInterview,
+  submitMockInterviewFeedback,
+} from "../controllers/mockInterviewController.js";
 
 const router = express.Router();
 
@@ -130,6 +137,32 @@ router.get("/plans/:id", getPlanById);
 router.post("/plans", createPlan);
 router.put("/plans/:id", updatePlan);
 router.delete("/plans/:id", deletePlan);
+
+// Mock Interview Management
+router.get(
+  "/mock-interviews/requests",
+  getMockInterviewRequests
+);
+
+router.patch(
+  "/mock-interviews/:id/review",
+  reviewMockInterviewRequest
+);
+
+router.get(
+  "/mock-interviews",
+  getAllMockInterviews
+);
+
+router.patch(
+  "/mock-interviews/:id",
+  updateMockInterview
+);
+
+router.patch(
+  "/mock-interviews/:id/feedback",
+  submitMockInterviewFeedback
+);
 
 // Application Management
 router.get("/applications", getAdminApplications);
