@@ -5,12 +5,48 @@ import Candidate from "../models/Candidate.js";
 import Company from "../models/Company.js";
 import Plan from "../models/Plan.js";
 import User from "../models/User.js";
+import Subscription from "../models/Subscription.js";
 
 const normalizeStatus = (rawStatus) => {
   const s = String(rawStatus || "Pending").trim().toLowerCase();
   if (s === "approved") return "Approved";
   if (s === "rejected") return "Rejected";
   return "Pending";
+};
+
+const calculateSubscriptionExpiry = (startsAt, billingInterval) => {
+  const expiry = new Date(startsAt);
+
+  if (billingInterval === "lifetime") {
+    return null;
+  }
+
+  const monthsToAdd = {
+    monthly: 1,
+    two_months: 2,
+    yearly: 12,
+  }[billingInterval];
+
+  if (!monthsToAdd) {
+    throw new Error("Invalid subscription billing interval.");
+  }
+
+  const originalDay = expiry.getUTCDate();
+
+  expiry.setUTCDate(1);
+  expiry.setUTCMonth(expiry.getUTCMonth() + monthsToAdd);
+
+  const lastDay = new Date(
+    Date.UTC(
+      expiry.getUTCFullYear(),
+      expiry.getUTCMonth() + 1,
+      0
+    )
+  ).getUTCDate();
+
+  expiry.setUTCDate(Math.min(originalDay, lastDay));
+
+  return expiry;
 };
 
 const formatAdminPayment = (
@@ -196,75 +232,145 @@ export const updateAdminPaymentStatus = async (req, res, next) => {
     await payment.save();
 
     // Sync active subscriptionPlan on User (supports both Candidate & Companies)
-    if (payment.user) {
-      const userDoc = await User.findById(payment.user).select("role").lean();
-      const isCompany =
-        payment.payerRole === "company" || userDoc?.role === "company";
-      const targetPlanType = isCompany ? "Companies" : "Candidate";
+    // Activate subscription after payment approval
+if (payment.user && nextStatus === "Approved") {
+  const userDoc = await User.findById(payment.user)
+    .select("role")
+    .lean();
 
-      if (nextStatus === "Approved") {
-        let targetPlan = null;
+  const isCompany =
+    payment.payerRole === "company" || userDoc?.role === "company";
 
-        if (payment.plan) {
-          targetPlan = await Plan.findById(payment.plan).select("_id").lean();
-        }
+  const targetPlanType = isCompany ? "Companies" : "Candidate";
 
-        if (!targetPlan && payment.planTitle) {
-          const escapedTitle = payment.planTitle.replace(
-            /[.*+?^${}()|[\]\\]/g,
-            "\\$&"
-          );
-          targetPlan = await Plan.findOne({
-            type: targetPlanType,
-            title: { $regex: `^${escapedTitle}$`, $options: "i" },
-          })
-            .select("_id")
-            .lean();
-        }
+  let targetPlan = null;
 
-        if (targetPlan?._id) {
-          await User.findByIdAndUpdate(payment.user, {
-            $set: {
-              subscriptionPlan: targetPlan._id,
-              subscriptionAssignedAt: new Date(),
-            },
-          });
-        }
-      } else if (previousStatus === "Approved" && nextStatus === "Rejected") {
-        const otherApproved = await Payment.findOne({
-          _id: { $ne: payment._id },
-          user: payment.user,
-          status: { $in: ["Approved", "approved"] },
-        })
-          .sort({ reviewedAt: -1, createdAt: -1 })
-          .lean();
+  if (payment.plan) {
+    targetPlan = await Plan.findById(payment.plan).lean();
+  }
 
-        let fallbackPlan = null;
+  if (!targetPlan && payment.planTitle) {
+    const escapedTitle = payment.planTitle.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
 
-        if (otherApproved?.plan) {
-          fallbackPlan = await Plan.findById(otherApproved.plan)
-            .select("_id")
-            .lean();
-        }
+    targetPlan = await Plan.findOne({
+      type: targetPlanType,
+      title: { $regex: `^${escapedTitle}$`, $options: "i" },
+    }).lean();
+  }
 
-        if (!fallbackPlan) {
-          fallbackPlan = await Plan.findOne({
-            type: targetPlanType,
-            title: { $regex: /\bfree\b/i },
-          })
-            .sort({ createdAt: -1 })
-            .select("_id")
-            .lean();
-        }
+  if (!targetPlan) {
+    throw new Error("Selected subscription plan not found.");
+  }
 
-        await User.findByIdAndUpdate(payment.user, {
-          $set: {
-            subscriptionPlan: fallbackPlan?._id || null,
-            subscriptionAssignedAt: fallbackPlan?._id ? new Date() : null,
-          },
-        });
+  if (targetPlan.type !== targetPlanType) {
+    throw new Error("Selected plan does not match the user's account type.");
+  }
+
+  const startsAt = new Date();
+
+  const expiresAt = calculateSubscriptionExpiry(
+    startsAt,
+    targetPlan.billingInterval
+  );
+
+  // Check whether this payment already has a subscription.
+  let existingSubscription = await Subscription.findOne({
+    payment: payment._id,
+  });
+
+  // Avoid resetting usage when the same payment is approved again.
+  if (
+    !existingSubscription ||
+    existingSubscription.status !== "Active"
+  ) {
+    // Expire previous active subscriptions for this user.
+    await Subscription.updateMany(
+      {
+        user: payment.user,
+        status: "Active",
+      },
+      {
+        $set: {
+          status: "Expired",
+        },
       }
+    );
+
+    const features = {
+      mockInterviewLimit:
+        targetPlan.features?.mockInterviewLimit ?? 0,
+
+      projectAssignmentLimit:
+        targetPlan.features?.projectAssignmentLimit ?? 0,
+
+      projectAssignmentWindowDays:
+        targetPlan.features?.projectAssignmentWindowDays ?? null,
+
+      internshipDurationDays:
+        targetPlan.features?.internshipDurationDays ?? 0,
+
+      dailyJobApplicationLimit:
+        targetPlan.features?.dailyJobApplicationLimit ?? null,
+
+      unlimitedDailyJobApplications:
+        targetPlan.features?.unlimitedDailyJobApplications ?? false,
+
+      weeklyCompetitionLimit:
+        targetPlan.features?.weeklyCompetitionLimit ?? 0,
+    };
+
+    const planSnapshot = {
+      title: targetPlan.title,
+      type: targetPlan.type,
+      price: targetPlan.price,
+      currency: targetPlan.currency,
+      billingInterval: targetPlan.billingInterval,
+      features,
+    };
+
+    if (existingSubscription) {
+      existingSubscription.plan = targetPlan._id;
+      existingSubscription.status = "Active";
+      existingSubscription.startsAt = startsAt;
+      existingSubscription.expiresAt = expiresAt;
+      existingSubscription.planSnapshot = planSnapshot;
+
+      existingSubscription.usage = {
+        mockInterviewsUsed: 0,
+        projectsAssigned: 0,
+        internshipStartedAt: null,
+        internshipEndsAt: null,
+        weeklyCompetitionCount: 0,
+        competitionWeekStart: null,
+        dailyJobApplicationCount: 0,
+        applicationDay: null,
+      };
+
+      await existingSubscription.save();
+    } else {
+      await Subscription.create({
+        user: payment.user,
+        plan: targetPlan._id,
+        payment: payment._id,
+        planSnapshot,
+        status: "Active",
+        startsAt,
+        expiresAt,
+      });
     }
+  }
+
+  // Keep User's assigned plan synchronized.
+  await User.findByIdAndUpdate(payment.user, {
+    $set: {
+      subscriptionPlan: targetPlan._id,
+      subscriptionAssignedAt: startsAt,
+    },
+  });
+}
 
     const populated = await Payment.findById(payment._id)
       .populate("user", "email role accountStatus subscriptionPlan")
@@ -299,3 +405,174 @@ export const updateAdminPaymentStatus = async (req, res, next) => {
     next(error);
   }
 };
+
+// POST /api/admin/payments/:id/activate-subscription
+export const activateApprovedPaymentSubscription = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid payment ID.",
+      });
+    }
+
+    const payment = await Payment.findById(id);
+
+    if (!payment) {
+      return res.status(404).json({
+        success: false,
+        message: "Payment proof record not found.",
+      });
+    }
+
+    if (normalizeStatus(payment.status) !== "Approved") {
+      return res.status(400).json({
+        success: false,
+        message: "Only approved payments can activate subscriptions.",
+      });
+    }
+
+    if (!payment.user || !payment.plan) {
+      return res.status(400).json({
+        success: false,
+        message: "Payment user or plan reference is missing.",
+      });
+    }
+
+    const userDoc = await User.findById(payment.user)
+      .select("role")
+      .lean();
+
+    if (
+      !userDoc ||
+      userDoc.role !== "candidate" ||
+      payment.payerRole !== "candidate"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "This endpoint supports candidate subscriptions only.",
+      });
+    }
+
+    const targetPlan = await Plan.findById(payment.plan).lean();
+
+    if (!targetPlan || targetPlan.type !== "Candidate") {
+      return res.status(404).json({
+        success: false,
+        message: "Candidate subscription plan not found.",
+      });
+    }
+
+    const dailyLimit = targetPlan.features?.dailyJobApplicationLimit;
+    const unlimited = targetPlan.features?.unlimitedDailyJobApplications;
+
+    if (
+      unlimited !== true &&
+      (!Number.isInteger(dailyLimit) || dailyLimit <= 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "The plan's daily job application limit is invalid.",
+      });
+    }
+
+    let existingSubscription = await Subscription.findOne({
+      payment: payment._id,
+    });
+
+    if (existingSubscription?.status === "Active") {
+      return res.status(200).json({
+        success: true,
+        message: "Subscription is already active.",
+        data: existingSubscription,
+      });
+    }
+
+    const startsAt = new Date();
+    const expiresAt = calculateSubscriptionExpiry(
+      startsAt,
+      targetPlan.billingInterval
+    );
+
+    const features = {
+      mockInterviewLimit: targetPlan.features?.mockInterviewLimit ?? 0,
+      projectAssignmentLimit: targetPlan.features?.projectAssignmentLimit ?? 0,
+      projectAssignmentWindowDays:
+        targetPlan.features?.projectAssignmentWindowDays ?? null,
+      internshipDurationDays:
+        targetPlan.features?.internshipDurationDays ?? 0,
+      dailyJobApplicationLimit: dailyLimit ?? null,
+      unlimitedDailyJobApplications: unlimited ?? false,
+      weeklyCompetitionLimit:
+        targetPlan.features?.weeklyCompetitionLimit ?? 0,
+    };
+
+    const planSnapshot = {
+      title: targetPlan.title,
+      type: targetPlan.type,
+      price: targetPlan.price,
+      currency: targetPlan.currency,
+      billingInterval: targetPlan.billingInterval,
+      features,
+    };
+
+    // Expire the previous active subscription.
+    await Subscription.updateMany(
+      {
+        user: payment.user,
+        status: "Active",
+      },
+      {
+        $set: { status: "Expired" },
+      }
+    );
+
+    if (existingSubscription) {
+      existingSubscription.plan = targetPlan._id;
+      existingSubscription.status = "Active";
+      existingSubscription.startsAt = startsAt;
+      existingSubscription.expiresAt = expiresAt;
+      existingSubscription.planSnapshot = planSnapshot;
+      existingSubscription.usage = {
+        mockInterviewsUsed: 0,
+        projectsAssigned: 0,
+        internshipStartedAt: null,
+        internshipEndsAt: null,
+        weeklyCompetitionCount: 0,
+        competitionWeekStart: null,
+        dailyJobApplicationCount: 0,
+        applicationDay: null,
+      };
+
+      await existingSubscription.save();
+    } else {
+      existingSubscription = await Subscription.create({
+        user: payment.user,
+        plan: targetPlan._id,
+        payment: payment._id,
+        planSnapshot,
+        status: "Active",
+        startsAt,
+        expiresAt,
+      });
+    }
+
+    await User.findByIdAndUpdate(payment.user, {
+      $set: {
+        subscriptionPlan: targetPlan._id,
+        subscriptionAssignedAt: startsAt,
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Approved candidate subscription activated successfully.",
+      data: existingSubscription,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+

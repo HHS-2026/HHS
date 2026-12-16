@@ -46,6 +46,7 @@ import {
 import {
   getAllAdminPayments,
   updateAdminPaymentStatus,
+  activateApprovedPaymentSubscription,
 } from "../controllers/adminPaymentController.js";
 
 import { analyzeCandidateProfile } from "../controllers/adminAiController.js";
@@ -172,6 +173,10 @@ router.patch(
 // Payment Proof Management
 router.get("/payments", getAllAdminPayments);
 router.patch("/payments/:id/status", updateAdminPaymentStatus);
+router.post(
+  "/payments/:id/activate-subscription",
+  activateApprovedPaymentSubscription
+);
 
 // Application Management
 router.get("/applications", getAdminApplications);
