@@ -9,6 +9,8 @@ import Job from "../models/Job.js";
 import Project from "../models/Project.js";
 import Application from "../models/Application.js";
 import Subscription from "../models/Subscription.js";
+import Notification from "../models/Notification.js";
+import { emitToUser } from "../socket/socketServer.js";
 
 // Remove internal storage keys before sending company data to frontend
 const sanitizeCompany = (company) => {
@@ -955,6 +957,42 @@ export const assignProjectToCandidate = async (req, res, next) => {
     // Assignment succeeded; do not release reservation.
     reservation = null;
 
+    if (candidate.user) {
+      try {
+        const deadlineLabel = parsedDeadline.toLocaleString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true,
+        });
+
+        const createdNotification = await Notification.create({
+          recipient: candidate.user,
+          recipientRole: "candidate",
+          type: "project_assigned",
+          title: "New Project Assigned",
+          message: `Admin assigned you a new project "${project.name}" (Deadline: ${deadlineLabel}).`,
+          relatedEntity: {
+            entityType: "project",
+            entityId: project._id,
+          },
+        });
+
+        emitToUser(
+          candidate.user,
+          "notification:new",
+          createdNotification.toObject()
+        );
+      } catch (notificationError) {
+        console.error(
+          "Project assignment notification failed:",
+          notificationError
+        );
+      }
+    }
+
     return res.status(200).json({
       success: true,
       message: `Project "${project.name}" assigned successfully.`,
@@ -1239,7 +1277,7 @@ export const addProjectSubmissionFeedback = async (req, res, next) => {
       _id: candidateId,
       "assignedProjects.project": projectId,
     })
-      .select("assignedProjects")
+      .select("user assignedProjects")
       .lean();
 
     if (!candidate) {
@@ -1298,6 +1336,42 @@ export const addProjectSubmissionFeedback = async (req, res, next) => {
           updatedByEmail: fb.updatedBy?.email || "Admin",
         }
       : null;
+
+    if (candidate.user) {
+      try {
+        const projectDoc = await Project.findById(projectId)
+          .select("name")
+          .lean();
+        const projectTitle = projectDoc?.name || "your submitted project";
+        const snippet =
+          comment.length > 140 ? `${comment.slice(0, 137)}...` : comment;
+
+        const createdNotification = await Notification.create({
+          recipient: candidate.user,
+          recipientRole: "candidate",
+          type: "project_feedback",
+          title: hadFeedback
+            ? "Project Feedback Updated"
+            : "Project Feedback Received",
+          message: `Admin reviewed "${projectTitle}": "${snippet}"`,
+          relatedEntity: {
+            entityType: "project",
+            entityId: projectId,
+          },
+        });
+
+        emitToUser(
+          candidate.user,
+          "notification:new",
+          createdNotification.toObject()
+        );
+      } catch (notificationError) {
+        console.error(
+          "Project feedback notification failed:",
+          notificationError
+        );
+      }
+    }
 
     return res.status(200).json({
       success: true,

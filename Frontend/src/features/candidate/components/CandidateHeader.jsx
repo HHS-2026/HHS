@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { ROUTES } from "../../../routes";
+import CandidateNotificationBell from "./CandidateNotificationBell";
 import "./CandidateDashboard.css";
 
 const pageTitles = {
@@ -28,6 +29,8 @@ function CandidateHeader() {
       </div>
 
       <div className="candidate-header-actions">
+        <CandidateNotificationBell />
+
         <button
           className="candidate-complete-profile-btn"
           onClick={() => navigate(ROUTES.candidateProfile)}
