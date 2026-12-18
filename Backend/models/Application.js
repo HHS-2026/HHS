@@ -56,6 +56,11 @@ const applicationSchema = new Schema(
       type: Date,
       default: null,
     },
+        // Tracks whether this application has consumed the company's shortlist quota
+    shortlistQuotaConsumed: {
+      type: Boolean,
+      default: false,
+    },
 
     // Feedback shared by the company with the candidate
     feedback: {

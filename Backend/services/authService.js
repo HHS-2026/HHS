@@ -201,7 +201,8 @@ export const registerUser = async (email, password, role) => {
 
   try {
     // Candidate Free Subscription
-    if (role === "candidate" && freePlan) {
+   // Candidate and Company Free Subscription
+if (freePlan) {
       await Subscription.create({
         user: user._id,
         plan: freePlan._id,
@@ -230,6 +231,10 @@ export const registerUser = async (email, password, role) => {
           competitionWeekStart: null,
           dailyJobApplicationCount: 0,
           applicationDay: null,
+
+          companyInterviewsUsed: 0,
+  jobDisplaysUsed: 0,
+  candidateShortlistsUsed: 0,
         },
       });
     }

@@ -5,6 +5,7 @@ const { Schema } = mongoose;
 
 const subscriptionFeaturesSchema = new Schema(
   {
+    // Candidate limits
     mockInterviewLimit: {
       type: Number,
       default: 0,
@@ -35,6 +36,27 @@ const subscriptionFeaturesSchema = new Schema(
       default: false,
     },
     weeklyCompetitionLimit: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    // Company limits
+    companyInterviewLimit: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    jobDisplayLimit: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    unlimitedJobDisplays: {
+      type: Boolean,
+      default: false,
+    },
+    candidateShortlistLimit: {
       type: Number,
       default: 0,
       min: 0,
@@ -116,48 +138,59 @@ const subscriptionSchema = new Schema(
     },
 
     usage: {
+      // Candidate usage
       mockInterviewsUsed: {
         type: Number,
         default: 0,
         min: 0,
       },
-
       projectsAssigned: {
         type: Number,
         default: 0,
         min: 0,
       },
-
       internshipStartedAt: {
         type: Date,
         default: null,
       },
-
       internshipEndsAt: {
         type: Date,
         default: null,
       },
-
       weeklyCompetitionCount: {
         type: Number,
         default: 0,
         min: 0,
       },
-
       competitionWeekStart: {
         type: Date,
         default: null,
       },
-
       dailyJobApplicationCount: {
         type: Number,
         default: 0,
         min: 0,
       },
-
       applicationDay: {
         type: String,
         default: null,
+      },
+
+      // Company usage
+      companyInterviewsUsed: {
+        type: Number,
+        default: 0,
+        min: 0,
+      },
+      jobDisplaysUsed: {
+        type: Number,
+        default: 0,
+        min: 0,
+      },
+      candidateShortlistsUsed: {
+        type: Number,
+        default: 0,
+        min: 0,
       },
     },
   },

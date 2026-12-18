@@ -1,3 +1,4 @@
+
 import { PLAN_TYPES, BILLING_INTERVALS } from "../models/Plan.js";
 
 export const validatePlanPayload = (body) => {
@@ -13,28 +14,52 @@ export const validatePlanPayload = (body) => {
     body?.billingInterval || "lifetime"
   ).trim();
 
- const rawFeatures =
-  body?.features &&
-  typeof body.features === "object" &&
-  !Array.isArray(body.features)
-    ? body.features
-    : {};
+  const rawFeatures =
+    body?.features &&
+    typeof body.features === "object" &&
+    !Array.isArray(body.features)
+      ? body.features
+      : {};
 
   const features = {
+    // Candidate features
     mockInterviewLimit: Number(rawFeatures.mockInterviewLimit ?? 0),
     projectAssignmentLimit: Number(rawFeatures.projectAssignmentLimit ?? 0),
+
     projectAssignmentWindowDays:
       rawFeatures.projectAssignmentWindowDays == null
         ? null
         : Number(rawFeatures.projectAssignmentWindowDays),
-    internshipDurationDays: Number(rawFeatures.internshipDurationDays ?? 0),
+
+    internshipDurationDays: Number(
+      rawFeatures.internshipDurationDays ?? 0
+    ),
+
     dailyJobApplicationLimit:
       rawFeatures.dailyJobApplicationLimit == null
         ? null
         : Number(rawFeatures.dailyJobApplicationLimit),
+
     unlimitedDailyJobApplications:
       rawFeatures.unlimitedDailyJobApplications === true,
-    weeklyCompetitionLimit: Number(rawFeatures.weeklyCompetitionLimit ?? 0),
+
+    weeklyCompetitionLimit: Number(
+      rawFeatures.weeklyCompetitionLimit ?? 0
+    ),
+
+    // Company features
+    companyInterviewLimit: Number(
+      rawFeatures.companyInterviewLimit ?? 0
+    ),
+
+    jobDisplayLimit: Number(rawFeatures.jobDisplayLimit ?? 0),
+
+    unlimitedJobDisplays:
+      rawFeatures.unlimitedJobDisplays === true,
+
+    candidateShortlistLimit: Number(
+      rawFeatures.candidateShortlistLimit ?? 0
+    ),
   };
 
   const isActive = body?.isActive !== false;
@@ -69,9 +94,9 @@ export const validatePlanPayload = (body) => {
 
   for (const [key, value] of Object.entries(features)) {
     if (typeof value === "number" && value !== null) {
-     if (!Number.isInteger(value) || value < 0) {
-  errors.push(`${key} must be a valid non-negative integer.`);
-}
+      if (!Number.isInteger(value) || value < 0) {
+        errors.push(`${key} must be a valid non-negative integer.`);
+      }
     }
   }
 
@@ -81,6 +106,15 @@ export const validatePlanPayload = (body) => {
   ) {
     errors.push(
       "Unlimited daily applications must not have a numeric daily limit."
+    );
+  }
+
+  if (
+    features.unlimitedJobDisplays &&
+    features.jobDisplayLimit !== 0
+  ) {
+    errors.push(
+      "Unlimited job displays must have a job display limit of 0."
     );
   }
 
@@ -98,4 +132,3 @@ export const validatePlanPayload = (body) => {
     },
   };
 };
-

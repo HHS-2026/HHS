@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const { Schema, model, models } = mongoose;
@@ -33,7 +34,6 @@ const planSchema = new Schema(
       required: [true, "Plan detail is required."],
       trim: true,
     },
-       // Pricing information
     price: {
       type: Number,
       required: true,
@@ -53,8 +53,8 @@ const planSchema = new Schema(
       default: "lifetime",
     },
 
-    // Plan features and limits
     features: {
+      // Candidate limits
       mockInterviewLimit: {
         type: Number,
         min: 0,
@@ -85,6 +85,27 @@ const planSchema = new Schema(
         default: false,
       },
       weeklyCompetitionLimit: {
+        type: Number,
+        min: 0,
+        default: 0,
+      },
+
+      // Company limits
+      companyInterviewLimit: {
+        type: Number,
+        min: 0,
+        default: 0,
+      },
+      jobDisplayLimit: {
+        type: Number,
+        min: 0,
+        default: 0,
+      },
+      unlimitedJobDisplays: {
+        type: Boolean,
+        default: false,
+      },
+      candidateShortlistLimit: {
         type: Number,
         min: 0,
         default: 0,
