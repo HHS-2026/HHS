@@ -1,0 +1,68 @@
+import { io } from "socket.io-client";
+
+const SOCKET_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api"
+).replace(/\/api\/?$/, "");
+
+let socketInstance = null;
+let activeToken = null;
+const notificationListeners = new Set();
+
+function ensureSocketConnected() {
+  const token = sessionStorage.getItem("token");
+  if (!token) {
+    disconnectNotificationSocket();
+    return null;
+  }
+
+  if (socketInstance && activeToken === token) {
+    return socketInstance;
+  }
+
+  if (socketInstance) {
+    socketInstance.disconnect();
+    socketInstance = null;
+  }
+
+  activeToken = token;
+  socketInstance = io(SOCKET_URL, {
+    auth: { token },
+    transports: ["websocket", "polling"],
+    reconnection: true,
+    reconnectionAttempts: 10,
+    reconnectionDelay: 1500,
+  });
+
+  socketInstance.on("notification:new", (notification) => {
+    notificationListeners.forEach((listener) => {
+      try {
+        listener(notification);
+      } catch (err) {
+        console.error("Notification listener error:", err);
+      }
+    });
+
+    window.dispatchEvent(
+      new CustomEvent("hhs:notification", { detail: notification })
+    );
+  });
+
+  return socketInstance;
+}
+
+export function subscribeToRealtimeNotifications(listener) {
+  notificationListeners.add(listener);
+  ensureSocketConnected();
+
+  return () => {
+    notificationListeners.delete(listener);
+  };
+}
+
+export function disconnectNotificationSocket() {
+  if (socketInstance) {
+    socketInstance.disconnect();
+    socketInstance = null;
+  }
+  activeToken = null;
+}

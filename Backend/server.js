@@ -1,5 +1,6 @@
 
 import express from "express";
+import http from "http";
 import dotenv from "dotenv";
 import cors from "cors";
 import helmet from "helmet";
@@ -24,6 +25,7 @@ import candidateJobRoutes from "./routes/candidateJobRoutes.js";
 import recommendationRoutes from "./routes/recommendationRoutes.js";
 import { getPlans } from "./controllers/adminPlanController.js";
 import mockInterviewRoutes from "./routes/mockInterviewRoutes.js";
+import { initSocketServer } from "./socket/socketServer.js";
 
 dotenv.config();
 
@@ -146,7 +148,10 @@ const startServer = async () => {
     await initializeAdmin();
 
 
-    app.listen(PORT, () => {
+    const httpServer = http.createServer(app);
+    initSocketServer(httpServer);
+
+    httpServer.listen(PORT, () => {
       console.log(`HHS backend running on port ${PORT}`);
     });
   } catch (error) {
