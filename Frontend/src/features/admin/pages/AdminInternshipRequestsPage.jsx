@@ -235,15 +235,14 @@ const AdminInternshipRequestsPage = () => {
       request?.subscription?.planSnapshot?.title || "N/A"
     );
   };
+return (
+  <div className="admin-layout">
+    <AdminSidebar />
 
-  return (
-    <div className="admin-shortlist-page">
-      <AdminSidebar />
+    <main className="admin-main">
+      <AdminHeader />
 
-      <div className="admin-shortlist-main">
-        <AdminHeader />
-
-        <div className="admin-shortlist-content">
+      <div className="admin-dashboard admin-shortlist-page">
           <div className="admin-shortlist-heading">
             <div>
               <h1>Internship Requests</h1>
@@ -743,11 +742,11 @@ const AdminInternshipRequestsPage = () => {
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+            </div>
       </div>
-    </div>
-  );
+    </main>
+  </div>
+);
 };
 
 export default AdminInternshipRequestsPage;

@@ -786,3 +786,52 @@
     font-size: 11px;
   }
 }
+/* =====================================
+   SHARED ADMIN PAGE LAYOUT
+===================================== */
+
+.admin-layout {
+  width: 100%;
+  min-height: 100vh;
+  background: #090909;
+}
+
+.admin-main {
+  min-width: 0;
+  min-height: 100vh;
+  width: calc(100% - 250px);
+  margin-left: 250px;
+  padding: 0 35px 35px;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  color: #f1f1f1;
+}
+
+.admin-dashboard.admin-shortlist-page {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+}
+
+/* Tablet */
+@media (max-width: 768px) {
+  .admin-main {
+    width: calc(100% - 190px);
+    margin-left: 190px;
+    padding: 0 18px 24px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 550px) {
+  .admin-main {
+    width: calc(100% - 58px);
+    margin-left: 58px;
+    padding: 0 12px 18px;
+  }
+}

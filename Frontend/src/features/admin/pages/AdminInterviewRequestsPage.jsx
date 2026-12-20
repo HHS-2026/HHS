@@ -195,13 +195,13 @@ const handleRejectRequest = async () => {
 };
 
   return (
-    <div className="admin-shortlist-page">
-      <AdminSidebar />
+     <div className="admin-layout">
+    <AdminSidebar />
 
-      <div className="admin-shortlist-main">
-        <AdminHeader />
+    <main className="admin-main">
+      <AdminHeader />
 
-        <div className="admin-shortlist-content">
+      <div className="admin-dashboard admin-shortlist-page">
           <div className="admin-shortlist-heading">
             <div>
               <h1>Interview Requests</h1>
@@ -711,12 +711,11 @@ request.company?.name ||
   </div>
 )}
 
-         
           </div>
-        </div>
       </div>
-    </div>
-  );
+    </main>
+  </div>
+);
 };
 
 export default AdminInterviewRequestsPage;
