@@ -26,12 +26,21 @@ import {
 } from "../controllers/paymentController.js";
 
 import {
+  sendShortlistRequest,
+} from "../controllers/companyShortlistRequestController.js";
+
+import {
   uploadPaymentScreenshot,
 } from "../middleware/paymentScreenshotUpload.js";
 
 import {
   validatePaymentScreenshot,
 } from "../middleware/validatePaymentScreenshot.js";
+
+import {
+  requestAdminInterview,
+  getMyInterviewRequests,
+} from "../controllers/companyInterviewRequestController.js";
 
 const router = express.Router();
 
@@ -59,5 +68,23 @@ router.post(
   createMyPayment
 );
 router.delete("/payments/:id", deleteMyPayment);
+
+// Company sends candidate shortlist request to HHS Admin
+router.post(
+  "/shortlist-requests",
+  sendShortlistRequest
+);
+
+// Company requests HHS Admin to conduct a candidate interview
+router.post(
+  "/interview-requests",
+  requestAdminInterview
+);
+
+router.get(
+  "/interview-requests",
+  getMyInterviewRequests
+);
+
 
 export default router;

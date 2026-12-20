@@ -55,6 +55,10 @@ import CandidatePaymentPage from "./features/candidate/pages/CandidatePaymentPag
 import CandidateLayout from "./features/candidate/layout/CandidateLayout";
 import CandidateMockInterviewsPage from "./features/candidate/pages/CandidateMockInterviewsPage";
 import AdminMockInterviewsPage from "./features/admin/pages/AdminMockInterviewsPage";
+import AdminShortlistRequestsPage from "./features/admin/pages/AdminShortlistRequestsPage";
+import AdminInterviewRequestsPage from "./features/admin/pages/AdminInterviewRequestsPage";
+import CandidateInternshipPage from "./features/candidate/pages/CandidateInternshipPage";
+import AdminInternshipRequestsPage from "./features/admin/pages/AdminInternshipRequestsPage";
 
 
 function ScrollToHash() {
@@ -261,6 +265,17 @@ function App() {
   }
 />
 
+{/* Candidate My Internship */}
+<Route
+  path={ROUTES.candidateInternship}
+  element={
+    <ProtectedRoute allowedRole="candidate">
+      <CandidateLayout>
+        <CandidateInternshipPage />
+      </CandidateLayout>
+    </ProtectedRoute>
+  }
+/>
 
 {/* Company Routes */}
 <Route
@@ -400,6 +415,36 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        {/* Admin Shortlist Requests */}
+<Route
+  path={ROUTES.adminShortlistRequests}
+  element={
+    <ProtectedRoute allowedRole="admin">
+      <AdminShortlistRequestsPage />
+    </ProtectedRoute>
+  }
+/>
+
+{/* Admin Interview Requests */}
+<Route
+  path={ROUTES.adminInterviewRequests}
+  element={
+    <ProtectedRoute allowedRole="admin">
+      <AdminInterviewRequestsPage />
+    </ProtectedRoute>
+  }
+/>
+
+{/* Admin Internship Requests */}
+<Route
+  path="/admin/internship-requests"
+  element={
+    <ProtectedRoute allowedRole="admin">
+      <AdminInternshipRequestsPage />
+    </ProtectedRoute>
+  }
+/>
 
         {/* Admin Mock Interviews */}
 <Route

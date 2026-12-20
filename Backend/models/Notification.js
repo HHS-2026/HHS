@@ -30,6 +30,10 @@ const notificationSchema = new Schema(
         "interview_response",
         "project_feedback",
         "project_assigned",
+        "shortlist_request",
+        "interview_request",
+        "internship_request",
+"internship_update",
       ],
       required: true,
     },
@@ -52,7 +56,10 @@ const notificationSchema = new Schema(
     relatedEntity: {
       entityType: {
         type: String,
-        enum: ["application", "job", "conversation", "announcement", "interview", "mockInterview", "project"],
+        enum: ["application", "job", "conversation", "announcement", "interview", "mockInterview", "project",
+          "shortlistRequest","interviewRequest","internshipRequest",
+"internship",
+        ],
         default: null,
       },
       entityId: {

@@ -15,6 +15,7 @@ export const ROUTES = Object.freeze({
 candidateJobs: "/candidate/dashboard/jobs",
 candidateSupport: "/candidate/dashboard/support",
   candidateApplications: '/candidate/dashboard/my-applications',
+  candidateInternship: "/candidate/dashboard/internship",
 
   candidateResume: "/candidate/dashboard/resume",
 candidateProjects: "/candidate/dashboard/projects",
@@ -32,6 +33,7 @@ candidateMockInterviews: "/candidate/dashboard/mock-interviews",
 adminRecruiterDetails: '/admin/recruiters/:id',
 adminCandidates: '/admin/candidates',
 adminCandidateDetails: '/admin/candidates/:id',
+adminInterviewRequests: "/admin/interview-requests",
 
 // Company Job Routes
 
@@ -48,6 +50,7 @@ companyDashboard: "/company/dashboard",
 
 adminJobDetails: "/admin/jobs/:id",
 adminApplications: "/admin/applications",
+adminShortlistRequests: "/admin/shortlist-requests",
   adminProjects: "/admin/projects",
   adminProjectFeedback: "/admin/project-feedback",
   adminPlans: "/admin/plans",

@@ -115,3 +115,34 @@ export const updateCompanyInterview = async (
 
   return response.data;
 };
+
+// Send a request to HHS Admin to shortlist a candidate
+export const createCompanyShortlistRequest = async (applicationId) => {
+  const response = await companyApi.post(
+    `${API_URL}/companies/shortlist-requests`,
+    { applicationId },
+    getAuthConfig()
+  );
+
+  return response.data;
+};
+// Send a request to HHS Admin to conduct an interview
+export const createCompanyInterviewRequest = async (applicationId) => {
+  const response = await companyApi.post(
+    `${API_URL}/companies/interview-requests`,
+    { applicationId },
+    getAuthConfig()
+  );
+
+  return response.data;
+};
+
+// Get interview requests submitted by the logged-in company
+export const getMyCompanyInterviewRequests = async () => {
+  const response = await companyApi.get(
+    `${API_URL}/companies/interview-requests`,
+    getAuthConfig()
+  );
+
+  return response.data;
+};

@@ -513,87 +513,13 @@ export const updateCompanyApplicationStatus = async (
     return application;
   }
 
-  // Already consumed: changing back to Shortlisted costs nothing.
-  if (application.shortlistQuotaConsumed) {
-    application.status = status;
-    application.statusUpdatedAt = new Date();
+  // Company can shortlist directly without consuming admin shortlist quota.
+  application.status = status;
+  application.statusUpdatedAt = new Date();
 
-    await application.save();
+  await application.save();
 
-    return application;
-  }
-
-  // Existing shortlisted applications are grandfathered in.
-  if (application.status === "Shortlisted") {
-    application.shortlistQuotaConsumed = true;
-    application.statusUpdatedAt = new Date();
-
-    await application.save();
-
-    return application;
-  }
-
-  // Reserve one shortlist slot.
-  const subscriptionId = await reserveCompanyShortlistSlot(userId);
-
-  try {
-    // Atomic update prevents concurrent requests from consuming twice.
-    const updatedApplication = await Application.findOneAndUpdate(
-      {
-        _id: applicationId,
-        company: company._id,
-        status: { $ne: "Shortlisted" },
-        shortlistQuotaConsumed: { $ne: true },
-      },
-      {
-        $set: {
-          status: "Shortlisted",
-          shortlistQuotaConsumed: true,
-          statusUpdatedAt: new Date(),
-        },
-      },
-      {
-        new: true,
-        runValidators: true,
-      }
-    );
-
-    if (!updatedApplication) {
-      const latestApplication = await Application.findOne({
-        _id: applicationId,
-        company: company._id,
-      });
-
-      // Another request already shortlisted this application.
-      if (
-        latestApplication?.status === "Shortlisted" &&
-        latestApplication.shortlistQuotaConsumed
-      ) {
-                await releaseQuotaSafely(
-          releaseCompanyShortlistSlot,
-          subscriptionId,
-          "Company Shortlist"
-        );
-
-        return latestApplication;
-      }
-
-      throw createError(
-        "This application has already been updated. Please refresh and try again.",
-        409
-      );
-    }
-
-    return updatedApplication;
-   } catch (error) {
-    await releaseQuotaSafely(
-      releaseCompanyShortlistSlot,
-      subscriptionId,
-      "Company Shortlist"
-    );
-
-    throw error;
-  }
+  return application;
 };
 // Get all applications for admin
 export const getAllApplications = async ({

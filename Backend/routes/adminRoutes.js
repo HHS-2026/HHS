@@ -19,7 +19,13 @@ import {
   addProjectSubmissionFeedback,
    getAllJobs,
   getJobById,
- getAdminApplications,  
+ getAdminApplications, 
+ getAdminShortlistRequests,
+approveAdminShortlistRequest,
+rejectAdminShortlistRequest,
+getAdminInterviewRequests,
+  approveAdminInterviewRequest,
+  rejectAdminInterviewRequest,
 } from "../controllers/adminController.js";
 
 import {
@@ -62,6 +68,12 @@ import {
   updateMockInterview,
   submitMockInterviewFeedback,
 } from "../controllers/mockInterviewController.js";
+
+import {
+  getInternshipRequestsForAdmin,
+  approveInternship,
+  rejectInternship,
+} from "../controllers/internshipController.js";
 
 const router = express.Router();
 
@@ -180,5 +192,50 @@ router.post(
 
 // Application Management
 router.get("/applications", getAdminApplications);
+
+// Company shortlist requests
+router.get("/shortlist-requests", getAdminShortlistRequests);
+
+router.patch(
+  "/shortlist-requests/:requestId/approve",
+  approveAdminShortlistRequest
+);
+
+router.patch(
+  "/shortlist-requests/:requestId/reject",
+  rejectAdminShortlistRequest
+);
+
+// Company interview requests for Admin
+router.get(
+  "/interview-requests",
+  getAdminInterviewRequests
+);
+
+router.patch(
+  "/interview-requests/:requestId/approve",
+  approveAdminInterviewRequest
+);
+
+router.patch(
+  "/interview-requests/:requestId/reject",
+  rejectAdminInterviewRequest
+);
+
+// Internship Request Management
+router.get(
+  "/internship-requests",
+  getInternshipRequestsForAdmin
+);
+
+router.patch(
+  "/internship-requests/:requestId/approve",
+  approveInternship
+);
+
+router.patch(
+  "/internship-requests/:requestId/reject",
+  rejectInternship
+);
 
 export default router;

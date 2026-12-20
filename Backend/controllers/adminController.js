@@ -11,6 +11,18 @@ import Application from "../models/Application.js";
 import Subscription from "../models/Subscription.js";
 import Notification from "../models/Notification.js";
 import { emitToUser } from "../socket/socketServer.js";
+import CompanyShortlistRequest from "../models/CompanyShortlistRequest.js";
+
+import {
+  approveCompanyShortlistRequest,
+  rejectCompanyShortlistRequest,
+} from "../services/companyShortlistRequestService.js";
+
+import {
+  getCompanyInterviewRequests,
+  approveCompanyInterviewRequest,
+  rejectCompanyInterviewRequest,
+} from "../services/companyInterviewRequestService.js";
 
 // Remove internal storage keys before sending company data to frontend
 const sanitizeCompany = (company) => {
@@ -1534,6 +1546,168 @@ export const getAdminApplications  = async (req, res, next) => {
           totalPages: Math.ceil(total / limit),
         },
       },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+
+// Get shortlist requests for HHS Admin
+export const getAdminShortlistRequests = async (req, res, next) => {
+  try {
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 10));
+
+    const filter = {};
+    const allowedStatuses = [
+      "Pending",
+      "Processing",
+      "Approved",
+      "Rejected",
+    ];
+
+    if (req.query.status && req.query.status !== "All") {
+      if (!allowedStatuses.includes(req.query.status)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid shortlist request status.",
+        });
+      }
+
+      filter.status = req.query.status;
+    }
+
+    const [requests, total] = await Promise.all([
+      CompanyShortlistRequest.find(filter)
+        .populate("company", "brandName legalName")
+        .populate("candidate", "firstName lastName")
+        .populate({
+          path: "application",
+          select: "status createdAt",
+          populate: {
+            path: "job",
+            select: "title",
+          },
+        })
+        .populate("requestedBy", "email")
+        .populate("adminResponse.reviewedBy", "email")
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+
+      CompanyShortlistRequest.countDocuments(filter),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Shortlist requests fetched successfully.",
+      data: requests,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Admin approves a company shortlist request
+export const approveAdminShortlistRequest = async (req, res, next) => {
+  try {
+    const { message = "" } = req.body || {};
+
+    const request = await approveCompanyShortlistRequest(
+      req.user.id,
+      req.params.requestId,
+      message
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Candidate shortlisted successfully.",
+      data: request,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Admin rejects a company shortlist request
+export const rejectAdminShortlistRequest = async (req, res, next) => {
+  try {
+    const { message = "" } = req.body || {};
+
+    const request = await rejectCompanyShortlistRequest(
+      req.user.id,
+      req.params.requestId,
+      message
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Shortlist request rejected successfully.",
+      data: request,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+export const getAdminInterviewRequests = async (req, res, next) => {
+  try {
+    const result = await getCompanyInterviewRequests({
+      status: req.query.status || "Pending",
+      page: req.query.page,
+      limit: req.query.limit,
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: result.requests,
+      pagination: result.pagination,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const approveAdminInterviewRequest = async (req, res, next) => {
+  try {
+    const request = await approveCompanyInterviewRequest(
+      req.user.id,
+      req.params.requestId,
+      req.body,
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Interview request approved and interview scheduled successfully.",
+      data: { request },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const rejectAdminInterviewRequest = async (req, res, next) => {
+  try {
+    const request = await rejectCompanyInterviewRequest(
+      req.user.id,
+      req.params.requestId,
+      req.body.message || "",
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Interview request rejected successfully.",
+      data: { request },
     });
   } catch (error) {
     next(error);

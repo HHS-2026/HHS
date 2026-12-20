@@ -12,6 +12,9 @@ import {
   CreditCard,
   ClipboardList,
   Video,
+  UserCheck,
+  CalendarCheck,
+   GraduationCap,
 } from "lucide-react";
 
 const menuItems = [
@@ -65,6 +68,21 @@ const menuItems = [
     path: "/admin/applications",
     icon: ClipboardList,
   },
+  {
+  label: "Shortlist Requests",
+  path: "/admin/shortlist-requests",
+  icon: UserCheck,
+},
+{
+  label: "Interview Requests",
+  path: "/admin/interview-requests",
+  icon: CalendarCheck,
+},
+{
+  label: "Internship Requests",
+  path: "/admin/internship-requests",
+  icon: GraduationCap,
+},
   {
   label: "Mock Interviews",
   path: "/admin/mock-interviews",
