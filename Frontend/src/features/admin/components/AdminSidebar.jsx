@@ -9,6 +9,7 @@ import {
   BriefcaseBusiness,
   FolderKanban,
   MessageSquare,
+  MessageCircle,
   CreditCard,
   ClipboardList,
   Video,
@@ -60,6 +61,11 @@ const menuItems = [
   path: "/admin/payments",
   icon: CreditCard,
 },
+  {
+    label: "Messages",
+    path: "/admin/messages",
+    icon: MessageCircle,
+  },
   {
     label: "Applications",
     path: "/admin/applications",

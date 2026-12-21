@@ -7,6 +7,7 @@ const SOCKET_URL = (
 let socketInstance = null;
 let activeToken = null;
 const notificationListeners = new Set();
+const messageListeners = new Set();
 
 function ensureSocketConnected() {
   const token = sessionStorage.getItem("token");
@@ -47,6 +48,16 @@ function ensureSocketConnected() {
     );
   });
 
+  socketInstance.on("message:new", (payload) => {
+    messageListeners.forEach((listener) => {
+      try {
+        listener(payload);
+      } catch (err) {
+        console.error("Message listener error:", err);
+      }
+    });
+  });
+
   return socketInstance;
 }
 
@@ -56,6 +67,15 @@ export function subscribeToRealtimeNotifications(listener) {
 
   return () => {
     notificationListeners.delete(listener);
+  };
+}
+
+export function subscribeToRealtimeMessages(listener) {
+  messageListeners.add(listener);
+  ensureSocketConnected();
+
+  return () => {
+    messageListeners.delete(listener);
   };
 }
 

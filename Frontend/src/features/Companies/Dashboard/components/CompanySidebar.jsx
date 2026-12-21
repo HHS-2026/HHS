@@ -19,6 +19,11 @@ const menuItems = [
     icon: "▣",
   },
   {
+    label: "Messages",
+    path: ROUTES.companyMessages,
+    icon: "✉",
+  },
+  {
     label: "Payment",
     path: ROUTES.companyPayment,
     icon: "◈",

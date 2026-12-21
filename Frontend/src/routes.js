@@ -41,6 +41,7 @@ companyDashboard: "/company/dashboard",
   companyJobs: '/company/jobs',
   companyCreateJob: '/company/jobs/create',
   companyApplications: "/company/applications",
+  companyMessages: "/company/messages",
   companyPayment: "/company/payment",
 
 
@@ -52,6 +53,7 @@ adminApplications: "/admin/applications",
   adminProjectFeedback: "/admin/project-feedback",
   adminPlans: "/admin/plans",
   adminPayments: "/admin/payments",
+  adminMessages: "/admin/messages",
 
 candidateRecommendations: "/candidate/dashboard/recommendations",
 });

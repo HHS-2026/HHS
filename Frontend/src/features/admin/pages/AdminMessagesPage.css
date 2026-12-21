@@ -1,0 +1,81 @@
+.admin-messages-page {
+  display: block;
+  width: 100%;
+  min-height: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  color: #f1f1f1;
+  font-family: "Outfit", sans-serif;
+  text-align: left;
+}
+
+.admin-messages-page .admin-page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-top: 26px;
+  margin-bottom: 22px;
+}
+
+.admin-messages-page .admin-page-heading p {
+  margin: 0 0 8px;
+  color: #737373;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.admin-messages-page .admin-page-heading h1 {
+  margin: 0;
+  color: #f1f1f1;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.admin-messages-page .admin-page-heading span {
+  display: block;
+  margin-top: 6px;
+  color: #a2a2a2;
+  font-size: 13px;
+}
+
+.admin-messages-page .hhs-msg-shell {
+  width: 100%;
+  height: calc(100vh - 230px);
+  min-height: 520px;
+}
+
+.admin-msg-tabs {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  background: #141414;
+  border: 1px solid #262626;
+  border-radius: 10px;
+}
+
+.admin-msg-tab {
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #a2a2a2;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.admin-msg-tab:hover {
+  color: #f1f1f1;
+}
+
+.admin-msg-tab.active {
+  background: rgba(61, 220, 132, 0.14);
+  color: #3ddc84;
+}

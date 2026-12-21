@@ -33,6 +33,7 @@ import AdminJobDetailsPage from "./features/admin/pages/AdminJobDetailsPage"
 import AdminProjectsPage from "./features/admin/pages/AdminProjectsPage";
 import AdminPlansPage from "./features/admin/pages/AdminPlansPage";
 import AdminPaymentsPage from "./features/admin/pages/AdminPaymentsPage";
+import AdminMessagesPage from "./features/admin/pages/AdminMessagesPage";
 import { ROUTES } from '../src/routes'
 import ProtectedRoute from "./shared/components/ProtectedRoute"
 import AdminApplicationsPage from "./features/admin/pages/AdminApplicationsPage"
@@ -47,6 +48,7 @@ import CandidateJobsPage from "./features/candidate/pages/CandidateJobsPage";
 import MyApplicationsPage from "./features/candidate/pages/MyApplicationsPage";
 import JobDetailsPage from "./features/candidate/pages/JobDetailsPage";
 import CompanyApplicationsPage from "./features/Companies/Applications/pages/CompanyApplicationsPage";
+import CompanyMessagesPage from "./features/Companies/Messages/CompanyMessagesPage";
 import CompanyPaymentPage from "./features/Companies/Payment/CompanyPaymentPage";
 import CompanyLayout from "./features/Companies/Dashboard/layout/CompanyLayout";
 import CompanyDashboardPage from "./features/Companies/Dashboard/pages/CompanyDashboardPage";
@@ -300,6 +302,12 @@ function App() {
     element={<CompanyApplicationsPage />}
   />
 
+  {/* Company Messages */}
+  <Route
+    path={ROUTES.companyMessages}
+    element={<CompanyMessagesPage />}
+  />
+
   {/* Company Payment */}
   <Route
     path={ROUTES.companyPayment}
@@ -447,6 +455,16 @@ function App() {
   element={
     <ProtectedRoute allowedRole="admin">
       <AdminPaymentsPage />
+    </ProtectedRoute>
+  }
+/>
+
+{/* Admin Messages */}
+<Route
+  path={ROUTES.adminMessages}
+  element={
+    <ProtectedRoute allowedRole="admin">
+      <AdminMessagesPage />
     </ProtectedRoute>
   }
 />

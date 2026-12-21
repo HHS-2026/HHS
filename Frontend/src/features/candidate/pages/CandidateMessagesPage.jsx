@@ -1,294 +1,69 @@
-
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 
 import CandidateSectionPage from "../components/CandidateSectionPage";
-
+import MessagingPanel from "../../../shared/components/MessagingPanel";
 import {
   getMyConversations,
   getConversationMessages,
   replyToAdmin,
 } from "../services/messageService";
 
-
-
 function CandidateMessagesPage() {
-  const [conversations, setConversations] = useState([]);
-  const [selectedConversation, setSelectedConversation] = useState(null);
-  const [messages, setMessages] = useState([]);
+  const loadContacts = useCallback(async () => {
+    const conversations = await getMyConversations();
+    return (Array.isArray(conversations) ? conversations : []).map((conv) => {
+      const isCompany = conv.type === "company" || Boolean(conv.company);
+      const companyName =
+        conv.displayName ||
+        conv.company?.brandName ||
+        conv.company?.legalName ||
+        "Company";
 
-  const [content, setContent] = useState("");
-
-  const [loading, setLoading] = useState(true);
-  const [messagesLoading, setMessagesLoading] = useState(false);
-  const [sending, setSending] = useState(false);
-
-  const [error, setError] = useState("");
-
-  // Load conversations
-  useEffect(() => {
-    const loadConversations = async () => {
-      try {
-        setLoading(true);
-        setError("");
-
-        const data = await getMyConversations();
-
-        setConversations(data);
-
-        if (data.length > 0) {
-          setSelectedConversation(data[0]);
-        }
-      } catch (err) {
-        setError(err.message || "Failed to load conversations.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadConversations();
+      return {
+        id: conv._id,
+        conversationId: conv._id,
+        name: isCompany ? companyName : "HHS Support",
+        subtitle: isCompany
+          ? "Company conversation"
+          : conv.admin?.email || "Official HHS communication",
+        lastMessage: conv.lastMessage || "",
+        lastMessageAt: conv.lastMessageAt || null,
+        unreadCount: conv.unreadCount || 0,
+      };
+    });
   }, []);
 
-  // Load selected conversation messages
-  useEffect(() => {
-    if (!selectedConversation) {
-      setMessages([]);
-      return;
-    }
+  const loadMessages = useCallback(
+    (conversationId) => getConversationMessages(conversationId),
+    []
+  );
 
-    const loadMessages = async () => {
-      try {
-        setMessagesLoading(true);
-        setError("");
-
-        const data = await getConversationMessages(
-          selectedConversation._id
-        );
-
-        setMessages(data);
-      } catch (err) {
-        setError(err.message || "Failed to load messages.");
-      } finally {
-        setMessagesLoading(false);
-      }
+  const sendMessage = useCallback(async ({ contact, content }) => {
+    const message = await replyToAdmin(contact.conversationId, content);
+    return {
+      message,
+      conversationId: contact.conversationId,
     };
-
-    loadMessages();
-  }, [selectedConversation]);
-
-  // Send reply
-  const handleSendMessage = async (e) => {
-    e.preventDefault();
-
-    const trimmedContent = content.trim();
-
-    if (!trimmedContent || !selectedConversation || sending) return;
-
-    try {
-      setSending(true);
-      setError("");
-
-      const newMessage = await replyToAdmin(
-        selectedConversation._id,
-        trimmedContent
-      );
-
-      setMessages((prev) => [...prev, newMessage]);
-      setContent("");
-
-      setConversations((prev) =>
-        prev.map((conversation) =>
-          conversation._id === selectedConversation._id
-            ? {
-                ...conversation,
-                lastMessage: newMessage.content,
-                lastMessageAt: newMessage.createdAt,
-              }
-            : conversation
-        )
-      );
-    } catch (err) {
-      setError(err.message || "Failed to send message.");
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const formatDate = (date) => {
-    if (!date) return "";
-
-    return new Date(date).toLocaleString([], {
-      dateStyle: "medium",
-      timeStyle: "short",
-    });
-  };
+  }, []);
 
   return (
     <CandidateSectionPage
       title="Messages"
-      description="Manage your conversations and notifications."
+      description="Chat in real time with HHS Admin and companies."
     >
-      <div className="candidate-messages-layout">
-
-        {/* Conversations Sidebar */}
-        <div className="candidate-messages-sidebar">
-          <div className="candidate-messages-sidebar-heading">
-            <div>
-              <h3>Your Conversations</h3>
-              <p>Messages from HHS support.</p>
-            </div>
-
-            <span>{conversations.length}</span>
-          </div>
-
-          {loading ? (
-            <div className="candidate-messages-status">
-              Loading conversations...
-            </div>
-          ) : conversations.length === 0 ? (
-            <div className="candidate-messages-empty">
-              <span>✉</span>
-              <h4>No conversations yet</h4>
-              <p>
-                Your HHS conversations will appear here.
-              </p>
-            </div>
-          ) : (
-            <div className="candidate-conversation-list">
-              {conversations.map((conversation) => (
-                <button
-                  type="button"
-                  key={conversation._id}
-                  className={`candidate-conversation-item ${
-                    selectedConversation?._id === conversation._id
-                      ? "active"
-                      : ""
-                  }`}
-                  onClick={() => setSelectedConversation(conversation)}
-                >
-                  <div className="candidate-conversation-avatar">
-                    H
-                  </div>
-
-                  <div className="candidate-conversation-info">
-                    <div className="candidate-conversation-top">
-                      <h4>HHS Support</h4>
-
-                      <span>
-                        {formatDate(conversation.lastMessageAt)}
-                      </span>
-                    </div>
-
-                    <p>
-                      {conversation.lastMessage || "No messages yet"}
-                    </p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Chat Area */}
-        <div className="candidate-messages-chat">
-          {!selectedConversation ? (
-            <div className="candidate-chat-placeholder">
-              <span>✉</span>
-              <h3>Select a conversation</h3>
-              <p>
-                Select a conversation to view your messages.
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className="candidate-chat-header">
-                <div className="candidate-conversation-avatar">
-                  H
-                </div>
-
-                <div>
-                  <h3>HHS Support</h3>
-                  <p>Official HHS communication</p>
-                </div>
-              </div>
-
-              <div className="candidate-chat-messages">
-                {messagesLoading ? (
-                  <div className="candidate-messages-status">
-                    Loading messages...
-                  </div>
-                ) : messages.length === 0 ? (
-                  <div className="candidate-chat-placeholder">
-                    <p>No messages in this conversation yet.</p>
-                  </div>
-                ) : (
-                  messages.map((message) => {
-                    const isMine =
-                      message.senderRole === "candidate";
-
-                    return (
-                      <div
-                        key={message._id}
-                        className={`candidate-message-row ${
-                          isMine ? "mine" : "theirs"
-                        }`}
-                      >
-                        <div className="candidate-message-bubble">
-                          <p>{message.content}</p>
-
-                          <div className="candidate-message-meta">
-                            <span>
-                              {formatDate(message.createdAt)}
-                            </span>
-
-                            {isMine && (
-                              <span>
-                                {message.isRead ? "✓✓" : "✓"}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-
-              {error && (
-                <div className="candidate-messages-error">
-                  {error}
-                </div>
-              )}
-
-              <form
-                className="candidate-chat-form"
-                onSubmit={handleSendMessage}
-              >
-                <input
-                  type="text"
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  placeholder="Write your message..."
-                  maxLength={5000}
-                  disabled={sending || messagesLoading}
-                />
-
-                <button
-                  type="submit"
-                  disabled={!content.trim() || sending || messagesLoading}
-                >
-                  {sending ? "Sending..." : "Send"}
-                </button>
-              </form>
-            </>
-          )}
-        </div>
-      </div>
-
-      {!selectedConversation && error && (
-        <div className="candidate-messages-error">
-          {error}
-        </div>
-      )}
+      <MessagingPanel
+        currentRole="candidate"
+        listTitle="Your Conversations"
+        listSubtitle="Messages from HHS Admin & companies."
+        searchPlaceholder="Search conversations..."
+        emptyListTitle="No conversations yet"
+        emptyListText="Messages from HHS Admin and companies you applied to will appear here in real time."
+        emptyChatTitle="Select a conversation"
+        emptyChatText="Choose a conversation to view and reply to messages."
+        loadContacts={loadContacts}
+        loadMessages={loadMessages}
+        sendMessage={sendMessage}
+      />
     </CandidateSectionPage>
   );
 }

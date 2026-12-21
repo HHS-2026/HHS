@@ -17,6 +17,10 @@ function CompanyHeader() {
       return "Applications";
     }
 
+    if (location.pathname === "/company/messages") {
+      return "Messages";
+    }
+
     if (location.pathname === "/company/payment") {
       return "Payment";
     }
