@@ -1,7 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { MessageCircle, Search, Send } from "lucide-react";
 
 import { subscribeToRealtimeMessages } from "../../features/candidate/services/socketClient";
+import {
+  fetchConversationMessagesThunk,
+  fetchMessageContactsThunk,
+  receiveRealtimeMessage,
+  resetMessagesState,
+  sendMessageThunk,
+  setMessagesSearch,
+  setSelectedContactId,
+} from "../../store/messagesSlice";
 import "./MessagingPanel.css";
 
 function getInitials(name = "") {
@@ -39,17 +49,8 @@ function formatFullTime(value) {
   });
 }
 
-function sortContacts(list) {
-  return [...list].sort((a, b) => {
-    const tA = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
-    const tB = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
-    if (tB !== tA) return tB - tA;
-    return (a.name || "").localeCompare(b.name || "");
-  });
-}
-
 /**
- * Shared real-time messaging UI reused by Admin and Company portals.
+ * Shared real-time messaging UI reused by Admin, Company, and Candidate portals (powered by Redux Toolkit).
  */
 function MessagingPanel({
   currentRole,
@@ -68,19 +69,23 @@ function MessagingPanel({
   dropdownFilter = null,
   acceptedConversationTypes = null,
 }) {
-  const [contacts, setContacts] = useState([]);
-  const [selectedId, setSelectedId] = useState(null);
-  const [messages, setMessages] = useState([]);
-  const [search, setSearch] = useState("");
-  const [content, setContent] = useState("");
+  const dispatch = useDispatch();
+  const {
+    contacts,
+    selectedId,
+    messages,
+    search,
+    loadingContacts,
+    loadingMessages,
+    sending,
+    error,
+  } = useSelector((state) => state.messages);
 
-  const [loadingContacts, setLoadingContacts] = useState(true);
-  const [loadingMessages, setLoadingMessages] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState("");
+  const [content, setContent] = useState("");
 
   const endRef = useRef(null);
   const selectedRef = useRef(null);
+  const contactsRef = useRef(contacts);
 
   const selectedContact = useMemo(
     () => contacts.find((c) => c.id === selectedId) || null,
@@ -91,76 +96,39 @@ function MessagingPanel({
     selectedRef.current = selectedContact;
   }, [selectedContact]);
 
-  const fetchContacts = useCallback(async () => {
-    try {
-      setLoadingContacts(true);
-      setError("");
-      const data = await loadContacts();
-      const sorted = sortContacts(Array.isArray(data) ? data : []);
-      setContacts(sorted);
-      setSelectedId((prev) =>
-        prev && sorted.some((c) => c.id === prev)
-          ? prev
-          : sorted[0]?.id || null
-      );
-    } catch (err) {
-      setError(err.message || "Failed to load users.");
-    } finally {
-      setLoadingContacts(false);
-    }
-  }, [loadContacts]);
-
   useEffect(() => {
-    fetchContacts();
-  }, [fetchContacts]);
+    contactsRef.current = contacts;
+  }, [contacts]);
+
+  // Reset & load contacts from Redux thunk when mounted or tab/role changes
+  useEffect(() => {
+    dispatch(resetMessagesState());
+    dispatch(fetchMessageContactsThunk({ loadContacts }));
+
+    return () => {
+      dispatch(resetMessagesState());
+    };
+  }, [dispatch, loadContacts]);
 
   // Load messages when selected contact's conversation changes
   const activeConversationId = selectedContact?.conversationId || null;
 
   useEffect(() => {
-    let cancelled = false;
-
-    if (!activeConversationId) {
-      setMessages([]);
-      setLoadingMessages(false);
-      return undefined;
-    }
-
-    const run = async () => {
-      try {
-        setLoadingMessages(true);
-        setError("");
-        const data = await loadMessages(activeConversationId);
-        if (cancelled) return;
-        setMessages(Array.isArray(data) ? data : []);
-        setContacts((prev) =>
-          prev.map((c) =>
-            c.conversationId === activeConversationId
-              ? { ...c, unreadCount: 0 }
-              : c
-          )
-        );
-      } catch (err) {
-        if (!cancelled) {
-          setError(err.message || "Failed to load messages.");
-        }
-      } finally {
-        if (!cancelled) setLoadingMessages(false);
-      }
-    };
-
-    run();
-    return () => {
-      cancelled = true;
-    };
-  }, [activeConversationId, loadMessages]);
+    if (!activeConversationId) return;
+    dispatch(
+      fetchConversationMessagesThunk({
+        conversationId: activeConversationId,
+        loadMessages,
+      })
+    );
+  }, [dispatch, activeConversationId, loadMessages]);
 
   // Auto-scroll to latest message
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Real-time Socket.IO incoming messages
+  // Real-time Socket.IO incoming messages -> dispatch into Redux store
   useEffect(() => {
     const unsubscribe = subscribeToRealtimeMessages((payload) => {
       if (!payload?.message || !payload.conversationId) return;
@@ -182,7 +150,6 @@ function MessagingPanel({
         return;
       }
 
-      const incoming = payload.message;
       const current = selectedRef.current;
       const targetEntityId =
         payload.conversationType === "admin_company"
@@ -196,64 +163,30 @@ function MessagingPanel({
             targetEntityId &&
             current.id === targetEntityId));
 
-      if (isMatchingActive) {
-        setMessages((prev) => {
-          if (prev.some((m) => m._id === incoming._id)) return prev;
-          return [...prev, incoming];
-        });
+      const existsInList = contactsRef.current.some(
+        (c) =>
+          c.conversationId === payload.conversationId ||
+          (currentRole !== "candidate" &&
+            targetEntityId &&
+            c.id === targetEntityId)
+      );
+
+      if (!existsInList) {
+        dispatch(fetchMessageContactsThunk({ loadContacts }));
+        return;
       }
 
-      setContacts((prev) => {
-        const exists = prev.some(
-          (c) =>
-            c.conversationId === payload.conversationId ||
-            (currentRole !== "candidate" &&
-              targetEntityId &&
-              c.id === targetEntityId)
-        );
-
-        if (!exists) {
-          // Brand new contact/conversation -> reload list
-          loadContacts()
-            .then((fresh) => {
-              if (Array.isArray(fresh)) {
-                setContacts(sortContacts(fresh));
-              }
-            })
-            .catch(() => {});
-          return prev;
-        }
-
-        const updated = prev.map((c) => {
-          const match =
-            c.conversationId === payload.conversationId ||
-            (currentRole !== "candidate" &&
-              targetEntityId &&
-              c.id === targetEntityId);
-          if (!match) return c;
-
-          const shouldIncrementUnread =
-            !isMatchingActive && incoming.senderRole !== currentRole;
-
-          return {
-            ...c,
-            conversationId: payload.conversationId,
-            lastMessage: payload.lastMessage || incoming.content,
-            lastMessageAt: payload.lastMessageAt || incoming.createdAt,
-            unreadCount: isMatchingActive
-              ? 0
-              : shouldIncrementUnread
-                ? (c.unreadCount || 0) + 1
-                : c.unreadCount || 0,
-          };
-        });
-
-        return sortContacts(updated);
-      });
+      dispatch(
+        receiveRealtimeMessage({
+          payload,
+          currentRole,
+          isMatchingActive: Boolean(isMatchingActive),
+        })
+      );
     });
 
     return unsubscribe;
-  }, [currentRole, loadContacts, acceptedConversationTypes]);
+  }, [dispatch, currentRole, loadContacts, acceptedConversationTypes]);
 
   const filteredContacts = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -276,48 +209,16 @@ function MessagingPanel({
     const trimmed = content.trim();
     if (!trimmed || !selectedContact || sending) return;
 
-    try {
-      setSending(true);
-      setError("");
-
-      const result = await sendMessage({
+    const action = await dispatch(
+      sendMessageThunk({
         contact: selectedContact,
         content: trimmed,
-      });
+        sendMessage,
+      })
+    );
 
-      const sentMsg = result?.message;
-      const newConversationId =
-        result?.conversationId ||
-        sentMsg?.conversation ||
-        selectedContact.conversationId;
-
-      if (sentMsg?._id) {
-        setMessages((prev) =>
-          prev.some((m) => m._id === sentMsg._id) ? prev : [...prev, sentMsg]
-        );
-      }
-
+    if (sendMessageThunk.fulfilled.match(action)) {
       setContent("");
-
-      setContacts((prev) =>
-        sortContacts(
-          prev.map((c) =>
-            c.id === selectedContact.id
-              ? {
-                  ...c,
-                  conversationId: newConversationId,
-                  lastMessage: sentMsg?.content || trimmed,
-                  lastMessageAt: sentMsg?.createdAt || new Date().toISOString(),
-                  unreadCount: 0,
-                }
-              : c
-          )
-        )
-      );
-    } catch (err) {
-      setError(err.message || "Failed to send message.");
-    } finally {
-      setSending(false);
     }
   };
 
@@ -352,7 +253,7 @@ function MessagingPanel({
                   value={dropdownValue}
                   onChange={(e) => {
                     if (e.target.value) {
-                      setSelectedId(e.target.value);
+                      dispatch(setSelectedContactId(e.target.value));
                     }
                   }}
                   disabled={loadingContacts || dropdownItems.length === 0}
@@ -386,7 +287,7 @@ function MessagingPanel({
               className="hhs-msg-search"
               placeholder={searchPlaceholder}
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => dispatch(setMessagesSearch(e.target.value))}
             />
           </div>
         </div>
@@ -410,7 +311,7 @@ function MessagingPanel({
                   key={contact.id}
                   type="button"
                   className={`hhs-msg-contact${isActive ? " active" : ""}`}
-                  onClick={() => setSelectedId(contact.id)}
+                  onClick={() => dispatch(setSelectedContactId(contact.id))}
                 >
                   <div className="hhs-msg-avatar">
                     {getInitials(contact.name)}
