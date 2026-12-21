@@ -135,6 +135,18 @@ interviewSchema.index({
   application: 1,
   createdAt: -1,
 });
+// Prevent multiple active interviews for the same application
+interviewSchema.index(
+  { application: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      status: {
+        $in: ["Scheduled", "Accepted", "Reschedule Requested"],
+      },
+    },
+  },
+);
 
 const Interview =
   models.Interview || model("Interview", interviewSchema);

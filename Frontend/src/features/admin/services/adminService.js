@@ -410,3 +410,133 @@ export const updateAdminPaymentStatus = async (paymentId, status) => {
     body: JSON.stringify({ status }),
   });
 };
+
+// =====================================
+// Admin Company Shortlist Request APIs
+// =====================================
+
+// Get all company shortlist requests with filters and pagination
+export const getAdminShortlistRequests = async (params = {}) => {
+  const queryParams = new URLSearchParams();
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      queryParams.append(key, value);
+    }
+  });
+
+  const query = queryParams.toString();
+
+  return adminRequest(
+    `/shortlist-requests${query ? `?${query}` : ""}`
+  );
+};
+
+// Approve company shortlist request
+export const approveAdminShortlistRequest = async (
+  requestId,
+  message = ""
+) => {
+  return adminRequest(`/shortlist-requests/${requestId}/approve`, {
+    method: "PATCH",
+    body: JSON.stringify({ message }),
+  });
+};
+
+// Reject company shortlist request
+export const rejectAdminShortlistRequest = async (
+  requestId,
+  message = ""
+) => {
+  return adminRequest(`/shortlist-requests/${requestId}/reject`, {
+    method: "PATCH",
+    body: JSON.stringify({ message }),
+  });
+};
+
+// =====================================
+// Admin Company Interview Request APIs
+// =====================================
+
+// Get all company interview requests with filters and pagination
+export const getAdminInterviewRequests = async (params = {}) => {
+  const queryParams = new URLSearchParams();
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      queryParams.append(key, value);
+    }
+  });
+
+  const query = queryParams.toString();
+
+  return adminRequest(
+    `/interview-requests${query ? `?${query}` : ""}`
+  );
+};
+
+// Approve company interview request and schedule interview
+export const approveAdminInterviewRequest = async (
+  requestId,
+  interviewData
+) => {
+  return adminRequest(`/interview-requests/${requestId}/approve`, {
+    method: "PATCH",
+    body: JSON.stringify(interviewData),
+  });
+};
+
+// Reject company interview request
+export const rejectAdminInterviewRequest = async (
+  requestId,
+  message = ""
+) => {
+  return adminRequest(`/interview-requests/${requestId}/reject`, {
+    method: "PATCH",
+    body: JSON.stringify({ message }),
+  });
+};
+
+
+// =====================================
+// Admin Internship Request APIs
+// =====================================
+
+// Get all candidate internship requests with filters and pagination
+export const getAdminInternshipRequests = async (params = {}) => {
+  const queryParams = new URLSearchParams();
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      queryParams.append(key, value);
+    }
+  });
+
+  const query = queryParams.toString();
+
+  return adminRequest(
+    `/internship-requests${query ? `?${query}` : ""}`
+  );
+};
+
+// Approve internship request and assign internship details
+export const approveAdminInternshipRequest = async (
+  requestId,
+  internshipData
+) => {
+  return adminRequest(`/internship-requests/${requestId}/approve`, {
+    method: "PATCH",
+    body: JSON.stringify(internshipData),
+  });
+};
+
+// Reject candidate internship request
+export const rejectAdminInternshipRequest = async (
+  requestId,
+  message = ""
+) => {
+  return adminRequest(`/internship-requests/${requestId}/reject`, {
+    method: "PATCH",
+    body: JSON.stringify({ message }),
+  });
+};

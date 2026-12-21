@@ -24,6 +24,11 @@ const menuItems = [
   icon: "▣",
   path: ROUTES.candidateApplications,
 },
+{
+  label: "My Internship",
+  icon: "▤",
+  path: ROUTES.candidateInternship,
+},
   {
     label: "Projects by Company",
     icon: "▣",

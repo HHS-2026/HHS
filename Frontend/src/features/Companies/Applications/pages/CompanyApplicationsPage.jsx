@@ -7,6 +7,9 @@ import {
      scheduleCompanyInterview,
   getCompanyInterviews,
   updateCompanyInterview,
+  createCompanyShortlistRequest,
+   createCompanyInterviewRequest,
+   getMyCompanyInterviewRequests,
 } from "../services/companyApplicationService";
 import "../styles/CompanyApplicationsPage.css";
 import {
@@ -55,6 +58,18 @@ const [interviewSuccess, setInterviewSuccess] = useState("");
 const [showInterviewForm, setShowInterviewForm] = useState(false);
 const [schedulingInterview, setSchedulingInterview] = useState(false);
 const [updatingInterviewId, setUpdatingInterviewId] = useState(null);
+
+const [shortlistRequestLoadingId, setShortlistRequestLoadingId] =
+  useState(null);
+const [shortlistRequestError, setShortlistRequestError] = useState("");
+const [shortlistRequestSuccess, setShortlistRequestSuccess] = useState("");
+
+const [interviewRequestLoadingId, setInterviewRequestLoadingId] =
+  useState(null);
+
+const [interviewRequestError, setInterviewRequestError] = useState("");
+const [interviewRequestSuccess, setInterviewRequestSuccess] = useState("");
+const [interviewRequestStatuses, setInterviewRequestStatuses] = useState({});
 
 const [interviewForm, setInterviewForm] = useState({
   scheduledAt: "",
@@ -131,12 +146,40 @@ const [interviewForm, setInterviewForm] = useState({
     setInterviewLoading(false);
   }
 };
+
+const fetchCompanyInterviewRequests = async () => {
+  try {
+    const response = await getMyCompanyInterviewRequests();
+
+    const requests = response.data || [];
+    const statuses = {};
+
+    requests.forEach((request) => {
+      const applicationId =
+        request.application?._id || request.application;
+
+      if (applicationId) {
+        statuses[String(applicationId)] = request.status;
+      }
+    });
+
+    setInterviewRequestStatuses(statuses);
+  } catch (err) {
+    setInterviewRequestError(
+      err.response?.data?.message ||
+        err.message ||
+        "Unable to load interview request statuses."
+    );
+  }
+};
+
 useEffect(() => {
   fetchApplications(1, statusFilter);
 }, [statusFilter]);
 
 useEffect(() => {
   fetchCompanyInterviews();
+  fetchCompanyInterviewRequests();
 }, []);
 
   const handleStatusChange = async (applicationId, newStatus) => {
@@ -175,6 +218,64 @@ useEffect(() => {
       setUpdatingId(null);
     }
   };
+
+  const handleAdminShortlistRequest = async (applicationId) => {
+  try {
+    setShortlistRequestLoadingId(applicationId);
+    setShortlistRequestError("");
+    setShortlistRequestSuccess("");
+    setError("");
+    setSuccess("");
+
+    const response = await createCompanyShortlistRequest(applicationId);
+
+    setShortlistRequestSuccess(
+      response.message || "Shortlist request sent to HHS Admin successfully."
+    );
+  } catch (err) {
+    setShortlistRequestError(
+      err.response?.data?.message ||
+        err.message ||
+        "Failed to send shortlist request."
+    );
+  } finally {
+    setShortlistRequestLoadingId(null);
+  }
+};
+
+const handleAdminInterviewRequest = async (applicationId) => {
+  try {
+    setInterviewRequestLoadingId(applicationId);
+    setInterviewRequestError("");
+    setInterviewRequestSuccess("");
+    setError("");
+    setSuccess("");
+
+    const response = await createCompanyInterviewRequest(applicationId);
+    const request = response.data?.request;
+
+if (request) {
+  setInterviewRequestStatuses((previous) => ({
+    ...previous,
+    [applicationId]: request.status,
+  }));
+}
+
+    setInterviewRequestSuccess(
+      response.message ||
+        "Interview request sent to HHS Admin successfully."
+    );
+
+  } catch (err) {
+    setInterviewRequestError(
+      err.response?.data?.message ||
+        err.message ||
+        "Failed to send interview request."
+    );
+  } finally {
+    setInterviewRequestLoadingId(null);
+  }
+};
 
 
 const handleFeedbackSubmit = async () => {
@@ -526,6 +627,30 @@ const getApplicationInterviews = (applicationId) => {
         </div>
       )}
 
+      {shortlistRequestError && (
+  <div className="applications-alert error">
+    {shortlistRequestError}
+  </div>
+)}
+
+{shortlistRequestSuccess && (
+  <div className="applications-alert success">
+    {shortlistRequestSuccess}
+  </div>
+)}
+
+{interviewRequestError && (
+  <div className="applications-alert error">
+    {interviewRequestError}
+  </div>
+)}
+
+{interviewRequestSuccess && (
+  <div className="applications-alert success">
+    {interviewRequestSuccess}
+  </div>
+)}
+
       {/* Statistics */}
       <div className="applications-stats">
         <div className="application-stat-card">
@@ -604,6 +729,18 @@ const getApplicationInterviews = (applicationId) => {
                 const candidate = application.candidate;
                 const job = application.job;
 
+                const applicationInterviews = getApplicationInterviews(
+  application._id
+);
+
+const hasActiveInterview = applicationInterviews.some((interview) =>
+  ["Scheduled", "Accepted", "Reschedule Requested"].includes(
+    interview.status
+  )
+);
+
+const requestStatus = interviewRequestStatuses[application._id];
+
                 return (
                   <tr key={application._id}>
                     <td>
@@ -672,6 +809,38 @@ setRecommendationSubmitted(false);
   }}
 >
   View Details
+</button>
+<button
+  type="button"
+  className="application-view-btn"
+  onClick={() =>
+    handleAdminShortlistRequest(application._id)
+  }
+  disabled={shortlistRequestLoadingId === application._id}
+>
+  {shortlistRequestLoadingId === application._id
+    ? "Sending..."
+    : "Request Admin Shortlist"}
+</button>
+<button
+  type="button"
+  className="application-view-btn"
+  onClick={() => handleAdminInterviewRequest(application._id)}
+  disabled={
+    interviewRequestLoadingId === application._id ||
+    hasActiveInterview ||
+    requestStatus === "Pending"
+  }
+>
+  {interviewRequestLoadingId === application._id
+    ? "Sending..."
+    : hasActiveInterview
+      ? "Active Interview Exists"
+      : requestStatus === "Pending"
+        ? "Interview Request Pending"
+        : requestStatus === "Rejected"
+          ? "Interview Request Rejected"
+          : "Request Admin Interview"}
 </button>
                     </td>
                   </tr>

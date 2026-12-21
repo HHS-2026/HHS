@@ -112,7 +112,14 @@ const getCompanyPlanMeta = (plan) => {
     displayPrice,
     isLongPriceText: !priceMatch && !isFree && displayPrice.length > 10,
     displayPeriod,
-    features: parsePlanFeatures(plan?.detail),
+   features: [
+  `${plan?.features?.companyInterviewLimit ?? 0} HHS interviews`,
+  plan?.features?.unlimitedJobDisplays
+    ? 'Unlimited job displays'
+    : `${plan?.features?.jobDisplayLimit ?? 0} job displays`,
+  `${plan?.features?.candidateShortlistLimit ?? 0} candidate shortlisting`,
+  ...parsePlanFeatures(plan?.detail),
+],
   }
 }
 

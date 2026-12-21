@@ -1066,3 +1066,22 @@
     width: 100%;
   }
 }
+
+/* View Details Button */
+
+.company-applications-page .application-view-btn {
+  background: #191919 !important;
+  color: #ddd !important;
+  border: 1px solid #333 !important;
+  transition: all 0.2s ease;
+}
+
+.company-applications-page .application-view-btn:hover:not(:disabled) {
+  background: #3ddc84 !important;
+  color: #090909 !important;
+  border-color: #3ddc84 !important;
+}
+
+.company-applications-page .applications-table td .application-view-btn {
+  margin-right: 8px;
+}

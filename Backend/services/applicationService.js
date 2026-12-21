@@ -8,6 +8,17 @@ import Job from "../models/Job.js";
 import Recommendation from "../models/Recommendation.js";
 import Subscription from "../models/Subscription.js";
 
+const releaseQuotaSafely = async (releaseFn, reservation, context) => {
+  try {
+    await releaseFn(reservation);
+  } catch (releaseError) {
+    console.error(
+      `[${context}] Quota release failed:`,
+      releaseError
+    );
+  }
+};
+
 const createError = (message, statusCode) => {
   const error = new Error(message);
   error.statusCode = statusCode;
@@ -105,9 +116,8 @@ const reserveDailyApplicationSlot = async (userId) => {
         },
       },
     ],
-     {
-  returnDocument: "after",
-  updatePipeline: true,
+   {
+  new: true,
 }
   );
 
@@ -136,6 +146,92 @@ const releaseDailyApplicationSlot = async (reservation) => {
     {
       $inc: {
         "usage.dailyJobApplicationCount": -1,
+      },
+    }
+  );
+};
+
+const reserveCompanyShortlistSlot = async (userId) => {
+  const now = new Date();
+
+  const subscription = await Subscription.findOne({
+    user: userId,
+    status: "Active",
+    "planSnapshot.type": "Companies",
+    startsAt: { $lte: now },
+    $or: [
+      { expiresAt: null },
+      { expiresAt: { $gt: now } },
+    ],
+  })
+    .sort({ startsAt: -1, createdAt: -1 })
+    .select("_id planSnapshot.features")
+    .lean();
+
+  if (!subscription) {
+    throw createError("No active company subscription found.", 403);
+  }
+
+  const shortlistLimit = Number(
+    subscription.planSnapshot?.features?.candidateShortlistLimit
+  );
+
+  if (!Number.isInteger(shortlistLimit) || shortlistLimit <= 0) {
+    throw createError(
+      "Your current plan does not allow candidate shortlisting.",
+      403
+    );
+  }
+
+  const reserved = await Subscription.findOneAndUpdate(
+    {
+      _id: subscription._id,
+      status: "Active",
+      startsAt: { $lte: now },
+      $and: [
+        {
+          $or: [
+            { expiresAt: null },
+            { expiresAt: { $gt: now } },
+          ],
+        },
+      ],
+      $expr: {
+        $lt: [
+          { $ifNull: ["$usage.candidateShortlistsUsed", 0] },
+          shortlistLimit,
+        ],
+      },
+    },
+    {
+      $inc: {
+        "usage.candidateShortlistsUsed": 1,
+      },
+    },
+    { new: true }
+  );
+
+  if (!reserved) {
+    throw createError(
+      `You have reached your candidate shortlist limit (${shortlistLimit}).`,
+      403
+    );
+  }
+
+  return reserved._id;
+};
+
+const releaseCompanyShortlistSlot = async (subscriptionId) => {
+  if (!subscriptionId) return;
+
+  await Subscription.updateOne(
+    {
+      _id: subscriptionId,
+      "usage.candidateShortlistsUsed": { $gt: 0 },
+    },
+    {
+      $inc: {
+        "usage.candidateShortlistsUsed": -1,
       },
     }
   );
@@ -227,7 +323,11 @@ export const submitJobApplication = async (
       coverLetter: coverLetter.trim(),
     });
   } catch (error) {
-    await releaseDailyApplicationSlot(reservation);
+    await releaseQuotaSafely(
+      releaseDailyApplicationSlot,
+      reservation,
+      "Daily Application"
+    );
 
     if (error.code === 11000) {
       throw createError("You have already applied for this job.", 409);
@@ -403,6 +503,17 @@ export const updateCompanyApplicationStatus = async (
     throw createError("Application not found.", 404);
   }
 
+  // Non-shortlist status changes do not consume quota.
+  if (status !== "Shortlisted") {
+    application.status = status;
+    application.statusUpdatedAt = new Date();
+
+    await application.save();
+
+    return application;
+  }
+
+  // Company can shortlist directly without consuming admin shortlist quota.
   application.status = status;
   application.statusUpdatedAt = new Date();
 

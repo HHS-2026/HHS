@@ -151,6 +151,10 @@ const jobSchema = new Schema(
       type: Date,
       default: null,
     },
+    lastPublishedAt: {
+  type: Date,
+  default: null,
+},
   },
   {
     timestamps: true,

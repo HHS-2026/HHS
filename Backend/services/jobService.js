@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 
 import Company from "../models/Company.js";
 import Job from "../models/Job.js";
+import Subscription from "../models/Subscription.js";
 
 const allowedJobFields = [
   "title",
@@ -25,6 +26,17 @@ const createError = (message, statusCode) => {
   return error;
 };
 
+const releaseQuotaSafely = async (releaseFn, reservation, context) => {
+  try {
+    await releaseFn(reservation);
+  } catch (releaseError) {
+    console.error(
+      `[${context}] Quota release failed:`,
+      releaseError
+    );
+  }
+};
+
 // Find logged-in company's profile
 const getCompanyByUserId = async (userId) => {
   const company = await Company.findOne({ user: userId });
@@ -34,6 +46,94 @@ const getCompanyByUserId = async (userId) => {
   }
 
   return company;
+};
+
+const reserveCompanyJobDisplay = async (userId) => {
+  const now = new Date();
+
+  const subscription = await Subscription.findOneAndUpdate(
+    {
+      user: userId,
+      status: "Active",
+      "planSnapshot.type": "Companies",
+startsAt: { $lte: now },
+      $and: [
+        {
+          $or: [
+            { expiresAt: null },
+            { expiresAt: { $gt: now } },
+          ],
+        },
+        {
+          $or: [
+            { "planSnapshot.features.unlimitedJobDisplays": true },
+            {
+              $expr: {
+                $lt: [
+                  { $ifNull: ["$usage.jobDisplaysUsed", 0] },
+                  {
+                    $ifNull: [
+                      "$planSnapshot.features.jobDisplayLimit",
+                      0,
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      $inc: {
+        "usage.jobDisplaysUsed": 1,
+      },
+    },
+    {
+      new: true,
+    }
+  );
+
+  if (subscription) {
+    return subscription;
+  }
+
+  const activeSubscription = await Subscription.findOne({
+    user: userId,
+    status: "Active",
+    "planSnapshot.type": "Companies",
+startsAt: { $lte: now },
+    $or: [
+      { expiresAt: null },
+      { expiresAt: { $gt: now } },
+    ],
+  });
+
+  if (!activeSubscription) {
+    throw createError(
+      "You need an active subscription to publish jobs.",
+      403
+    );
+  }
+
+  throw createError(
+    "Your job publishing limit has been reached. Please upgrade your plan.",
+    403
+  );
+};
+
+const releaseCompanyJobDisplay = async (subscriptionId) => {
+  await Subscription.updateOne(
+    {
+      _id: subscriptionId,
+      "usage.jobDisplaysUsed": { $gt: 0 },
+    },
+    {
+      $inc: {
+        "usage.jobDisplaysUsed": -1,
+      },
+    }
+  );
 };
 
 // Validate job ID
@@ -116,14 +216,35 @@ export const createCompanyJob = async (userId, jobData) => {
 
   validateSalary(cleanData.salary);
 
-  const job = await Job.create({
+  const isPublishing = status === "Published";
+
+const reservedSubscription = isPublishing
+  ? await reserveCompanyJobDisplay(userId)
+  : null;
+
+  let job;
+
+try {
+  job = await Job.create({
     ...cleanData,
     company: company._id,
     status,
-    publishedAt: status === "Published" ? new Date() : null,
+    publishedAt: isPublishing ? new Date() : null,
+    lastPublishedAt: isPublishing ? new Date() : null,
   });
+} catch (error) {
+  if (reservedSubscription) {
+    await releaseQuotaSafely(
+      releaseCompanyJobDisplay,
+      reservedSubscription._id,
+      "Company Job Publishing"
+    );
+  }
 
-  return job;
+  throw error;
+}
+
+return job;
 };
 
 // Get all jobs belonging to logged-in company
@@ -166,6 +287,8 @@ export const updateCompanyJob = async (
 };
 
 // Publish a draft job
+
+
 export const publishCompanyJob = async (userId, jobId) => {
   const company = await getCompanyByUserId(userId);
 
@@ -178,20 +301,70 @@ export const publishCompanyJob = async (userId, jobId) => {
 
   const job = await getCompanyJob(company._id, jobId);
 
-  if (job.status !== "Draft") {
+  if (!["Draft", "Closed"].includes(job.status)) {
     throw createError(
-      "Only draft jobs can be published.",
+      "Only draft or closed jobs can be published.",
       400
     );
   }
 
-  job.status = "Published";
-  job.publishedAt = new Date();
+  const now = new Date();
+  const twentyFourHours = 24 * 60 * 60 * 1000;
 
-  await job.save();
+  const previousStatus = job.status;
+  const lastPublishedAt = job.lastPublishedAt || job.publishedAt;
 
-  return job;
+  const needsQuota =
+    !lastPublishedAt ||
+    now.getTime() - new Date(lastPublishedAt).getTime() >=
+      twentyFourHours;
+
+  const reservedSubscription = needsQuota
+    ? await reserveCompanyJobDisplay(userId)
+    : null;
+
+  try {
+    const publishedJob = await Job.findOneAndUpdate(
+      {
+        _id: job._id,
+        company: company._id,
+        status: previousStatus,
+      },
+      {
+        $set: {
+          status: "Published",
+          publishedAt: now,
+          lastPublishedAt: now,
+        },
+      },
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    if (!publishedJob) {
+      throw createError(
+        "This job has already been updated. Please refresh and try again.",
+        409
+      );
+    }
+
+    return publishedJob;
+   } catch (error) {
+    if (reservedSubscription) {
+      await releaseQuotaSafely(
+        releaseCompanyJobDisplay,
+        reservedSubscription._id,
+        "Company Job Republishing"
+      );
+    }
+
+    throw error;
+  }
 };
+
+
 
 // Close a published job
 export const closeCompanyJob = async (userId, jobId) => {

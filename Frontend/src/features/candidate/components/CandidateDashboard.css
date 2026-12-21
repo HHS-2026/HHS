@@ -3493,3 +3493,132 @@
     width: 100%;
   }
 }
+
+
+/* ================================
+   Candidate Internship Page
+================================ */
+
+.candidate-internship-page {
+  width: 100%;
+  color: #f1f1f1;
+}
+
+.candidate-internship-heading {
+  margin-bottom: 28px;
+}
+
+.candidate-internship-heading h1 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.candidate-internship-heading p {
+  margin: 0;
+  color: #a2a2a2;
+  font-size: 14px;
+}
+
+.candidate-internship-request-section,
+.candidate-internship-requests,
+.candidate-internship-list {
+  background: #101010;
+  border: 1px solid #292929;
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 22px;
+}
+
+.candidate-internship-page h2 {
+  margin: 0 0 16px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.candidate-internship-page p {
+  color: #a2a2a2;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.candidate-internship-request-section button {
+  margin-top: 12px;
+  padding: 11px 20px;
+  background: #3ddc84;
+  color: #090909;
+  border: none;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.candidate-internship-request-section button:hover {
+  opacity: 0.85;
+}
+
+.candidate-internship-request-section button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.candidate-internship-request-card,
+.candidate-internship-card {
+  background: #151515;
+  border: 1px solid #292929;
+  border-radius: 9px;
+  padding: 18px;
+  margin-top: 14px;
+}
+
+.candidate-internship-page h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.candidate-internship-request-card p,
+.candidate-internship-card p {
+  margin: 7px 0;
+}
+
+.candidate-internship-page strong {
+  color: #3ddc84;
+}
+
+.candidate-internship-error {
+  color: #ff6b6b !important;
+  background: rgba(255, 70, 70, 0.08);
+  border: 1px solid rgba(255, 70, 70, 0.25);
+  border-radius: 8px;
+  padding: 12px 15px;
+  margin-bottom: 18px;
+}
+
+.candidate-internship-success {
+  color: #3ddc84 !important;
+  background: rgba(61, 220, 132, 0.08);
+  border: 1px solid rgba(61, 220, 132, 0.2);
+  border-radius: 8px;
+  padding: 12px 15px;
+  margin-bottom: 18px;
+}
+
+@media (max-width: 600px) {
+  .candidate-internship-heading h1 {
+    font-size: 22px;
+  }
+
+  .candidate-internship-request-section,
+  .candidate-internship-requests,
+  .candidate-internship-list {
+    padding: 16px;
+  }
+
+  .candidate-internship-request-section button {
+    width: 100%;
+  }
+}
+

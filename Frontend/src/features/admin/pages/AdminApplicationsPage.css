@@ -283,8 +283,10 @@
   align-items: center;
   width: 35px;
   height: 35px;
+  border: 1px solid #285d40;
   border-radius: 7px;
-  color: #090909;
+  background: #3ddc84;
+  color: #090909 !important;
   font-size: 17px;
   font-weight: 800;
 }

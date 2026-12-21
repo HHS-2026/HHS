@@ -49,6 +49,46 @@ const calculateSubscriptionExpiry = (startsAt, billingInterval) => {
   return expiry;
 };
 
+
+const buildSubscriptionFeatures = (plan) => ({
+  // Candidate features
+  mockInterviewLimit: plan.features?.mockInterviewLimit ?? 0,
+  projectAssignmentLimit: plan.features?.projectAssignmentLimit ?? 0,
+  projectAssignmentWindowDays:
+    plan.features?.projectAssignmentWindowDays ?? null,
+  internshipDurationDays: plan.features?.internshipDurationDays ?? 0,
+  dailyJobApplicationLimit:
+    plan.features?.dailyJobApplicationLimit ?? null,
+  unlimitedDailyJobApplications:
+    plan.features?.unlimitedDailyJobApplications ?? false,
+  weeklyCompetitionLimit: plan.features?.weeklyCompetitionLimit ?? 0,
+
+  // Company features
+  companyInterviewLimit: plan.features?.companyInterviewLimit ?? 0,
+  jobDisplayLimit: plan.features?.jobDisplayLimit ?? 0,
+  unlimitedJobDisplays: plan.features?.unlimitedJobDisplays ?? false,
+  candidateShortlistLimit:
+    plan.features?.candidateShortlistLimit ?? 0,
+});
+
+const buildInitialSubscriptionUsage = () => ({
+  // Candidate usage
+  mockInterviewsUsed: 0,
+  projectsAssigned: 0,
+  internshipStartedAt: null,
+  internshipEndsAt: null,
+  weeklyCompetitionCount: 0,
+  competitionWeekStart: null,
+  dailyJobApplicationCount: 0,
+  applicationDay: null,
+
+  // Company usage
+  companyInterviewsUsed: 0,
+  jobDisplaysUsed: 0,
+  candidateShortlistsUsed: 0,
+});
+
+
 const formatAdminPayment = (
   payment,
   fallbackCandidate = null,
@@ -237,6 +277,16 @@ if (payment.user && nextStatus === "Approved") {
   const userDoc = await User.findById(payment.user)
     .select("role")
     .lean();
+    if (
+  !userDoc ||
+  !["candidate", "company"].includes(userDoc.role) ||
+  (payment.payerRole === "company" && userDoc.role !== "company") ||
+  (payment.payerRole === "candidate" && userDoc.role !== "candidate")
+) {
+  throw new Error(
+    "Payment payer role does not match the user's account type."
+  );
+}
 
   const isCompany =
     payment.payerRole === "company" || userDoc?.role === "company";
@@ -299,28 +349,8 @@ if (payment.user && nextStatus === "Approved") {
       }
     );
 
-    const features = {
-      mockInterviewLimit:
-        targetPlan.features?.mockInterviewLimit ?? 0,
-
-      projectAssignmentLimit:
-        targetPlan.features?.projectAssignmentLimit ?? 0,
-
-      projectAssignmentWindowDays:
-        targetPlan.features?.projectAssignmentWindowDays ?? null,
-
-      internshipDurationDays:
-        targetPlan.features?.internshipDurationDays ?? 0,
-
-      dailyJobApplicationLimit:
-        targetPlan.features?.dailyJobApplicationLimit ?? null,
-
-      unlimitedDailyJobApplications:
-        targetPlan.features?.unlimitedDailyJobApplications ?? false,
-
-      weeklyCompetitionLimit:
-        targetPlan.features?.weeklyCompetitionLimit ?? 0,
-    };
+   
+const features = buildSubscriptionFeatures(targetPlan);
 
     const planSnapshot = {
       title: targetPlan.title,
@@ -338,16 +368,9 @@ if (payment.user && nextStatus === "Approved") {
       existingSubscription.expiresAt = expiresAt;
       existingSubscription.planSnapshot = planSnapshot;
 
-      existingSubscription.usage = {
-        mockInterviewsUsed: 0,
-        projectsAssigned: 0,
-        internshipStartedAt: null,
-        internshipEndsAt: null,
-        weeklyCompetitionCount: 0,
-        competitionWeekStart: null,
-        dailyJobApplicationCount: 0,
-        applicationDay: null,
-      };
+     
+existingSubscription.usage = buildInitialSubscriptionUsage();
+
 
       await existingSubscription.save();
     } else {
@@ -445,38 +468,59 @@ export const activateApprovedPaymentSubscription = async (req, res, next) => {
       .select("role")
       .lean();
 
-    if (
-      !userDoc ||
-      userDoc.role !== "candidate" ||
-      payment.payerRole !== "candidate"
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "This endpoint supports candidate subscriptions only.",
-      });
-    }
+
+if (!userDoc || !["candidate", "company"].includes(userDoc.role)) {
+  return res.status(400).json({
+    success: false,
+    message: "Invalid subscription account type.",
+  });
+}
+
+const isCompany =
+  userDoc.role === "company" || payment.payerRole === "company";
+
+if (
+  (isCompany && userDoc.role !== "company") ||
+  (!isCompany && userDoc.role !== "candidate")
+) {
+  return res.status(400).json({
+    success: false,
+    message: "Payment payer role does not match the user's account type.",
+  });
+}
+
+const targetPlanType = isCompany ? "Companies" : "Candidate";
+
 
     const targetPlan = await Plan.findById(payment.plan).lean();
 
-    if (!targetPlan || targetPlan.type !== "Candidate") {
-      return res.status(404).json({
-        success: false,
-        message: "Candidate subscription plan not found.",
-      });
-    }
+   
+if (!targetPlan || targetPlan.type !== targetPlanType) {
+  return res.status(404).json({
+    success: false,
+    message: "Matching subscription plan not found.",
+  });
+}
+
 
     const dailyLimit = targetPlan.features?.dailyJobApplicationLimit;
     const unlimited = targetPlan.features?.unlimitedDailyJobApplications;
 
-    if (
-      unlimited !== true &&
-      (!Number.isInteger(dailyLimit) || dailyLimit <= 0)
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "The plan's daily job application limit is invalid.",
-      });
-    }
+
+if (!isCompany) {
+  if (
+    unlimited !== true &&
+    (!Number.isInteger(dailyLimit) || dailyLimit <= 0)
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "The plan's daily job application limit is invalid.",
+    });
+  }
+}
+
+
+  
 
     let existingSubscription = await Subscription.findOne({
       payment: payment._id,
@@ -496,18 +540,9 @@ export const activateApprovedPaymentSubscription = async (req, res, next) => {
       targetPlan.billingInterval
     );
 
-    const features = {
-      mockInterviewLimit: targetPlan.features?.mockInterviewLimit ?? 0,
-      projectAssignmentLimit: targetPlan.features?.projectAssignmentLimit ?? 0,
-      projectAssignmentWindowDays:
-        targetPlan.features?.projectAssignmentWindowDays ?? null,
-      internshipDurationDays:
-        targetPlan.features?.internshipDurationDays ?? 0,
-      dailyJobApplicationLimit: dailyLimit ?? null,
-      unlimitedDailyJobApplications: unlimited ?? false,
-      weeklyCompetitionLimit:
-        targetPlan.features?.weeklyCompetitionLimit ?? 0,
-    };
+ 
+const features = buildSubscriptionFeatures(targetPlan);
+
 
     const planSnapshot = {
       title: targetPlan.title,
@@ -535,16 +570,7 @@ export const activateApprovedPaymentSubscription = async (req, res, next) => {
       existingSubscription.startsAt = startsAt;
       existingSubscription.expiresAt = expiresAt;
       existingSubscription.planSnapshot = planSnapshot;
-      existingSubscription.usage = {
-        mockInterviewsUsed: 0,
-        projectsAssigned: 0,
-        internshipStartedAt: null,
-        internshipEndsAt: null,
-        weeklyCompetitionCount: 0,
-        competitionWeekStart: null,
-        dailyJobApplicationCount: 0,
-        applicationDay: null,
-      };
+     existingSubscription.usage = buildInitialSubscriptionUsage();
 
       await existingSubscription.save();
     } else {
@@ -568,7 +594,7 @@ export const activateApprovedPaymentSubscription = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      message: "Approved candidate subscription activated successfully.",
+      message: "Approved subscription activated successfully.",
       data: existingSubscription,
     });
   } catch (error) {

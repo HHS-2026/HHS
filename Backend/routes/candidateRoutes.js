@@ -60,6 +60,11 @@ import {
 import {
   validatePaymentScreenshot,
 } from "../middleware/validatePaymentScreenshot.js";
+import {
+  requestInternship,
+  getCandidateInternshipRequests,
+  getCandidateInternships,
+} from "../controllers/internshipController.js";
 
 
 const router = express.Router();
@@ -119,5 +124,10 @@ router.post(
   createMyPayment
 );
 router.delete("/payments/:id", deleteMyPayment);
+
+// Candidate Internship
+router.post("/internship-requests", requestInternship);
+router.get("/internship-requests", getCandidateInternshipRequests);
+router.get("/internships", getCandidateInternships);
 
 export default router;
