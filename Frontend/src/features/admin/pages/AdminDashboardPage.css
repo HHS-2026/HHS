@@ -827,3 +827,140 @@ body {
     overflow-x: hidden;
   }
 }
+
+
+/* ==========================================
+   ADMIN LOGOUT BUTTON
+========================================== */
+
+.admin-logout-btn {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 42px;
+  margin-top: 15px;
+  padding: 0 10px;
+
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  color: #a2a2a2;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.admin-logout-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  font-size: 19px;
+}
+
+.admin-logout-btn:hover {
+  color: #ff7777;
+  background: rgba(255, 90, 90, 0.07);
+  border-color: rgba(255, 90, 90, 0.15);
+}
+
+/* Mobile: icon only */
+
+@media (max-width: 550px) {
+  .admin-layout .admin-sidebar-footer {
+    display: none;
+  }
+
+  .admin-layout .admin-logout-btn {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    width: 42px;
+    min-width: 42px;
+    height: 42px;
+    min-height: 42px;
+
+    margin: 10px auto 0;
+    padding: 0;
+  }
+
+  .admin-layout .admin-logout-label {
+    display: none;
+  }
+
+  .admin-layout .admin-logout-icon {
+    width: auto;
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 380px) {
+  .admin-layout .admin-logout-btn {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+}
+
+/* ADMIN LOGOUT */
+.admin-logout-btn {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  margin-top: 12px;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #a2a2a2;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.admin-logout-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  font-size: 19px;
+}
+
+.admin-logout-btn:hover {
+  background: rgba(255, 90, 90, 0.07);
+  border-color: rgba(255, 90, 90, 0.15);
+  color: #ff7777;
+}
+
+@media (max-width: 550px) {
+  .admin-layout .admin-logout-btn {
+    width: 42px;
+    min-width: 42px;
+    height: 42px;
+    min-height: 42px;
+    justify-content: center;
+    padding: 0;
+    margin: 4px 0 0;
+  }
+
+  .admin-layout .admin-logout-label {
+    display: none;
+  }
+
+  .admin-layout .admin-logout-icon {
+    width: auto;
+  }
+}

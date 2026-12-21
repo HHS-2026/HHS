@@ -93,6 +93,11 @@ const menuItems = [
 function AdminSidebar() {
   const navigate = useNavigate();
   const location = useLocation();
+  const handleLogout = () => {
+  sessionStorage.removeItem("token");
+  sessionStorage.removeItem("user");
+  navigate("/login", { replace: true });
+};
 
   return (
     <aside className="admin-sidebar admin-mock-sidebar">
@@ -127,13 +132,23 @@ function AdminSidebar() {
             </button>
           );
         })}
+        <button
+  type="button"
+  title="Logout"
+  aria-label="Logout"
+  className="admin-logout-btn"
+  onClick={handleLogout}
+>
+  <span className="admin-logout-icon">↪</span>
+  <span className="admin-logout-label">Logout</span>
+</button>
 
       </nav>
 
-      <div className="admin-sidebar-footer">
-        <span>Administrator</span>
-        <small>HHS Management</small>
-      </div>
+     <div className="admin-sidebar-footer">
+  <span>Administrator</span>
+  <small>HHS Management</small>
+</div>
 
     </aside>
   );
