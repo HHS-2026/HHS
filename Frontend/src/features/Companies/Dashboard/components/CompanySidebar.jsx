@@ -1,5 +1,5 @@
 
-import { NavLink } from "react-router-dom";
+import { NavLink,useNavigate } from "react-router-dom";
 import { ROUTES } from "../../../../routes";
 import "../styles/CompanyDashboardPage.css";
 const menuItems = [
@@ -36,6 +36,14 @@ const menuItems = [
 ];
 
 function CompanySidebar() {
+
+  const navigate = useNavigate();
+
+const handleLogout = () => {
+  sessionStorage.removeItem("token");
+  sessionStorage.removeItem("user");
+  navigate(ROUTES.login, { replace: true });
+};
   return (
     <aside className="company-sidebar">
       <div className="company-sidebar-brand">
@@ -71,6 +79,15 @@ function CompanySidebar() {
             <p>We're here to help.</p>
           </div>
         </div>
+       <button
+  type="button"
+  className="company-logout-btn"
+  onClick={handleLogout}
+  title="Logout"
+>
+  <span className="company-logout-icon">↪</span>
+  <span className="company-logout-label">Logout</span>
+</button>
       </div>
     </aside>
   );

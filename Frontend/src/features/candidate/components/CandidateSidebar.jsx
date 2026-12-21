@@ -69,10 +69,11 @@ const menuItems = [
 function CandidateSidebar() {
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    sessionStorage.removeItem("token");
-    navigate(ROUTES.login);
-  };
+ const handleLogout = () => {
+  sessionStorage.removeItem("token");
+  sessionStorage.removeItem("user");
+  navigate(ROUTES.login, { replace: true });
+};
 
   return (
     <aside className="candidate-sidebar">
