@@ -1,0 +1,214 @@
+.need-assistance-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1200;
+}
+
+.need-assistance-modal {
+  width: 100%;
+  max-width: 500px;
+  background: #101010;
+  border: 1px solid #222624;
+  border-radius: 16px;
+  padding: 24px;
+  color: #f3f4f6;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.need-assistance-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.need-assistance-eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #3ddc84;
+  margin-bottom: 6px;
+}
+
+.need-assistance-header h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.need-assistance-header p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #9ca3af;
+}
+
+.need-assistance-close {
+  background: #181a19;
+  border: 1px solid #262b28;
+  color: #9ca3af;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.need-assistance-close:hover:not(:disabled) {
+  background: #222624;
+  color: #ffffff;
+}
+
+.need-assistance-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.need-assistance-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.need-assistance-field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e5e7eb;
+}
+
+.need-assistance-field input,
+.need-assistance-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: #141414;
+  border: 1px solid #262a28;
+  border-radius: 10px;
+  padding: 11px 13px;
+  color: #f9fafb;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.need-assistance-field textarea {
+  resize: vertical;
+  min-height: 115px;
+}
+
+.need-assistance-field input:focus,
+.need-assistance-field textarea:focus {
+  border-color: #3ddc84;
+}
+
+.need-assistance-count {
+  align-self: flex-end;
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.need-assistance-error {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.need-assistance-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.need-assistance-btn-secondary {
+  background: #181a19;
+  border: 1px solid #2a2f2c;
+  color: #d1d5db;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.need-assistance-btn-secondary:hover:not(:disabled) {
+  background: #222624;
+  color: #ffffff;
+}
+
+.need-assistance-btn-primary {
+  background: #3ddc84;
+  border: 1px solid #3ddc84;
+  color: #07140d;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.need-assistance-btn-primary:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.need-assistance-btn-primary:disabled,
+.need-assistance-btn-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.need-assistance-success-box {
+  text-align: center;
+  padding: 14px 6px 4px;
+}
+
+.need-assistance-success-icon {
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: rgba(61, 220, 132, 0.16);
+  border: 1px solid rgba(61, 220, 132, 0.45);
+  color: #3ddc84;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.need-assistance-success-box h4 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  color: #ffffff;
+}
+
+.need-assistance-success-box p {
+  margin: 0 0 20px;
+  font-size: 13.5px;
+  color: #9ca3af;
+  line-height: 1.5;
+}
+
+.need-assistance-success-box .need-assistance-actions {
+  justify-content: center;
+}

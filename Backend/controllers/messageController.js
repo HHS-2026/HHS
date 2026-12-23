@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 
 import Candidate from "../models/Candidate.js";
 import Company from "../models/Company.js";
+import User from "../models/User.js";
 import Application from "../models/Application.js";
 import Conversation from "../models/Conversation.js";
 import Message from "../models/Message.js";
@@ -922,6 +923,114 @@ export const candidateReplyMessage = async (req, res, next) => {
     res.status(201).json({
       success: true,
       message: "Reply sent successfully.",
+      data: message,
+      conversationId: conversation._id,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ==========================================
+// CANDIDATE / COMPANY: NEED ASSISTANCE -> ADMIN
+// ==========================================
+
+export const sendAssistanceMessage = async (req, res, next) => {
+  try {
+    const rawContent =
+      typeof req.body?.content === "string" ? req.body.content.trim() : "";
+
+    if (!rawContent) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter your message details.",
+      });
+    }
+
+    const adminUser = await User.findOne({
+      role: "admin",
+      accountStatus: "active",
+    })
+      .sort({ createdAt: 1 })
+      .select("_id")
+      .lean();
+
+    if (!adminUser) {
+      return res.status(404).json({
+        success: false,
+        message: "No active HHS admin account is available right now.",
+      });
+    }
+
+    const role = req.user.role;
+    let conversation = null;
+
+    if (role === "candidate") {
+      const candidate = await Candidate.findOne({ user: req.user.id })
+        .select("_id")
+        .lean();
+
+      if (!candidate) {
+        return res.status(404).json({
+          success: false,
+          message: "Please complete your candidate profile first.",
+        });
+      }
+
+      conversation = await Conversation.findOne({
+        candidate: candidate._id,
+        admin: adminUser._id,
+      });
+
+      if (!conversation) {
+        conversation = await Conversation.create({
+          type: "admin",
+          candidate: candidate._id,
+          admin: adminUser._id,
+        });
+      }
+    } else if (role === "company") {
+      const company = await Company.findOne({ user: req.user.id })
+        .select("_id")
+        .lean();
+
+      if (!company) {
+        return res.status(404).json({
+          success: false,
+          message: "Please complete your company profile first.",
+        });
+      }
+
+      conversation = await Conversation.findOne({
+        type: "admin_company",
+        company: company._id,
+        admin: adminUser._id,
+      });
+
+      if (!conversation) {
+        conversation = await Conversation.create({
+          type: "admin_company",
+          company: company._id,
+          admin: adminUser._id,
+        });
+      }
+    } else {
+      return res.status(403).json({
+        success: false,
+        message: "Only candidates and companies can send assistance requests.",
+      });
+    }
+
+    const message = await createMessageInConversation({
+      conversation,
+      senderId: req.user.id,
+      senderRole: role,
+      content: rawContent,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Your message has been sent to HHS Support.",
       data: message,
       conversationId: conversation._id,
     });

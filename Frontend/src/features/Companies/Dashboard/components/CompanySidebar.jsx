@@ -1,6 +1,8 @@
 
-import { NavLink,useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
 import { ROUTES } from "../../../../routes";
+import NeedAssistanceModal from "../../../../shared/components/NeedAssistanceModal";
 import "../styles/CompanyDashboardPage.css";
 const menuItems = [
   {
@@ -38,6 +40,7 @@ const menuItems = [
 function CompanySidebar() {
 
   const navigate = useNavigate();
+  const [assistanceOpen, setAssistanceOpen] = useState(false);
 
 const handleLogout = () => {
   sessionStorage.removeItem("token");
@@ -72,7 +75,19 @@ const handleLogout = () => {
       </div>
 
       <div className="company-sidebar-bottom">
-        <div className="company-sidebar-help">
+        <div
+          className="company-sidebar-help"
+          role="button"
+          tabIndex={0}
+          style={{ cursor: "pointer" }}
+          onClick={() => setAssistanceOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setAssistanceOpen(true);
+            }
+          }}
+        >
           <span>✦</span>
           <div>
             <strong>Need Assistance?</strong>
@@ -89,6 +104,12 @@ const handleLogout = () => {
   <span className="company-logout-label">Logout</span>
 </button>
       </div>
+
+      <NeedAssistanceModal
+        isOpen={assistanceOpen}
+        onClose={() => setAssistanceOpen(false)}
+        role="company"
+      />
     </aside>
   );
 }

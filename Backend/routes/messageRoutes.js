@@ -16,6 +16,7 @@ import {
   getCandidateConversations,
   getCandidateMessages,
   candidateReplyMessage,
+  sendAssistanceMessage,
 } from "../controllers/messageController.js";
 
 import {
@@ -136,6 +137,16 @@ router.post(
   "/candidate/conversations/:conversationId/reply",
   authorizeRoles("candidate"),
   candidateReplyMessage
+);
+
+// ==========================================
+// NEED ASSISTANCE (CANDIDATE / COMPANY -> ADMIN)
+// ==========================================
+
+router.post(
+  "/assistance",
+  authorizeRoles("candidate", "company"),
+  sendAssistanceMessage
 );
 
 export default router;

@@ -1,6 +1,8 @@
 
+import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { ROUTES } from "../../../routes";
+import NeedAssistanceModal from "../../../shared/components/NeedAssistanceModal";
 import "./CandidateDashboard.css";
 
 const menuItems = [
@@ -68,6 +70,7 @@ const menuItems = [
 
 function CandidateSidebar() {
   const navigate = useNavigate();
+  const [assistanceOpen, setAssistanceOpen] = useState(false);
 
  const handleLogout = () => {
   sessionStorage.removeItem("token");
@@ -103,7 +106,19 @@ function CandidateSidebar() {
       </div>
 
       <div className="candidate-sidebar-bottom">
-        <div className="candidate-sidebar-help">
+        <div
+          className="candidate-sidebar-help"
+          role="button"
+          tabIndex={0}
+          style={{ cursor: "pointer" }}
+          onClick={() => setAssistanceOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setAssistanceOpen(true);
+            }
+          }}
+        >
           <span>?</span>
           <div>
             <strong>Need Help?</strong>
@@ -119,6 +134,12 @@ function CandidateSidebar() {
           Logout
         </button>
       </div>
+
+      <NeedAssistanceModal
+        isOpen={assistanceOpen}
+        onClose={() => setAssistanceOpen(false)}
+        role="candidate"
+      />
     </aside>
   );
 }

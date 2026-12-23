@@ -124,3 +124,19 @@ export async function replyCompanyToConversation(conversationId, content) {
     conversationId: res.conversationId || res.data?.conversation || null,
   };
 }
+
+// ==========================================
+// ASSISTANCE -> ADMIN
+// ==========================================
+
+export async function sendAssistanceMessage(content) {
+  const res = await messageApiRequest("/assistance", {
+    method: "POST",
+    body: JSON.stringify({ content }),
+  });
+  return {
+    message: res.data,
+    conversationId: res.conversationId || res.data?.conversation || null,
+    notice: res.message || "Your message has been sent to HHS Support.",
+  };
+}
