@@ -1,11 +1,100 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import useScrollReveal from '../../hooks/useScrollReveal.js'
-import { Link } from 'react-router-dom'
 import './HHS.css'
 import Navbar from '../../components/Navbar.jsx'
 import Footer from '../../components/Footer.jsx'
+import { ROUTES } from '../../routes.js'
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+
+const getCompanyInitials = (name = '') => {
+  const words = String(name || '').trim().split(/\s+/).filter(Boolean)
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase()
+  }
+  return (words[0]?.slice(0, 2) || 'CO').toUpperCase()
+}
+
+const formatJobLocation = (job) => {
+  const city = job?.location?.city?.trim()
+  const country = job?.location?.country?.trim()
+  if (city && country) return `${city}, ${country}`
+  if (city || country) return city || country
+  if (job?.workMode === 'Remote') return 'Remote'
+  return job?.workMode || 'On-site'
+}
+
+const formatJobSalary = (salary) => {
+  if (!salary) return 'Competitive'
+  const { min, max, currency = 'PKR', period = 'Monthly', isNegotiable } = salary
+  const fmt = (n) => Number(n).toLocaleString()
+  if (min != null && max != null) {
+    return `${currency} ${fmt(min)}–${fmt(max)} / ${period}`
+  }
+  if (min != null) return `From ${currency} ${fmt(min)} / ${period}`
+  if (max != null) return `Up to ${currency} ${fmt(max)} / ${period}`
+  return isNegotiable ? 'Negotiable' : 'Competitive'
+}
 
 const HHS = () => {
   useScrollReveal('.fade-up')
+  const navigate = useNavigate()
+
+  const [latestJobs, setLatestJobs] = useState([])
+  const [jobsLoading, setJobsLoading] = useState(true)
+
+  useEffect(() => {
+    let isMounted = true
+
+    const fetchLatestJobs = async () => {
+      try {
+        setJobsLoading(true)
+        const response = await fetch(`${API_URL}/jobs/public?limit=6`)
+        const result = await response.json().catch(() => ({}))
+        const jobs = Array.isArray(result?.data?.jobs) ? result.data.jobs : []
+        if (isMounted) {
+          setLatestJobs(jobs)
+        }
+      } catch {
+        if (isMounted) {
+          setLatestJobs([])
+        }
+      } finally {
+        if (isMounted) {
+          setJobsLoading(false)
+        }
+      }
+    }
+
+    fetchLatestJobs()
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
+  const handleCompanyJobsAction = (e) => {
+    e?.preventDefault()
+    const token = sessionStorage.getItem('token')
+    let role = null
+    try {
+      const rawUser = sessionStorage.getItem('user')
+      role = rawUser ? JSON.parse(rawUser)?.role?.toLowerCase() : null
+    } catch {
+      role = null
+    }
+
+    if (token && role === 'company') {
+      navigate(ROUTES.companyJobs)
+      return
+    }
+
+    navigate(ROUTES.signup, {
+      state: {
+        redirectTo: ROUTES.companyJobs,
+      },
+    })
+  }
 
   return (
     <div className="hhs-home-page">
@@ -181,147 +270,86 @@ const HHS = () => {
               <h2 className="section-title">Featured Jobs</h2>
             </div>
             <div className="col-lg-5 text-lg-end mt-3 mt-lg-0 fade-up">
-              <Link to="/candidates#candidates" className="btn-apply btn-browse">
+              <Link
+                to={ROUTES.companyJobs}
+                className="btn-apply btn-browse"
+                onClick={handleCompanyJobsAction}
+              >
                 Browse All Jobs <i className="fas fa-arrow-right ms-1" />
               </Link>
             </div>
           </div>
-          <div className="jobs-grid">
-            <div className="fade-up">
-              <div className="job-card">
-                <div className="d-flex align-items-center gap-3 mb-3">
-                  <div className="company-logo">G</div>
-                  <div>
-                    <div className="job-title">Senior UX Designer</div>
-                    <div className="job-company">Google • San Francisco</div>
+          {jobsLoading ? (
+            <p style={{ color: '#9ca3af', textAlign: 'center', padding: '2rem 0' }}>
+              Loading latest jobs...
+            </p>
+          ) : latestJobs.length === 0 ? (
+            <p style={{ color: '#9ca3af', textAlign: 'center', padding: '2rem 0' }}>
+              No jobs posted yet.
+            </p>
+          ) : (
+            <div className="jobs-grid">
+              {latestJobs.map((job) => {
+                const companyName =
+                  job.company?.brandName ||
+                  job.company?.legalName ||
+                  'Company'
+                const initials = getCompanyInitials(companyName)
+                const locationText = formatJobLocation(job)
+                const salaryText = formatJobSalary(job.salary)
+
+                return (
+                  <div key={job._id}>
+                    <div className="job-card">
+                      <div className="d-flex align-items-center gap-3 mb-3">
+                        <div className="company-logo">{initials}</div>
+                        <div>
+                          <div className="job-title">{job.title}</div>
+                          <div className="job-company">
+                            {companyName} • {locationText}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="d-flex flex-wrap gap-2 mb-3">
+                        {job.employmentType && (
+                          <span
+                            className={`job-badge ${
+                              job.employmentType === 'Full-time'
+                                ? 'badge-full'
+                                : 'badge-part'
+                            }`}
+                          >
+                            {job.employmentType}
+                          </span>
+                        )}
+                        {job.workMode && (
+                          <span
+                            className={`job-badge ${
+                              job.workMode === 'Remote'
+                                ? 'badge-remote'
+                                : 'badge-full'
+                            }`}
+                          >
+                            {job.workMode}
+                          </span>
+                        )}
+                      </div>
+                      <div className="d-flex align-items-center justify-content-between">
+                        <span className="job-salary">{salaryText}</span>
+                        <Link
+                          to={ROUTES.companyJobs}
+                          className="btn-apply"
+                          onClick={handleCompanyJobsAction}
+                        >
+                          Apply
+                        </Link>
+                      </div>
+                    </div>
                   </div>
-                </div>
-                <div className="d-flex flex-wrap gap-2 mb-3">
-                  <span className="job-badge badge-full">Full-time</span>
-                  <span className="job-badge badge-remote">Remote OK</span>
-                </div>
-                <div className="d-flex align-items-center justify-content-between">
-                  <span className="job-salary">$140K–$180K</span>
-                  <Link to="/candidates#candidates" className="btn-apply">
-                    Apply
-                  </Link>
-                </div>
-              </div>
+                )
+              })}
             </div>
-            <div className="fade-up">
-              <div className="job-card">
-                <div className="d-flex align-items-center gap-3 mb-3">
-                  <div className="company-logo" style={{ background: 'linear-gradient(135deg, #3a3a3a, #181818)', color: '#f3f3f3' }}>
-                    MS
-                  </div>
-                  <div>
-                    <div className="job-title">Cloud Architect</div>
-                    <div className="job-company">Microsoft • Seattle</div>
-                  </div>
-                </div>
-                <div className="d-flex flex-wrap gap-2 mb-3">
-                  <span className="job-badge badge-full">Full-time</span>
-                </div>
-                <div className="d-flex align-items-center justify-content-between">
-                  <span className="job-salary">$160K–$210K</span>
-                  <Link to="/candidates#candidates" className="btn-apply">
-                    Apply
-                  </Link>
-                </div>
-              </div>
-            </div>
-            <div className="fade-up">
-              <div className="job-card">
-                <div className="d-flex align-items-center gap-3 mb-3">
-                  <div className="company-logo" style={{ background: 'linear-gradient(135deg, #4a4a4a, #202020)', color: '#f3f3f3' }}>
-                    SP
-                  </div>
-                  <div>
-                    <div className="job-title">Growth Marketing Lead</div>
-                    <div className="job-company">Spotify • Remote</div>
-                  </div>
-                </div>
-                <div className="d-flex flex-wrap gap-2 mb-3">
-                  <span className="job-badge badge-remote">Remote</span>
-                  <span className="job-badge badge-full">Full-time</span>
-                </div>
-                <div className="d-flex align-items-center justify-content-between">
-                  <span className="job-salary">$110K–$140K</span>
-                  <Link to="/candidates#candidates" className="btn-apply">
-                    Apply
-                  </Link>
-                </div>
-              </div>
-            </div>
-            <div className="fade-up">
-              <div className="job-card">
-                <div className="d-flex align-items-center gap-3 mb-3">
-                  <div className="company-logo" style={{ background: 'linear-gradient(135deg, #2c2c2c, #141414)', color: '#e7e7e7' }}>
-                    SH
-                  </div>
-                  <div>
-                    <div className="job-title">Full Stack Developer</div>
-                    <div className="job-company">Shopify • Toronto</div>
-                  </div>
-                </div>
-                <div className="d-flex flex-wrap gap-2 mb-3">
-                  <span className="job-badge badge-full">Full-time</span>
-                  <span className="job-badge badge-remote">Remote OK</span>
-                </div>
-                <div className="d-flex align-items-center justify-content-between">
-                  <span className="job-salary">$120K–$155K</span>
-                  <Link to="/candidates#candidates" className="btn-apply">
-                    Apply
-                  </Link>
-                </div>
-              </div>
-            </div>
-            <div className="fade-up">
-              <div className="job-card">
-                <div className="d-flex align-items-center gap-3 mb-3">
-                  <div className="company-logo" style={{ background: 'linear-gradient(135deg, #444444, #1d1d1d)', color: '#f4f4f4' }}>
-                    NF
-                  </div>
-                  <div>
-                    <div className="job-title">Data Scientist</div>
-                    <div className="job-company">Netflix • Los Angeles</div>
-                  </div>
-                </div>
-                <div className="d-flex flex-wrap gap-2 mb-3">
-                  <span className="job-badge badge-full">Full-time</span>
-                </div>
-                <div className="d-flex align-items-center justify-content-between">
-                  <span className="job-salary">$145K–$185K</span>
-                  <Link to="/candidates#candidates" className="btn-apply">
-                    Apply
-                  </Link>
-                </div>
-              </div>
-            </div>
-            <div className="fade-up">
-              <div className="job-card">
-                <div className="d-flex align-items-center gap-3 mb-3">
-                  <div className="company-logo" style={{ background: 'linear-gradient(135deg, #3e3e3e, #1b1b1b)', color: '#f4f4f4' }}>
-                    AB
-                  </div>
-                  <div>
-                    <div className="job-title">Product Designer</div>
-                    <div className="job-company">Airbnb • Remote</div>
-                  </div>
-                </div>
-                <div className="d-flex flex-wrap gap-2 mb-3">
-                  <span className="job-badge badge-remote">Remote</span>
-                  <span className="job-badge badge-part">Contract</span>
-                </div>
-                <div className="d-flex align-items-center justify-content-between">
-                  <span className="job-salary">$95K–$125K</span>
-                  <Link to="/candidates#candidates" className="btn-apply">
-                    Apply
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
+          )}
         </div>
       </section>
 

@@ -1,50 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import './Candidates.css'
 import Navbar from '../../components/Navbar.jsx'
 import Footer from '../../components/Footer.jsx'
-import CandidateCard from './components/CandidateCard.jsx'
 import useScrollReveal from '../../hooks/useScrollReveal.js'
 import { ROUTES } from '../../routes.js'
 
-const CANDIDATES = [
-  { name: 'Zara Ahmed', initials: 'ZA', role: 'Full Stack Engineer', field: 'engineering', skills: ['React', 'Node.js', 'AWS', 'TypeScript'], salary: '$120K', badge: 'top', exp: '5 yrs', location: 'New York, USA', rating: 5, available: true },
-  { name: 'Kai Morrison', initials: 'KM', role: 'Product Manager', field: 'product', skills: ['Roadmapping', 'Agile', 'GTM', 'Figma'], salary: '$130K', badge: 'top', exp: '7 yrs', location: 'San Francisco, USA', rating: 5, available: true },
-  { name: 'Priya Lamba', initials: 'PL', role: 'UX / Product Designer', field: 'design', skills: ['Figma', 'Prototyping', 'Research', 'CSS'], salary: '$105K', badge: 'open', exp: '4 yrs', location: 'London, UK', rating: 5, available: true },
-  { name: 'Omar Shaikh', initials: 'OS', role: 'ML Engineer', field: 'data', skills: ['Python', 'TensorFlow', 'PyTorch', 'MLOps'], salary: '$155K', badge: 'top', exp: '6 yrs', location: 'Toronto, Canada', rating: 5, available: true },
-  { name: 'Lena Fischer', initials: 'LF', role: 'Data Analyst', field: 'data', skills: ['SQL', 'Tableau', 'Python', 'dbt'], salary: '$95K', badge: 'new', exp: '2 yrs', location: 'Berlin, Germany', rating: 4, available: true },
-  { name: 'Aryan Kapoor', initials: 'AK', role: 'Backend Engineer', field: 'engineering', skills: ['Go', 'PostgreSQL', 'Docker', 'Kubernetes'], salary: '$135K', badge: 'open', exp: '5 yrs', location: 'Dubai, UAE', rating: 5, available: true },
-  { name: 'Sofia Mendes', initials: 'SM', role: 'Growth Marketing Lead', field: 'marketing', skills: ['SEO', 'Paid Media', 'Analytics', 'HubSpot'], salary: '$100K', badge: 'open', exp: '6 yrs', location: 'Lisbon, Portugal', rating: 5, available: true },
-  { name: 'James Wu', initials: 'JW', role: 'iOS Developer', field: 'engineering', skills: ['Swift', 'SwiftUI', 'Xcode', 'CoreData'], salary: '$125K', badge: 'employed', exp: '4 yrs', location: 'Sydney, Australia', rating: 4, available: false },
-  { name: 'Nadia Hassan', initials: 'NH', role: 'Brand Designer', field: 'design', skills: ['Illustrator', 'Brand ID', 'Motion', 'PS'], salary: '$88K', badge: 'new', exp: '3 yrs', location: 'Cairo, Egypt', rating: 4, available: true },
-  { name: 'Lucas Petit', initials: 'LP', role: 'Financial Analyst', field: 'finance', skills: ['Excel', 'Modelling', 'Bloomberg', 'SQL'], salary: '$98K', badge: 'open', exp: '4 yrs', location: 'Paris, France', rating: 5, available: true },
-  { name: 'Aisha Nwachukwu', initials: 'AN', role: 'DevOps Engineer', field: 'engineering', skills: ['Terraform', 'CI/CD', 'AWS', 'Monitoring'], salary: '$140K', badge: 'top', exp: '6 yrs', location: 'Lagos, Nigeria', rating: 5, available: true },
-  { name: 'Hiroshi Tanaka', initials: 'HT', role: 'Data Scientist', field: 'data', skills: ['Python', 'R', 'SparkML', 'Statistics'], salary: '$145K', badge: 'employed', exp: '8 yrs', location: 'Tokyo, Japan', rating: 5, available: false },
-  { name: 'Chloe Dubois', initials: 'CD', role: 'Content Strategist', field: 'marketing', skills: ['Copywriting', 'SEO', 'CMS', 'Analytics'], salary: '$80K', badge: 'new', exp: '2 yrs', location: 'Montreal, Canada', rating: 4, available: true },
-  { name: 'Raj Patel', initials: 'RP', role: 'Cloud Architect', field: 'engineering', skills: ['Azure', 'GCP', 'Networking', 'Security'], salary: '$160K', badge: 'top', exp: '9 yrs', location: 'Mumbai, India', rating: 5, available: true },
-  { name: 'Mei Lin', initials: 'ML', role: 'Motion Designer', field: 'design', skills: ['After Effects', 'Lottie', '3D', 'Cinema4D'], salary: '$92K', badge: 'open', exp: '4 yrs', location: 'Singapore', rating: 5, available: true },
-  { name: 'Daniel Osei', initials: 'DO', role: 'Quantitative Analyst', field: 'finance', skills: ['Python', 'R', 'VBA', 'Risk Modelling'], salary: '$130K', badge: 'top', exp: '5 yrs', location: 'Accra, Ghana', rating: 5, available: true },
-]
-
-const BADGE_CFG = {
-  open: { label: '● Open to Work', cls: 'badge-open' },
-  top: { label: '★ Top Talent', cls: 'badge-top' },
-  new: { label: '◆ New Profile', cls: 'badge-new' },
-  employed: { label: 'Currently Hired', cls: 'badge-employed' },
-}
-
-const PAGE_SIZE = 4
-const INITIAL_VISIBLE = 8
-const CANDIDATE_FILTERS = [
-  { label: 'All', value: 'all' },
-  { label: 'Engineering', value: 'engineering' },
-  { label: 'Design', value: 'design' },
-  { label: 'Product', value: 'product' },
-  { label: 'Data & AI', value: 'data' },
-  { label: 'Marketing', value: 'marketing' },
-  { label: 'Finance', value: 'finance' },
-]
-const CANDIDATES_SECTION = `${ROUTES.candidates}#candidates`
 const SERVICES_SECTION = `${ROUTES.candidates}#services`
 const CANDIDATE_PLANS = `${ROUTES.candidates}#plans`
 
@@ -141,21 +102,9 @@ const getPlanCardMeta = (plan) => {
 };
 
 
-const getInitialSearch = (search = '') => {
-  const params = new URLSearchParams(search)
-  return [...params.getAll('search'), params.get('location')]
-    .filter(Boolean)
-    .join(' ')
-}
-
 const Candidates = () => {
   useScrollReveal('.reveal')
-  const location = useLocation()
   const navigate = useNavigate()
-
-  const [searchQuery, setSearchQuery] = useState(() => getInitialSearch(location.search))
-  const [activeFilter, setActiveFilter] = useState('all')
-  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE)
 
   const [candidatePlans, setCandidatePlans] = useState([])
   const [plansLoading, setPlansLoading] = useState(true)
@@ -250,43 +199,6 @@ const Candidates = () => {
     navigate(targetPaymentUrl)
   }
 
-  const filteredCandidates = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim()
-    return CANDIDATES.filter((candidate) => {
-      const matchField = activeFilter === 'all' || candidate.field === activeFilter
-      const searchableText = [
-        candidate.name,
-        candidate.role,
-        candidate.location,
-        ...candidate.skills,
-      ].join(' ').toLowerCase()
-      const matchSearch = !q || q.split(/\s+/).every((term) => searchableText.includes(term))
-      return matchField && matchSearch
-    })
-  }, [activeFilter, searchQuery])
-
-  const visibleCandidates = filteredCandidates.slice(0, visibleCount)
-  const showLoadMore = filteredCandidates.length > visibleCount
-
-  const handleFilter = (field) => {
-    setActiveFilter(field)
-    setVisibleCount(INITIAL_VISIBLE)
-  }
-
-  const handleSearch = (event) => {
-    setSearchQuery(event.target.value)
-    setVisibleCount(INITIAL_VISIBLE)
-  }
-
-  const clearSearch = () => {
-    setSearchQuery('')
-    setVisibleCount(INITIAL_VISIBLE)
-  }
-
-  const loadMore = () => {
-    setVisibleCount((count) => count + PAGE_SIZE)
-  }
-
   return (
     <div className="candidates-page">
         <Navbar />
@@ -315,8 +227,8 @@ const Candidates = () => {
                 Whether you're a fresh graduate or a seasoned professional, Hire and Hired Stars gives you every tool, connection, and resource to land the role you deserve — faster.
               </p>
               <div className="hero-cta reveal d3">
-                <Link to={CANDIDATES_SECTION} className="btn-white">
-                  Explore Talent
+                <Link to={CANDIDATE_PLANS} className="btn-white">
+                  View Plans
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                     <path d="M5 12h14M12 5l7 7-7 7" />
                   </svg>
@@ -435,95 +347,6 @@ const Candidates = () => {
               <p className="service-desc">We will give them tasks, if they will complete it, they will receive prizes, certificates, So then can add it in their resume. Then they will receive a verified skill profile, showing their real capability level (Beginner, Intermediate, Job-Ready). This makes their profile stronger than a normal CV.</p>
               <div className="service-tags"><span className="s-tag">Prices</span><span className="s-tag">Certificates</span><span className="s-tag">Ranks</span></div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="candidates-section" id="candidates">
-        <div className="section-inner">
-          <div className="candidates-header">
-            <div>
-              <div className="section-tag reveal">Talent Showcase</div>
-              <h2 className="section-title reveal d1">TOP CANDIDATES<br />&amp; STUDENTS</h2>
-            </div>
-            <p className="section-desc reveal d2" style={{ marginTop: 0, textAlign: 'right' }}>
-              Discover pre-vetted professionals ready for their next challenge.
-            </p>
-          </div>
-
-          <div className="search-filter-bar reveal">
-            <div className="search-wrap">
-              <span className="search-icon">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-              </span>
-              <label className="visually-hidden" htmlFor="candidate-search">
-                Search candidates by name, skill, role, or location
-              </label>
-              <input
-                id="candidate-search"
-                className="search-input"
-                type="search"
-                placeholder="Search name, skill, role, or location"
-                value={searchQuery}
-                onChange={handleSearch}
-              />
-              {searchQuery && (
-                <button
-                  className="search-clear"
-                  type="button"
-                  onClick={clearSearch}
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="filter-row reveal d1" role="group" aria-label="Filter candidates by field">
-            {CANDIDATE_FILTERS.map((filter) => (
-              <button
-                key={filter.value}
-                type="button"
-                className={`filter-btn${activeFilter === filter.value ? ' active' : ''}`}
-                aria-pressed={activeFilter === filter.value}
-                onClick={() => handleFilter(filter.value)}
-              >
-                {filter.label}
-              </button>
-            ))}
-          </div>
-
-          <p className="results-count" aria-live="polite">
-            Showing {visibleCandidates.length} of {filteredCandidates.length} candidates
-          </p>
-          <div className="candidates-grid reveal" aria-live="polite">
-            {visibleCandidates.length === 0 ? (
-              <div className="no-results">No candidates found — try a different search or filter.</div>
-            ) : (
-              visibleCandidates.map((candidate, index) => {
-                const badge = BADGE_CFG[candidate.badge] || BADGE_CFG.open
-                return (
-                  <CandidateCard
-                    key={candidate.name}
-                    candidate={candidate}
-                    badge={badge}
-                    index={index}
-                    pageSize={PAGE_SIZE}
-                  />
-                )
-              })
-            )}
-          </div>
-
-          <div className="load-more-wrap reveal">
-            {showLoadMore && (
-              <button className="load-more-btn" type="button" onClick={loadMore}>
-                Load More Candidates
-              </button>
-            )}
           </div>
         </div>
       </section>
@@ -648,52 +471,6 @@ const Candidates = () => {
                     <li><span className="r-check">✓</span> Certificate of completion</li>
                   </ul>
                 </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="testimonials-section">
-        <div className="section-inner">
-          <div className="section-tag reveal">Success Stories</div>
-          <h2 className="section-title reveal d1">CANDIDATES WHO<br />MADE IT</h2>
-
-          <div className="testimonials-grid">
-            <div className="testimonial-card reveal">
-              <div className="t-quote">"</div>
-              <p className="t-text">I'd been applying blindly for 5 months. HHS's AI matched me to a senior role at Stripe within two weeks. The resume builder alone got me double the callbacks.</p>
-              <div className="t-author">
-                <div className="t-avatar">ZA</div>
-                <div>
-                  <div className="t-name">Zara Ahmed</div>
-                  <div className="t-role">Software Engineer · Stripe</div>
-                </div>
-                <div className="t-stars">★★★★★</div>
-              </div>
-            </div>
-            <div className="testimonial-card reveal d1">
-              <div className="t-quote">"</div>
-              <p className="t-text">The mock interview feature is insane. I did 10 practice sessions and walked into Google completely prepared. Got the offer first try. Worth every penny.</p>
-              <div className="t-author">
-                <div className="t-avatar">KM</div>
-                <div>
-                  <div className="t-name">Kai Morrison</div>
-                  <div className="t-role">Product Manager · Google</div>
-                </div>
-                <div className="t-stars">★★★★★</div>
-              </div>
-            </div>
-            <div className="testimonial-card reveal d2">
-              <div className="t-quote">"</div>
-              <p className="t-text">As a bootcamp grad, I was worried about competing. HHS showed me exactly which skills to build and connected me with a mentor who helped me pivot into UX Design.</p>
-              <div className="t-author">
-                <div className="t-avatar">PL</div>
-                <div>
-                  <div className="t-name">Priya Lamba</div>
-                  <div className="t-role">UX Designer · Airbnb</div>
-                </div>
-                <div className="t-stars">★★★★★</div>
               </div>
             </div>
           </div>

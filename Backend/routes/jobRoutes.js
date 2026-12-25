@@ -7,6 +7,7 @@ import {
   updateJob,
   publishJob,
   closeJob,
+  getCandidateJobs,
 } from "../controllers/jobController.js";
 
 import {
@@ -15,6 +16,9 @@ import {
 } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
+
+// Public route for home page latest published jobs
+router.get("/public", getCandidateJobs);
 
 // All job routes require company authentication
 router.use(protect);
