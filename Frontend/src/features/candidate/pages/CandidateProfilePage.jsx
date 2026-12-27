@@ -12,6 +12,7 @@ import {
   saveCandidateProfile,
   getMyCandidateProfile,
   publishCandidateProfile,
+  uploadCandidatePhoto,
 } from "../services/candidateService";
 
 function Sidebar({ step, data }) {
@@ -24,7 +25,7 @@ function Sidebar({ step, data }) {
     skills: (data.skills || []).length >= 3,
     exp: (data.experience || []).length > 0,
     resume: !!(data.resumeUploaded || data.rSummary),
-    photo: !!data.photo,
+    photo: !!(data.photoFile || data.photo),
   };
   const done = Object.values(checks).filter(Boolean).length;
   const pct = Math.round((done / CHECKLIST.length) * 100);
@@ -284,9 +285,11 @@ function CandidateProfilePage() {
           import.meta.env.VITE_API_URL || "http://localhost:5000/api"
         ).replace(/\/api\/?$/, "");
 
-        const photoUrl = profile.photo
-          ? `${API_BASE_URL}/candidate-photos/${profile.photo}`
-          : "";
+       const photoUrl =
+  profile.photoUrl ||
+  (profile.photo
+    ? `${API_BASE_URL}/candidate-photos/${profile.photo}`
+    : "");
 
         const totalYears = Number(profile.totalExperienceYears || 0);
 
@@ -427,7 +430,8 @@ salaryMax: profile.expectedSalary?.max ?? "",
     setMessageType("");
 
     try {
-      const sections = getProfileSections();
+  const sections = getProfileSections();
+  let profileSaved = false;
       console.log("SALARY STATE:", {
   salaryMin: data.salaryMin,
   salaryMax: data.salaryMax,
@@ -436,7 +440,7 @@ salaryMax: profile.expectedSalary?.max ?? "",
         firstName: data.firstName,
         lastName: data.lastName,
         phone: data.phone || "",
-        photo: data.photo || "",
+    
         headline: data.headline || "",
         bio: data.bio || "",
         targetRole: data.roleName || "",
@@ -506,14 +510,28 @@ projectLinks: (data.projectLinks || [])
 
       
 
-      await saveCandidateProfile(payload);
-      setData((prev) => ({
-        ...prev,
-        ...sections,
-        experienceDraft: {},
-        educationDraft: {},
-        languageDraft: {},
-      }));
+     await saveCandidateProfile(payload);
+profileSaved = true;
+
+// Selected photo ko Save / Update par Cloudinary mein upload karo
+if (data.photoFile) {
+  const photoResult = await uploadCandidatePhoto(data.photoFile);
+
+  setData((prev) => ({
+    ...prev,
+    photo: photoResult.photo,
+    photoPreview: photoResult.photoUrl,
+    photoFile: null,
+  }));
+}
+
+setData((prev) => ({
+  ...prev,
+  ...sections,
+  experienceDraft: {},
+  educationDraft: {},
+  languageDraft: {},
+}));
 
       if (hasSavedProfile) {
         setPublishReady(true);
@@ -532,12 +550,16 @@ projectLinks: (data.projectLinks || [])
       setMessageType("success");
 
       return true;
-    } catch (error) {
-      console.error("Candidate profile save error:", error);
+   } catch (error) {
+  console.error("Candidate profile save error:", error);
 
-      setMessage(
-        error.message || "Unable to save your profile. Please try again.",
-      );
+  if (profileSaved) {
+    setHasSavedProfile(true);
+  }
+
+  setMessage(
+    error.message || "Unable to save your profile. Please try again.",
+  );
 
       setMessageType("error");
       return false;
@@ -648,11 +670,7 @@ projectLinks: (data.projectLinks || [])
     <Step1 data={data} setData={setData} />,
     <Step2 data={data} setData={setData} />,
     <Step3 data={data} setData={setData} />,
-    <Step4
-      data={data}
-      setData={setData}
-      onBeforeResumeUpload={hasSavedProfile ? null : handleSaveUpdate}
-    />,
+   <Step4 data={data} setData={setData} />,
     <Step5
       data={data}
       onSave={handleSaveUpdate}

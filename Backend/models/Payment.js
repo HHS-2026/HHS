@@ -66,6 +66,16 @@ const paymentSchema = new Schema(
         max: 5 * 1024 * 1024,
         default: 0,
       },
+            publicId: {
+        type: String,
+        trim: true,
+        default: "",
+      },
+      url: {
+        type: String,
+        trim: true,
+        default: "",
+      },
     },
     status: {
       type: String,

@@ -7,8 +7,27 @@ const documentSchema = new Schema(
   {
     storageKey: {
       type: String,
-      required: true,
+      required: false,
+default: "",
     },
+        publicId: {
+      type: String,
+      default: "",
+    },
+    url: {
+      type: String,
+      default: "",
+    },
+    resourceType: {
+      type: String,
+      enum: ["image", "raw"],
+      default: "raw",
+    },
+    deliveryType: {
+  type: String,
+  enum: ["upload", "private", "authenticated"],
+  default: "upload",
+},
     originalName: {
       type: String,
       required: true,

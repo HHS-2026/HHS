@@ -177,10 +177,16 @@ const candidateSchema = new Schema(
   ],
 },
 photo: {
-      type: String,
-      trim: true,
-      maxlength: 500,
-    },
+  type: String,
+  trim: true,
+  maxlength: 500,
+},
+photoUrl: {
+  type: String,
+  trim: true,
+  maxlength: 1000,
+  default: "",
+},
 
     // Resume document
 resume: {
@@ -209,6 +215,14 @@ resume: {
   },
   uploadedAt: {
     type: Date,
+  },
+  publicId: {
+    type: String,
+    trim: true,
+  },
+  url: {
+    type: String,
+    trim: true,
   },
 },
 
@@ -525,21 +539,25 @@ resume: {
               trim: true,
               default: "",
             },
-            zipFile: {
-              filename: { type: String, default: "" },
-              originalName: { type: String, default: "" },
-              size: { type: Number, default: 0 },
-            },
-            images: {
-              type: [
-                {
-                  filename: { type: String, required: true },
-                  originalName: { type: String, default: "" },
-                  size: { type: Number, default: 0 },
-                },
-              ],
-              default: [],
-            },
+           zipFile: {
+  filename: { type: String, default: "" },
+  originalName: { type: String, default: "" },
+  size: { type: Number, default: 0 },
+  publicId: { type: String, default: "" },
+  url: { type: String, default: "" },
+},
+          images: {
+  type: [
+    {
+      filename: { type: String, default: "" },
+      originalName: { type: String, default: "" },
+      size: { type: Number, default: 0 },
+      publicId: { type: String, default: "" },
+      url: { type: String, default: "" },
+    },
+  ],
+  default: [],
+},
             submittedAt: {
               type: Date,
               default: null,

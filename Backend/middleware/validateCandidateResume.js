@@ -1,6 +1,5 @@
 
-import { fileTypeFromFile } from "file-type";
-import fs from "fs/promises";
+import { fileTypeFromBuffer } from "file-type";
 import path from "path";
 
 const allowedTypes = {
@@ -22,7 +21,7 @@ export const validateCandidateResume = async (req, res, next) => {
   }
 
   try {
-    const detectedType = await fileTypeFromFile(file.path);
+    const detectedType = await fileTypeFromBuffer(file.buffer);
 
     if (!detectedType) {
       throw new Error("Invalid or unsupported resume file.");
@@ -52,17 +51,6 @@ export const validateCandidateResume = async (req, res, next) => {
 
     next();
   } catch (error) {
-    try {
-      await fs.unlink(file.path);
-    } catch (cleanupError) {
-      if (cleanupError.code !== "ENOENT") {
-        console.error(
-          "Resume cleanup failed:",
-          cleanupError.message
-        );
-      }
-    }
-
     return res.status(400).json({
       success: false,
       message: error.message || "Resume validation failed.",

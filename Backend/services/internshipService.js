@@ -310,7 +310,7 @@ const endDay = end;
     {
       $set: { status: "Processing" },
     },
-    { new: true },
+    { returnDocument: "after" }
   );
 
   if (!request) {
@@ -383,7 +383,7 @@ const endDay = end;
           "usage.internshipEndsAt": end,
         },
       },
-      { new: true },
+      { returnDocument: "after" }
     );
 
     if (!reservedSubscription) {
@@ -500,7 +500,7 @@ export const rejectInternshipRequest = async (
         },
       },
     },
-    { new: true },
+    { returnDocument: "after" }
   );
 
   if (!request) {

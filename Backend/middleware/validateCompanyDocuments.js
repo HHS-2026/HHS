@@ -1,6 +1,5 @@
 
-import { fileTypeFromFile } from "file-type";
-import fs from "fs/promises";
+import { fileTypeFromBuffer } from "file-type";
 import path from "path";
 
 const allowedTypes = {
@@ -9,46 +8,21 @@ const allowedTypes = {
   "image/png": [".png"],
 };
 
-// Delete uploaded files if validation fails
-const cleanupFiles = async (files = {}) => {
-  const allFiles = Object.values(files).flat();
-
-  await Promise.all(
-    allFiles.map(async (file) => {
-      try {
-        await fs.unlink(file.path);
-      } catch (error) {
-        if (error.code !== "ENOENT") {
-          console.error("File cleanup failed:", error.message);
-        }
-      }
-    })
-  );
-};
-
-export const validateCompanyDocuments = async (
-  req,
-  res,
-  next
-) => {
+export const validateCompanyDocuments = async (req, res, next) => {
   try {
     const files = req.files || {};
     const allFiles = Object.values(files).flat();
 
     for (const file of allFiles) {
-      // Detect actual file format using file signatures
-      const detectedType = await fileTypeFromFile(file.path);
+      const detectedType = await fileTypeFromBuffer(file.buffer);
 
       if (!detectedType) {
-        const error = new Error(
-          "Invalid or unsupported document file."
-        );
+        const error = new Error("Invalid or unsupported document file.");
         error.statusCode = 400;
         throw error;
       }
 
-      const allowedExtensions =
-        allowedTypes[detectedType.mime];
+      const allowedExtensions = allowedTypes[detectedType.mime];
 
       if (!allowedExtensions) {
         const error = new Error(
@@ -58,7 +32,6 @@ export const validateCompanyDocuments = async (
         throw error;
       }
 
-      // Check actual format against uploaded MIME type
       if (file.mimetype !== detectedType.mime) {
         const error = new Error(
           "Document content does not match its declared file type."
@@ -67,7 +40,6 @@ export const validateCompanyDocuments = async (
         throw error;
       }
 
-      // Check actual format against filename extension
       const originalExtension = path
         .extname(file.originalname)
         .toLowerCase();
@@ -83,8 +55,6 @@ export const validateCompanyDocuments = async (
 
     next();
   } catch (error) {
-    await cleanupFiles(req.files);
-
     error.statusCode = error.statusCode || 400;
     next(error);
   }

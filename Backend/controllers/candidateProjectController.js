@@ -129,7 +129,7 @@ export const updateMyProject = async (req, res, next) => {
       },
       { $set: updateData },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       }
     );

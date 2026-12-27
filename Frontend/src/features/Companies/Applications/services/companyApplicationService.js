@@ -146,3 +146,12 @@ export const getMyCompanyInterviewRequests = async () => {
 
   return response.data;
 };
+// Get shortlist requests submitted by the logged-in company
+export const getMyCompanyShortlistRequests = async () => {
+  const response = await companyApi.get(
+    `${API_URL}/companies/shortlist-requests`,
+    getAuthConfig()
+  );
+
+  return response.data;
+};

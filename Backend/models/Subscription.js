@@ -26,15 +26,15 @@ const subscriptionFeaturesSchema = new Schema(
       default: 0,
       min: 0,
     },
-    dailyJobApplicationLimit: {
-      type: Number,
-      default: null,
-      min: 0,
-    },
-    unlimitedDailyJobApplications: {
-      type: Boolean,
-      default: false,
-    },
+   jobApplicationLimit: {
+  type: Number,
+  default: null,
+  min: 0,
+},
+unlimitedJobApplications: {
+  type: Boolean,
+  default: false,
+},
     weeklyCompetitionLimit: {
       type: Number,
       default: 0,
@@ -166,15 +166,11 @@ const subscriptionSchema = new Schema(
         type: Date,
         default: null,
       },
-      dailyJobApplicationCount: {
-        type: Number,
-        default: 0,
-        min: 0,
-      },
-      applicationDay: {
-        type: String,
-        default: null,
-      },
+    jobApplicationsUsed: {
+  type: Number,
+  default: 0,
+  min: 0,
+},
 
       // Company usage
       companyInterviewsUsed: {

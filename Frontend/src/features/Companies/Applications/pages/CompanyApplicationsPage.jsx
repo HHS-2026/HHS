@@ -10,6 +10,7 @@ import {
   createCompanyShortlistRequest,
    createCompanyInterviewRequest,
    getMyCompanyInterviewRequests,
+   getMyCompanyShortlistRequests,
 } from "../services/companyApplicationService";
 import "../styles/CompanyApplicationsPage.css";
 import {
@@ -70,6 +71,12 @@ const [interviewRequestLoadingId, setInterviewRequestLoadingId] =
 const [interviewRequestError, setInterviewRequestError] = useState("");
 const [interviewRequestSuccess, setInterviewRequestSuccess] = useState("");
 const [interviewRequestStatuses, setInterviewRequestStatuses] = useState({});
+
+const [shortlistRequestStatuses, setShortlistRequestStatuses] =
+  useState({});
+const [shortlistRequests, setShortlistRequests] = useState([]);
+const [selectedShortlistReview, setSelectedShortlistReview] =
+  useState(null);
 
 const [interviewForm, setInterviewForm] = useState({
   scheduledAt: "",
@@ -173,6 +180,33 @@ const fetchCompanyInterviewRequests = async () => {
   }
 };
 
+const fetchCompanyShortlistRequests = async () => {
+  try {
+    const response = await getMyCompanyShortlistRequests();
+
+    const requests = response.data || [];
+    const statuses = {};
+
+    requests.forEach((request) => {
+      const applicationId =
+        request.application?._id || request.application;
+
+      if (applicationId) {
+        statuses[String(applicationId)] = request.status;
+      }
+    });
+
+    setShortlistRequests(requests);
+    setShortlistRequestStatuses(statuses);
+  } catch (err) {
+    setShortlistRequestError(
+      err.response?.data?.message ||
+        err.message ||
+        "Unable to load shortlist request statuses."
+    );
+  }
+};
+
 useEffect(() => {
   fetchApplications(1, statusFilter);
 }, [statusFilter]);
@@ -180,6 +214,7 @@ useEffect(() => {
 useEffect(() => {
   fetchCompanyInterviews();
   fetchCompanyInterviewRequests();
+  fetchCompanyShortlistRequests();
 }, []);
 
   const handleStatusChange = async (applicationId, newStatus) => {
@@ -228,6 +263,22 @@ useEffect(() => {
     setSuccess("");
 
     const response = await createCompanyShortlistRequest(applicationId);
+    const request = response.data;
+
+if (request) {
+  setShortlistRequestStatuses((previous) => ({
+    ...previous,
+    [applicationId]: request.status,
+  }));
+
+  setShortlistRequests((previous) => [
+    ...previous.filter((item) => {
+      const id = item.application?._id || item.application;
+      return String(id) !== String(applicationId);
+    }),
+    request,
+  ]);
+}
 
     setShortlistRequestSuccess(
       response.message || "Shortlist request sent to HHS Admin successfully."
@@ -607,7 +658,12 @@ const getApplicationInterviews = (applicationId) => {
 
         <button
           className="applications-refresh-btn"
-          onClick={() => fetchApplications(pagination.page)}
+          onClick={() => {
+  fetchApplications(pagination.page);
+  fetchCompanyShortlistRequests();
+  fetchCompanyInterviewRequests();
+  fetchCompanyInterviews();
+}}
           disabled={loading}
         >
           {loading ? "Loading..." : "↻ Refresh"}
@@ -741,6 +797,15 @@ const hasActiveInterview = applicationInterviews.some((interview) =>
 
 const requestStatus = interviewRequestStatuses[application._id];
 
+const shortlistRequestStatus =
+  shortlistRequestStatuses[application._id];
+  const shortlistRequest = shortlistRequests.find((request) => {
+  const requestApplicationId =
+    request.application?._id || request.application;
+
+  return String(requestApplicationId) === String(application._id);
+});
+
                 return (
                   <tr key={application._id}>
                     <td>
@@ -816,12 +881,35 @@ setRecommendationSubmitted(false);
   onClick={() =>
     handleAdminShortlistRequest(application._id)
   }
-  disabled={shortlistRequestLoadingId === application._id}
+  disabled={
+    shortlistRequestLoadingId === application._id ||
+    shortlistRequestStatus === "Pending" ||
+    shortlistRequestStatus === "Processing" ||
+    shortlistRequestStatus === "Shortlisted"
+  }
 >
   {shortlistRequestLoadingId === application._id
     ? "Sending..."
-    : "Request Admin Shortlist"}
+    : shortlistRequestStatus === "Pending"
+      ? "Shortlist Request Pending"
+      : shortlistRequestStatus === "Processing"
+        ? "Shortlist Request Processing"
+        : shortlistRequestStatus === "Rejected"
+          ? "Shortlist Request Rejected"
+        : shortlistRequestStatus === "Shortlisted"
+  ? "Candidate Shortlisted"
+            : "Request Admin Shortlist"}
 </button>
+
+{shortlistRequest && (
+  <button
+    type="button"
+    className="view-admin-review-btn"
+    onClick={() => setSelectedShortlistReview(shortlistRequest)}
+  >
+    View Admin Review
+  </button>
+)}
 <button
   type="button"
   className="application-view-btn"
@@ -1561,6 +1649,78 @@ setRecommendationSubmitted(false);
             
         </div>
       )}
+
+      {selectedShortlistReview && (
+  <div
+    className="application-modal-overlay"
+    onClick={() => setSelectedShortlistReview(null)}
+  >
+    <div
+      className="application-modal"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="application-modal-header">
+        <div>
+          <p>HHS ADMIN</p>
+          <h2>Shortlist Request Review</h2>
+        </div>
+
+        <button
+          type="button"
+          className="application-modal-close"
+          onClick={() => setSelectedShortlistReview(null)}
+        >
+          ×
+        </button>
+      </div>
+
+      <div className="application-modal-body">
+        <div className="application-detail-item">
+          <span>Request Status</span>
+          <strong>
+            {selectedShortlistReview.status}
+          </strong>
+        </div>
+
+        <div className="application-detail-item">
+          <span>Reviewed By</span>
+          <strong>
+            {selectedShortlistReview.adminResponse?.reviewedBy?.name ||
+              "Not reviewed yet"}
+          </strong>
+        </div>
+
+        <div className="application-detail-item">
+          <span>Review Date</span>
+          <strong>
+            {selectedShortlistReview.adminResponse?.reviewedAt
+              ? new Date(
+                  selectedShortlistReview.adminResponse.reviewedAt
+                ).toLocaleString()
+              : "Not available"}
+          </strong>
+        </div>
+
+        <div className="application-detail-item full">
+          <span>Admin Response</span>
+          <p>
+            {selectedShortlistReview.adminResponse?.message ||
+              "No message provided by HHS Admin."}
+          </p>
+        </div>
+      </div>
+
+      <div className="application-modal-footer">
+        <button
+          type="button"
+          onClick={() => setSelectedShortlistReview(null)}
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+)}
 
     </div>
   );

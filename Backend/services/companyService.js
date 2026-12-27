@@ -1,7 +1,7 @@
 
 import Company from "../models/Company.js";
-import fs from "fs/promises";
-import path from "path";
+import uploadToCloudinary from "../utils/uploadToCloudinary.js";
+import cloudinary from "../config/cloudinary.js";
 
 const allowedCompanyFields = [
   "legalName",
@@ -22,31 +22,50 @@ const allowedCompanyFields = [
 ];
 
 // Convert uploaded file information into database metadata
-const createDocumentData = (file) => {
+const createDocumentData = async (file, options = {}) => {
   if (!file) return undefined;
 
-  return {
-    storageKey: path
-      .relative(process.cwd(), file.path)
-      .split(path.sep)
-      .join("/"),
+  const resourceType =
+    file.mimetype === "application/pdf" ? "raw" : "image";
 
+ const result = await uploadToCloudinary(file, {
+  folder: options.folder,
+  resource_type: resourceType,
+  type: "authenticated",
+  access_control: [
+    {
+      access_type: "token",
+    },
+  ],
+});
+
+  return {
+    storageKey: "",
+    publicId: result.public_id,
+    url: result.secure_url,
+    resourceType,
+    deliveryType: result.type,
     originalName: file.originalname,
     mimeType: file.mimetype,
     size: file.size,
   };
 };
-
 // Delete newly uploaded files if the request fails
-const deleteUploadedFiles = async (files = []) => {
+const deleteUploadedFiles = async (documents = []) => {
   await Promise.all(
-    files.map(async (file) => {
+    documents.map(async (document) => {
+      if (!document?.publicId) return;
+
       try {
-        await fs.unlink(file.path);
+        await cloudinary.uploader.destroy(document.publicId, {
+          resource_type: document.resourceType || "raw",
+          type: document.deliveryType || "authenticated",
+        });
       } catch (error) {
-        if (error.code !== "ENOENT") {
-          console.error("Uploaded file cleanup failed:", error.message);
-        }
+        console.error(
+          "Cloudinary uploaded document cleanup failed:",
+          error.message
+        );
       }
     })
   );
@@ -54,37 +73,15 @@ const deleteUploadedFiles = async (files = []) => {
 
 // Safely delete an old company document
 const deleteStoredDocument = async (document) => {
-  if (!document?.storageKey) return;
+  if (!document?.publicId) return;
 
   try {
-    const uploadRoot = path.resolve(
-      process.cwd(),
-      "uploads",
-      "companies"
-    );
-
-    const filePath = path.resolve(
-      process.cwd(),
-      document.storageKey
-    );
-
-    const relativePath = path.relative(uploadRoot, filePath);
-
-    // Prevent deletion outside the company uploads directory
-    if (
-      !relativePath ||
-      relativePath.startsWith("..") ||
-      path.isAbsolute(relativePath)
-    ) {
-      console.error("Invalid company document storage path.");
-      return;
-    }
-
-    await fs.unlink(filePath);
+    await cloudinary.uploader.destroy(document.publicId, {
+  resource_type: document.resourceType || "raw",
+  type: document.deliveryType || "authenticated",
+});
   } catch (error) {
-    if (error.code !== "ENOENT") {
-      console.error("Old document cleanup failed:", error.message);
-    }
+    console.error("Old Cloudinary document cleanup failed:", error.message);
   }
 };
 
@@ -93,7 +90,7 @@ export const submitCompanyProfile = async (
   profileData,
   uploadedFiles = {}
 ) => {
-  const newFiles = Object.values(uploadedFiles).flat();
+  const newDocuments = [];
 
   let company;
 
@@ -142,15 +139,23 @@ export const submitCompanyProfile = async (
     const oldRegistrationDocument = company?.evidenceFile;
     const oldIdentityDocument = company?.applicantIdentityEvidence;
 
-    if (registrationDocument) {
-      cleanData.evidenceFile =
-        createDocumentData(registrationDocument);
-    }
+   if (registrationDocument) {
+  const document = await createDocumentData(registrationDocument, {
+    folder: "hhs/companies/registration-documents",
+  });
 
-    if (identityDocument) {
-      cleanData.applicantIdentityEvidence =
-        createDocumentData(identityDocument);
-    }
+  newDocuments.push(document);
+  cleanData.evidenceFile = document;
+}
+
+if (identityDocument) {
+  const document = await createDocumentData(identityDocument, {
+    folder: "hhs/companies/identity-documents",
+  });
+
+  newDocuments.push(document);
+  cleanData.applicantIdentityEvidence = document;
+}
 
     const submittedAt = new Date();
 
@@ -180,27 +185,26 @@ export const submitCompanyProfile = async (
     await company.save();
 
     // Delete replaced documents only after successful database save
-    if (
-      registrationDocument &&
-      oldRegistrationDocument?.storageKey !==
-        cleanData.evidenceFile?.storageKey
-    ) {
-      await deleteStoredDocument(oldRegistrationDocument);
-    }
 
-    if (
-      identityDocument &&
-      oldIdentityDocument?.storageKey !==
-        cleanData.applicantIdentityEvidence?.storageKey
-    ) {
-      await deleteStoredDocument(oldIdentityDocument);
-    }
+if (
+  registrationDocument &&
+  oldRegistrationDocument?.publicId
+) {
+  await deleteStoredDocument(oldRegistrationDocument);
+}
+
+if (
+  identityDocument &&
+  oldIdentityDocument?.publicId
+) {
+  await deleteStoredDocument(oldIdentityDocument);
+}
 
     return company;
-  } catch (error) {
-    await deleteUploadedFiles(newFiles);
-    throw error;
-  }
+} catch (error) {
+  await deleteUploadedFiles(newDocuments);
+  throw error;
+}
 };
 
 export const getCompanyProfile = async (userId) => {

@@ -1085,3 +1085,21 @@
 .company-applications-page .applications-table td .application-view-btn {
   margin-right: 8px;
 }
+.company-applications-page .view-admin-review-btn {
+  background: #191919 !important;
+  color: #ddd !important;
+  border: 1px solid #333 !important;
+  border-radius: 7px;
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.company-applications-page .view-admin-review-btn:hover:not(:disabled) {
+  background: #3ddc84 !important;
+  color: #090909 !important;
+  border-color: #3ddc84 !important;
+}

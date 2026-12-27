@@ -1,10 +1,10 @@
-
 import { useEffect, useState } from "react";
 
 import {
   getAdminShortlistRequests,
   approveAdminShortlistRequest,
   rejectAdminShortlistRequest,
+  shortlistAdminRequest,
 } from "../services/adminService";
 
 import AdminSidebar from "../components/AdminSidebar";
@@ -16,7 +16,7 @@ const requestStatuses = [
   "All",
   "Pending",
   "Processing",
-  "Approved",
+  "Shortlisted",
   "Rejected",
 ];
 
@@ -63,9 +63,7 @@ function AdminShortlistRequestsPage() {
       const responseData = result.data || {};
       const backendRequests = Array.isArray(responseData)
         ? responseData
-        : responseData.requests ||
-          responseData.shortlistRequests ||
-          [];
+        : responseData.requests || responseData.shortlistRequests || [];
 
       setRequests(backendRequests);
 
@@ -73,10 +71,7 @@ function AdminShortlistRequestsPage() {
         total: result.pagination?.total || 0,
         page: result.pagination?.page || currentPage,
         limit: result.pagination?.limit || itemsPerPage,
-        totalPages: Math.max(
-          1,
-          result.pagination?.totalPages || 1
-        ),
+        totalPages: Math.max(1, result.pagination?.totalPages || 1),
       });
     } catch (err) {
       setError(err.message || "Unable to load shortlist requests.");
@@ -105,21 +100,15 @@ function AdminShortlistRequestsPage() {
 
   // Get company name
   const getCompanyName = (company) => {
-    return (
-      company?.brandName ||
-      company?.legalName ||
-      "Unknown Company"
-    );
+    return company?.brandName || company?.legalName || "Unknown Company";
   };
 
   // Get candidate name
   const getCandidateName = (candidate) => {
-    return [
-      candidate?.firstName,
-      candidate?.lastName,
-    ]
-      .filter(Boolean)
-      .join(" ") || "Unknown Candidate";
+    return (
+      [candidate?.firstName, candidate?.lastName].filter(Boolean).join(" ") ||
+      "Unknown Candidate"
+    );
   };
 
   // Status class
@@ -134,7 +123,7 @@ function AdminShortlistRequestsPage() {
     setMessage("");
   };
 
-  // Approve or reject request
+  // Approve, reject or shortlist request
   const handleRequestAction = async () => {
     if (!actionRequest || actionLoading) return;
 
@@ -143,15 +132,11 @@ function AdminShortlistRequestsPage() {
       setError("");
 
       if (actionType === "approve") {
-        await approveAdminShortlistRequest(
-          actionRequest._id,
-          message.trim()
-        );
+        await approveAdminShortlistRequest(actionRequest._id, message.trim());
+      } else if (actionType === "shortlist") {
+        await shortlistAdminRequest(actionRequest._id, message.trim());
       } else {
-        await rejectAdminShortlistRequest(
-          actionRequest._id,
-          message.trim()
-        );
+        await rejectAdminShortlistRequest(actionRequest._id, message.trim());
       }
 
       setActionRequest(null);
@@ -166,7 +151,6 @@ function AdminShortlistRequestsPage() {
       setActionLoading(false);
     }
   };
-
   const handleStatusChange = (value) => {
     setStatus(value);
     setCurrentPage(1);
@@ -180,30 +164,26 @@ function AdminShortlistRequestsPage() {
         <AdminHeader />
 
         {/* Page Heading */}
-       <section className="admin-shortlist-heading">
-  <div>
-    <h1>Shortlist Requests</h1>
-    <span>
-      Review company requests to shortlist candidates.
-    </span>
-  </div>
+        <section className="admin-shortlist-heading">
+          <div>
+            <h1>Shortlist Requests</h1>
+            <span>Review company requests to shortlist candidates.</span>
+          </div>
 
-  <button
-    type="button"
-    className="admin-shortlist-refresh-btn"
-    onClick={() => fetchRequests()}
-    disabled={loading}
-  >
-    {loading ? "Refreshing..." : "↻ Refresh"}
-  </button>
-</section>
+          <button
+            type="button"
+            className="admin-shortlist-refresh-btn"
+            onClick={() => fetchRequests()}
+            disabled={loading}
+          >
+            {loading ? "Refreshing..." : "↻ Refresh"}
+          </button>
+        </section>
 
         {/* Overview */}
         <section className="shortlist-overview">
           <div>
-            <h2>
-              Showing {pagination.total} Requests
-            </h2>
+            <h2>Showing {pagination.total} Requests</h2>
             <p>Based on your selected status</p>
           </div>
 
@@ -293,18 +273,14 @@ function AdminShortlistRequestsPage() {
                           </div>
                         </td>
 
-                        <td>
-                          {getCandidateName(candidate)}
-                        </td>
+                        <td>{getCandidateName(candidate)}</td>
 
-                        <td>
-                          {job.title || "Position unavailable"}
-                        </td>
+                        <td>{job.title || "Position unavailable"}</td>
 
                         <td>
                           <span
                             className={`shortlist-status status-${getStatusClass(
-                              application.status
+                              application.status,
                             )}`}
                           >
                             {application.status || "Unknown"}
@@ -314,7 +290,7 @@ function AdminShortlistRequestsPage() {
                         <td>
                           <span
                             className={`shortlist-status status-${getStatusClass(
-                              request.status
+                              request.status,
                             )}`}
                           >
                             {request.status}
@@ -330,30 +306,35 @@ function AdminShortlistRequestsPage() {
                             >
                               View
                             </button>
+                           {request.status === "Pending" && (
+  <button
+    type="button"
+    className="shortlist-approve-btn"
+    onClick={() => openActionModal(request, "approve")}
+  >
+    Accept
+  </button>
+)}
 
-                            {request.status === "Pending" && (
-                              <>
-                                <button
-                                  type="button"
-                                  className="shortlist-approve-btn"
-                                  onClick={() =>
-                                    openActionModal(request, "approve")
-                                  }
-                                >
-                                  Approve
-                                </button>
+{request.status === "Processing" && (
+  <button
+    type="button"
+    className="shortlist-approve-btn"
+    onClick={() => openActionModal(request, "shortlist")}
+  >
+    Shortlist
+  </button>
+)}
 
-                                <button
-                                  type="button"
-                                  className="shortlist-reject-btn"
-                                  onClick={() =>
-                                    openActionModal(request, "reject")
-                                  }
-                                >
-                                  Reject
-                                </button>
-                              </>
-                            )}
+{["Pending", "Processing"].includes(request.status) && (
+  <button
+    type="button"
+    className="shortlist-reject-btn"
+    onClick={() => openActionModal(request, "reject")}
+  >
+    Reject
+  </button>
+)}
                           </div>
                         </td>
                       </tr>
@@ -367,14 +348,12 @@ function AdminShortlistRequestsPage() {
           {/* Pagination */}
           <div className="shortlist-table-footer">
             <p>
-              Showing {pagination.total === 0
+              Showing{" "}
+              {pagination.total === 0
                 ? 0
                 : (currentPage - 1) * itemsPerPage + 1}
               {" - "}
-              {Math.min(
-                currentPage * itemsPerPage,
-                pagination.total
-              )}
+              {Math.min(currentPage * itemsPerPage, pagination.total)}
               {" of "}
               {pagination.total} requests
             </p>
@@ -383,16 +362,14 @@ function AdminShortlistRequestsPage() {
               <button
                 type="button"
                 disabled={currentPage === 1}
-                onClick={() =>
-                  setCurrentPage((page) => page - 1)
-                }
+                onClick={() => setCurrentPage((page) => page - 1)}
               >
                 « Previous
               </button>
 
               {Array.from(
                 { length: pagination.totalPages },
-                (_, index) => index + 1
+                (_, index) => index + 1,
               ).map((page) => (
                 <button
                   key={page}
@@ -407,9 +384,7 @@ function AdminShortlistRequestsPage() {
               <button
                 type="button"
                 disabled={currentPage === pagination.totalPages}
-                onClick={() =>
-                  setCurrentPage((page) => page + 1)
-                }
+                onClick={() => setCurrentPage((page) => page + 1)}
               >
                 Next »
               </button>
@@ -449,16 +424,12 @@ function AdminShortlistRequestsPage() {
               <div className="shortlist-modal-content">
                 <div>
                   <span>Company</span>
-                  <strong>
-                    {getCompanyName(selectedRequest.company)}
-                  </strong>
+                  <strong>{getCompanyName(selectedRequest.company)}</strong>
                 </div>
 
                 <div>
                   <span>Candidate</span>
-                  <strong>
-                    {getCandidateName(selectedRequest.candidate)}
-                  </strong>
+                  <strong>{getCandidateName(selectedRequest.candidate)}</strong>
                 </div>
 
                 <div>
@@ -484,9 +455,7 @@ function AdminShortlistRequestsPage() {
 
                 <div>
                   <span>Request Date</span>
-                  <strong>
-                    {formatDate(selectedRequest.createdAt)}
-                  </strong>
+                  <strong>{formatDate(selectedRequest.createdAt)}</strong>
                 </div>
 
                 <div>
@@ -497,18 +466,13 @@ function AdminShortlistRequestsPage() {
                 {selectedRequest.adminResponse?.message && (
                   <div className="shortlist-modal-message">
                     <span>Admin Response</span>
-                    <strong>
-                      {selectedRequest.adminResponse.message}
-                    </strong>
+                    <strong>{selectedRequest.adminResponse.message}</strong>
                   </div>
                 )}
               </div>
 
               <div className="shortlist-modal-footer">
-                <button
-                  type="button"
-                  onClick={() => setSelectedRequest(null)}
-                >
+                <button type="button" onClick={() => setSelectedRequest(null)}>
                   Close
                 </button>
               </div>
@@ -535,14 +499,21 @@ function AdminShortlistRequestsPage() {
             >
               <div className="shortlist-modal-header">
                 <div>
-                  <p>
-                    {actionType === "approve" ? "APPROVE REQUEST" : "REJECT REQUEST"}
-                  </p>
-                  <h2>
-                    {actionType === "approve"
-                      ? "Confirm Approval"
-                      : "Confirm Rejection"}
-                  </h2>
+                <p>
+  {actionType === "approve"
+    ? "ACCEPT REQUEST"
+    : actionType === "shortlist"
+    ? "FINAL SHORTLIST"
+    : "REJECT REQUEST"}
+</p>
+
+<h2>
+  {actionType === "approve"
+    ? "Move to Processing?"
+    : actionType === "shortlist"
+    ? "Confirm Shortlisting"
+    : "Confirm Rejection"}
+</h2>
                 </div>
 
                 <button
@@ -558,11 +529,13 @@ function AdminShortlistRequestsPage() {
               </div>
 
               <div className="shortlist-action-content">
-                <p>
-                  {actionType === "approve"
-                    ? "Approving this request will shortlist the candidate and consume one company shortlist quota."
-                    : "Are you sure you want to reject this company's shortlist request? No quota will be consumed."}
-                </p>
+               <p>
+  {actionType === "approve"
+    ? "Accepting this request will move it to Processing. You can review the candidate before making the final decision. No quota will be consumed."
+    : actionType === "shortlist"
+    ? "This will finally shortlist the candidate and consume one company shortlist quota."
+    : "Are you sure you want to reject this request? No shortlist quota will be consumed."}
+</p>
 
                 <label htmlFor="shortlist-admin-message">
                   Admin response (optional)
@@ -602,11 +575,13 @@ function AdminShortlistRequestsPage() {
                   }
                   onClick={handleRequestAction}
                 >
-                  {actionLoading
-                    ? "Processing..."
-                    : actionType === "approve"
-                    ? "Confirm Approval"
-                    : "Confirm Rejection"}
+                 {actionLoading
+  ? "Processing..."
+  : actionType === "approve"
+  ? "Confirm Accept"
+  : actionType === "shortlist"
+  ? "Confirm Shortlist"
+  : "Confirm Rejection"}
                 </button>
               </div>
             </section>

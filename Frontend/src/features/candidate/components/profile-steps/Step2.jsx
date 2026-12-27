@@ -6,11 +6,9 @@
   import SelectInput from "../../../../shared/components/forms/SelectInput";
   import TextareaInput from "../../../../shared/components/forms/TextareaInput";
   import { CITIES, COUNTRIES,COUNTRY_DIAL_CODES } from "../../constant";
-  import { uploadCandidatePhoto } from "../../services/candidateService";
 
 
   function Step2({ data, setData }) {
-    const [photoUploading, setPhotoUploading] = useState(false);
     const fileRef = useRef();
 const upd = (k, v) => setData(d => ({ ...d, [k]: v }));
 
@@ -55,52 +53,45 @@ const handleCountryChange = (country) => {
   );
 };
 
-  const handlePhoto = async (e) => {
-    const file = e.target.files?.[0];
+  const handlePhoto = (e) => {
+  const file = e.target.files?.[0];
 
-    if (!file) return;
+  if (!file) return;
 
-    const allowedTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-    ];
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+  ];
 
-    if (!allowedTypes.includes(file.type)) {
-      alert("Please select a JPG, PNG or WEBP image.");
-      e.target.value = "";
-      return;
-    }
+  if (!allowedTypes.includes(file.type)) {
+    alert("Please select a JPG, PNG or WEBP image.");
+    e.target.value = "";
+    return;
+  }
 
-    if (file.size > 2 * 1024 * 1024) {
-      alert("Profile photo must be 2 MB or smaller.");
-      e.target.value = "";
-      return;
-    }
+  if (file.size > 2 * 1024 * 1024) {
+    alert("Profile photo must be 2 MB or smaller.");
+    e.target.value = "";
+    return;
+  }
 
- 
-try {
-  setPhotoUploading(true);
+ const previewUrl = URL.createObjectURL(file);
 
-  const result = await uploadCandidatePhoto(file);
+setData((prev) => {
+  if (prev.photoPreview?.startsWith("blob:")) {
+    URL.revokeObjectURL(prev.photoPreview);
+  }
 
-  const API_BASE_URL = (
-    import.meta.env.VITE_API_URL || "http://localhost:5000/api"
-  ).replace(/\/api\/?$/, "");
-
-  console.log("Upload response:", result);
-  console.log("Image URL:", `${API_BASE_URL}${result.photoUrl}`);
-
-  upd("photo", result.photo);
-  upd("photoPreview", `${API_BASE_URL}${result.photoUrl}`);
-
-} catch (error) {
-  alert(error.message);
-} finally {
-  setPhotoUploading(false);
-  e.target.value = "";
-}
+  return {
+    ...prev,
+    photoFile: file,
+    photoPreview: previewUrl,
   };
+});
+
+  e.target.value = "";
+};
 
     return (
       <div style={{ animation:'fadeUp .4s ease both' }}>
@@ -136,22 +127,19 @@ try {
     <span style={{ fontSize: 26, color: "#333" }}>+</span>
   )}
           </div>
-          <input ref={fileRef} type="file" accept="image/*" onChange={handlePhoto} style={{ display:'none' }}/>
+          <input ref={fileRef} type="file" accept=".jpg,.jpeg,.png,.webp" onChange={handlePhoto} style={{ display:'none' }}/>
           <div>
             <div style={{ fontSize:14, fontWeight:700, color:'#ccc', marginBottom:4 }}>Profile Photo</div>
             <div style={{ fontSize:11, color:'#444', marginBottom:10 }}>JPG or PNG · Recommended 400×400px</div>
           <PrimaryBtn
-    size="sm"
-    variant="ghost"
-    onClick={() => fileRef.current.click()}
-    disabled={photoUploading}
-  >
-    {photoUploading
-      ? "Uploading..."
-      : data.photo
-        ? "↺ Change Photo"
-        : "+ Upload Photo"}
-  </PrimaryBtn>
+  size="sm"
+  variant="ghost"
+  onClick={() => fileRef.current.click()}
+>
+  {data.photoFile || data.photo
+    ? "↺ Change Photo"
+    : "+ Upload Photo"}
+</PrimaryBtn>
           </div>
         </div>
 

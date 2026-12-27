@@ -1,26 +1,84 @@
 
 import mongoose from "mongoose";
 import Company from "../models/Company.js";
-import fs from "fs/promises";
-import path from "path";
-import { fileTypeFromFile } from "file-type";
+import Recruiter from "../models/Recruiter.js";
+import cloudinary from "../config/cloudinary.js";
+import { Readable } from "stream";
 
-// Private document storage directory
-const UPLOAD_ROOT = path.resolve(
-  process.cwd(),
-  "uploads",
-  "companies"
-);
+const streamCloudinaryDocument = async (document, res, next) => {
+  try {
+    if (!document?.publicId) {
+      return res.status(404).json({
+        success: false,
+        message: "Document not found in Cloudinary.",
+      });
+    }
+
+    if (!ALLOWED_MIME_TYPES.has(document.mimeType)) {
+      return res.status(400).json({
+        success: false,
+        message: "Unsupported document format.",
+      });
+    }
+
+    if (!["image", "raw"].includes(document.resourceType)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid document resource type.",
+      });
+    }
+
+    const downloadUrl = cloudinary.utils.private_download_url(
+      document.publicId,
+      document.originalName?.split(".").pop() || "",
+      {
+        resource_type: document.resourceType,
+        type: "authenticated",
+        expires_at: Math.floor(Date.now() / 1000) + 60,
+      }
+    );
+
+    const response = await fetch(downloadUrl);
+
+    if (!response.ok || !response.body) {
+      return res.status(404).json({
+        success: false,
+        message: "Unable to retrieve document from Cloudinary.",
+      });
+    }
+
+    res.set({
+      "Content-Type": document.mimeType,
+      "Content-Disposition": `inline; filename="${document.originalName || "document"}"`,
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, no-store",
+    });
+
+    const fileStream = Readable.fromWeb(response.body);
+
+fileStream.on("error", (error) => {
+  if (!res.headersSent) {
+    next(error);
+  } else {
+    res.destroy(error);
+  }
+});
+
+fileStream.pipe(res);
+  } catch (error) {
+    next(error);
+  }
+};
+
+
 
 // Allowed document types
 const DOCUMENT_TYPES = {
   registration: {
     field: "evidenceFile",
-    directory: "registration-documents",
   },
   identity: {
     field: "applicantIdentityEvidence",
-    directory: "identity-documents",
   },
 };
 
@@ -35,7 +93,6 @@ export const viewCompanyDocument = async (req, res, next) => {
   try {
     const { id, type } = req.params;
 
-    // Validate company ID
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({
         success: false,
@@ -43,7 +100,6 @@ export const viewCompanyDocument = async (req, res, next) => {
       });
     }
 
-    // Validate document type
     const documentConfig = DOCUMENT_TYPES[type];
 
     if (!documentConfig) {
@@ -53,9 +109,8 @@ export const viewCompanyDocument = async (req, res, next) => {
       });
     }
 
-    // Find company
     const company = await Company.findById(id).select(
-      `${documentConfig.field}`
+      documentConfig.field
     );
 
     if (!company) {
@@ -67,113 +122,30 @@ export const viewCompanyDocument = async (req, res, next) => {
 
     const document = company[documentConfig.field];
 
-    if (!document || !document.storageKey) {
+    if (!document) {
       return res.status(404).json({
         success: false,
         message: "Company document not found.",
       });
     }
 
-    // Validate MIME type
-    if (!ALLOWED_MIME_TYPES.has(document.mimeType)) {
-      return res.status(400).json({
-        success: false,
-        message: "Unsupported document format.",
-      });
-    }
-
-    // Resolve and validate private storage path
-    const expectedDirectory = path.resolve(
-      UPLOAD_ROOT,
-      documentConfig.directory
-    );
-
-    const filePath = path.resolve(
-      process.cwd(),
-      document.storageKey
-    );
-
-    const relativePath = path.relative(
-      expectedDirectory,
-      filePath
-    );
-
-    // Prevent path traversal and access outside expected folder
-    if (
-      relativePath.startsWith("..") ||
-      path.isAbsolute(relativePath) ||
-      relativePath === ""
-    ) {
-      return res.status(403).json({
-        success: false,
-        message: "Invalid document storage path.",
-      });
-    }
-
-    // Verify that the file exists
-    const fileStats = await fs.stat(filePath);
-
-    if (!fileStats.isFile()) {
-      return res.status(404).json({
-        success: false,
-        message: "Document file not found.",
-      });
-    }
-
-        // Verify actual file content
-    const detectedType = await fileTypeFromFile(filePath);
-
-    if (!detectedType || detectedType.mime !== document.mimeType) {
-      return res.status(400).json({
-        success: false,
-        message: "Document content verification failed.",
-      });
-    }
-
-    // Set secure response headers
-    res.set({
-      "Content-Type": document.mimeType,
-      "Content-Disposition": "inline",
-      "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "private, no-store",
-      "Content-Length": fileStats.size,
-    });
-
-    return res.sendFile(filePath, (error) => {
-      if (error && !res.headersSent) {
-        next(error);
-      }
-    });
+    return streamCloudinaryDocument(document, res, next);
   } catch (error) {
-    if (error.code === "ENOENT") {
-      return res.status(404).json({
-        success: false,
-        message: "Document file not found.",
-      });
-    }
-
     next(error);
   }
 };
 
 
-import Recruiter from "../models/Recruiter.js";
 
-// Private recruiter document storage
-const RECRUITER_UPLOAD_ROOT = path.resolve(
-  process.cwd(),
-  "uploads",
-  "recruiters"
-);
 
 const RECRUITER_DOCUMENT_TYPES = {
   affiliation: {
     field: "affiliationProof",
-    directory: "affiliation-documents",
+    
   },
   identity: {
     field: "identityEvidence",
-    directory: "identity-documents",
+    
   },
 };
 
@@ -211,85 +183,15 @@ export const viewRecruiterDocument = async (req, res, next) => {
 
     const document = recruiter[documentConfig.field];
 
-    if (!document?.storageKey) {
+    if (!document) {
       return res.status(404).json({
         success: false,
         message: "Recruiter document not found.",
       });
     }
 
-    if (!ALLOWED_MIME_TYPES.has(document.mimeType)) {
-      return res.status(400).json({
-        success: false,
-        message: "Unsupported document format.",
-      });
-    }
-
-    const expectedDirectory = path.resolve(
-      RECRUITER_UPLOAD_ROOT,
-      documentConfig.directory
-    );
-
-    const filePath = path.resolve(
-      process.cwd(),
-      document.storageKey
-    );
-
-    const relativePath = path.relative(
-      expectedDirectory,
-      filePath
-    );
-
-    if (
-      relativePath.startsWith("..") ||
-      path.isAbsolute(relativePath) ||
-      relativePath === ""
-    ) {
-      return res.status(403).json({
-        success: false,
-        message: "Invalid document storage path.",
-      });
-    }
-
-    const fileStats = await fs.stat(filePath);
-
-    if (!fileStats.isFile()) {
-      return res.status(404).json({
-        success: false,
-        message: "Document file not found.",
-      });
-    }
-
-    const detectedType = await fileTypeFromFile(filePath);
-
-    if (!detectedType || detectedType.mime !== document.mimeType) {
-      return res.status(400).json({
-        success: false,
-        message: "Document content verification failed.",
-      });
-    }
-
-    res.set({
-      "Content-Type": document.mimeType,
-      "Content-Disposition": "inline",
-      "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "private, no-store",
-      "Content-Length": fileStats.size,
-    });
-
-    return res.sendFile(filePath, (error) => {
-      if (error && !res.headersSent) {
-        next(error);
-      }
-    });
+    return streamCloudinaryDocument(document, res, next);
   } catch (error) {
-    if (error.code === "ENOENT") {
-      return res.status(404).json({
-        success: false,
-        message: "Document file not found.",
-      });
-    }
-
     next(error);
   }
 };

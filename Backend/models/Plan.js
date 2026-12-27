@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const { Schema, model, models } = mongoose;
@@ -44,8 +43,8 @@ const planSchema = new Schema(
       type: String,
       trim: true,
       uppercase: true,
-      enum: ["USD"],
-      default: "USD",
+      enum: ["PKR"],
+      default: "PKR",
     },
     billingInterval: {
       type: String,
@@ -75,12 +74,12 @@ const planSchema = new Schema(
         min: 0,
         default: 0,
       },
-      dailyJobApplicationLimit: {
+      jobApplicationLimit: {
         type: Number,
         min: 0,
         default: null,
       },
-      unlimitedDailyJobApplications: {
+      unlimitedJobApplications: {
         type: Boolean,
         default: false,
       },
@@ -126,7 +125,7 @@ const planSchema = new Schema(
     collection: "subscription",
     timestamps: true,
     versionKey: false,
-  }
+  },
 );
 
 planSchema.index({ createdAt: -1, _id: -1 });

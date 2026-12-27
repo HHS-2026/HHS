@@ -84,22 +84,23 @@ const parsePlanFeatures = (detail = '') => {
     .filter(Boolean)
 }
 
+
 const getCompanyPlanMeta = (plan) => {
   const rawTitle = String(plan?.title || 'Company Plan').trim()
   const isFree = /\bfree\b/i.test(rawTitle)
 
-  const priceMatch = rawTitle.match(
-    /(?:\$|USD\s*|PKR\s*|Rs\.?\s*)\d+(?:[.,]\d+)?/i,
-  )
-  const displayPrice = priceMatch
-    ? priceMatch[0].trim()
-    : isFree
-      ? '$0'
-      : rawTitle
+  const currency = String(plan?.currency || 'PKR').toUpperCase()
+
+  const displayPrice = isFree
+    ? `${currency} 0`
+    : `${currency} ${Number(plan?.price || 0).toLocaleString('en-PK', {
+        maximumFractionDigits: 0,
+      })}`
 
   const periodMatch = rawTitle.match(
     /\b(?:for\s+\d+\s+\w+|per\s+\w+|\/\s*(?:mo|month|yr|year)|monthly|yearly|annually)\b/i,
   )
+
   const displayPeriod = periodMatch
     ? periodMatch[0].trim()
     : isFree
@@ -110,18 +111,19 @@ const getCompanyPlanMeta = (plan) => {
     rawTitle,
     isFree,
     displayPrice,
-    isLongPriceText: !priceMatch && !isFree && displayPrice.length > 10,
+    isLongPriceText: false,
     displayPeriod,
-   features: [
-  `${plan?.features?.companyInterviewLimit ?? 0} HHS interviews`,
-  plan?.features?.unlimitedJobDisplays
-    ? 'Unlimited job displays'
-    : `${plan?.features?.jobDisplayLimit ?? 0} job displays`,
-  `${plan?.features?.candidateShortlistLimit ?? 0} candidate shortlisting`,
-  ...parsePlanFeatures(plan?.detail),
-],
+    features: [
+      `${plan?.features?.companyInterviewLimit ?? 0} HHS interviews`,
+      plan?.features?.unlimitedJobDisplays
+        ? 'Unlimited job displays'
+        : `${plan?.features?.jobDisplayLimit ?? 0} job displays`,
+      `${plan?.features?.candidateShortlistLimit ?? 0} candidate shortlisting`,
+      ...parsePlanFeatures(plan?.detail),
+    ],
   }
 }
+
 
 const Companies = () => {
   useScrollReveal('.reveal')
@@ -192,6 +194,8 @@ const Companies = () => {
           title: plan.title,
           detail: plan.detail,
           type: plan.type,
+          price: plan.price,
+currency: plan.currency,
         }),
       )
     }

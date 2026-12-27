@@ -194,7 +194,7 @@ export const approveCompanyInterviewRequest = async (
   const request = await CompanyInterviewRequest.findOneAndUpdate(
     { _id: requestId, status: "Pending" },
     { $set: { status: "Processing" } },
-    { new: true },
+    { returnDocument: "after" }
   );
 
   if (!request) {
@@ -325,7 +325,7 @@ export const rejectCompanyInterviewRequest = async (
         },
       },
     },
-    { new: true },
+    { returnDocument: "after" }
   )
     .populate("company", "brandName")
     .populate("candidate", "firstName lastName")

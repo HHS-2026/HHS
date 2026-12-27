@@ -229,8 +229,7 @@ if (freePlan) {
           internshipEndsAt: null,
           weeklyCompetitionCount: 0,
           competitionWeekStart: null,
-          dailyJobApplicationCount: 0,
-          applicationDay: null,
+        jobApplicationsUsed: 0,
 
           companyInterviewsUsed: 0,
   jobDisplaysUsed: 0,

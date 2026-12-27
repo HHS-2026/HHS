@@ -6,7 +6,7 @@ const allowedProfileFields = [
   "lastName",
   "phone",
   "contactEmail",
-  "photo",
+  
   "headline",
   "bio",
   "targetRole",

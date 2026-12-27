@@ -454,6 +454,17 @@ export const rejectAdminShortlistRequest = async (
   });
 };
 
+// Finally shortlist candidate after admin review
+export const shortlistAdminRequest = async (
+  requestId,
+  message = ""
+) => {
+  return adminRequest(`/shortlist-requests/${requestId}/shortlist`, {
+    method: "PATCH",
+    body: JSON.stringify({ message }),
+  });
+};
+
 // =====================================
 // Admin Company Interview Request APIs
 // =====================================

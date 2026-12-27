@@ -14,6 +14,11 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000/api"
 ).replace(/\/api\/?$/, "");
 
+const getScreenshotUrl = (url) => {
+  if (!url) return "";
+  return /^https?:\/\//i.test(url) ? url : `${API_BASE_URL}${url}`;
+};
+
 const MAX_PROOF_SIZE = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -88,11 +93,13 @@ const extractPlanMeta = (plan) => {
   const title = String(plan.title || "Company Plan").trim();
   const isFree = /\bfree\b/i.test(title);
 
-  const priceMatch = title.match(
-    /(?:\$|USD\s*|PKR\s*|Rs\.?\s*)\d+(?:[.,]\d+)?/i
-  );
-  const price = priceMatch ? priceMatch[0].trim() : isFree ? "$0" : "";
+const currency = String(plan.currency || "PKR").toUpperCase();
 
+const price = isFree
+  ? `${currency} 0`
+  : `${currency} ${Number(plan.price || 0).toLocaleString("en-PK", {
+      maximumFractionDigits: 0,
+    })}`;
   const periodMatch = title.match(
     /\b(?:for\s+\d+\s+\w+|per\s+\w+|\/\s*(?:mo|month|yr|year)|monthly|yearly|annually)\b/i
   );
@@ -228,6 +235,8 @@ function CompanyPaymentPage() {
               title: resolved.title,
               detail: resolved.detail,
               type: resolved.type,
+              price: resolved.price,
+currency: resolved.currency,
             })
           );
         }
@@ -254,6 +263,8 @@ function CompanyPaymentPage() {
         title: plan.title,
         detail: plan.detail,
         type: plan.type,
+        price: plan.price,
+currency: plan.currency,
       })
     );
     if (plan?._id) {
@@ -804,9 +815,7 @@ function CompanyPaymentPage() {
             ) : (
               <div className="company-payment-history-list">
                 {payments.map((payment) => {
-                  const fullImageUrl = payment.screenshot?.url
-                    ? `${API_BASE_URL}${payment.screenshot.url}`
-                    : "";
+            const fullImageUrl = getScreenshotUrl(payment.screenshot?.url);
                   const statusLower = String(payment.status || "Pending")
                     .trim()
                     .toLowerCase();

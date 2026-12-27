@@ -25,29 +25,18 @@ const createError = (message, statusCode) => {
   return error;
 };
 
-const getPakistanDateKey = (date = new Date()) =>
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Karachi",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(date);
-const reserveDailyApplicationSlot = async (userId) => {
+// Reserve one application from the total subscription quota.
+const reserveApplicationSlot = async (userId) => {
   const now = new Date();
-  const today = getPakistanDateKey(now);
 
   const subscription = await Subscription.findOne({
     user: userId,
     status: "Active",
     "planSnapshot.type": "Candidate",
     startsAt: { $lte: now },
-    $and: [
-      {
-        $or: [
-          { expiresAt: null },
-          { expiresAt: { $gt: now } },
-        ],
-      },
+    $or: [
+      { expiresAt: null },
+      { expiresAt: { $gt: now } },
     ],
   })
     .sort({ startsAt: -1, createdAt: -1 })
@@ -60,14 +49,17 @@ const reserveDailyApplicationSlot = async (userId) => {
 
   const features = subscription.planSnapshot?.features || {};
 
-  if (features.unlimitedDailyJobApplications === true) {
+  if (features.unlimitedJobApplications === true) {
     return null;
   }
 
-  const dailyLimit = Number(features.dailyJobApplicationLimit);
+  const applicationLimit = Number(features.jobApplicationLimit);
 
-  if (!Number.isInteger(dailyLimit) || dailyLimit <= 0) {
-    throw createError("Your current plan does not allow job applications.", 403);
+  if (!Number.isInteger(applicationLimit) || applicationLimit <= 0) {
+    throw createError(
+      "Your current plan does not allow job applications.",
+      403
+    );
   }
 
   const reserved = await Subscription.findOneAndUpdate(
@@ -82,75 +74,52 @@ const reserveDailyApplicationSlot = async (userId) => {
             { expiresAt: { $gt: now } },
           ],
         },
-        {
-          $or: [
-            { "usage.applicationDay": { $ne: today } },
-            {
-              $expr: {
-                $lt: [
-                  { $ifNull: ["$usage.dailyJobApplicationCount", 0] },
-                  dailyLimit,
-                ],
-              },
-            },
-          ],
-        },
       ],
-    },
-    [
-      {
-        $set: {
-          "usage.applicationDay": today,
-          "usage.dailyJobApplicationCount": {
-            $cond: [
-              { $eq: ["$usage.applicationDay", today] },
-              {
-                $add: [
-                  { $ifNull: ["$usage.dailyJobApplicationCount", 0] },
-                  1,
-                ],
-              },
-              1,
-            ],
-          },
-        },
+      $expr: {
+        $lt: [
+          { $ifNull: ["$usage.jobApplicationsUsed", 0] },
+          applicationLimit,
+        ],
       },
-    ],
-   {
-  new: true,
-}
+    },
+    {
+      $inc: {
+        "usage.jobApplicationsUsed": 1,
+      },
+    },
+    {
+      returnDocument: "after",
+    }
   );
 
   if (!reserved) {
     throw createError(
-      `You have reached your daily application limit (${dailyLimit}). Try again tomorrow.`,
+      `You have reached your total subscription application limit (${applicationLimit}).`,
       403
     );
   }
 
   return {
     subscriptionId: subscription._id,
-    applicationDay: today,
   };
 };
 
-const releaseDailyApplicationSlot = async (reservation) => {
+// Release reserved quota if application creation fails.
+const releaseApplicationSlot = async (reservation) => {
   if (!reservation) return;
 
   await Subscription.updateOne(
     {
       _id: reservation.subscriptionId,
-      "usage.applicationDay": reservation.applicationDay,
-      "usage.dailyJobApplicationCount": { $gt: 0 },
+      "usage.jobApplicationsUsed": { $gt: 0 },
     },
     {
       $inc: {
-        "usage.dailyJobApplicationCount": -1,
+        "usage.jobApplicationsUsed": -1,
       },
     }
   );
 };
-
 const reserveCompanyShortlistSlot = async (userId) => {
   const now = new Date();
 
@@ -208,7 +177,7 @@ const reserveCompanyShortlistSlot = async (userId) => {
         "usage.candidateShortlistsUsed": 1,
       },
     },
-    { new: true }
+    { returnDocument: "after" }
   );
 
   if (!reserved) {
@@ -302,7 +271,7 @@ export const submitJobApplication = async (
     throw createError("The application deadline has passed.", 400);
   }
 
-  // Check duplicate applications before reserving a daily slot.
+  // Check duplicate applications before reserving a quota slot.
   const existingApplication = await Application.exists({
     candidate: candidate._id,
     job: job._id,
@@ -312,8 +281,8 @@ export const submitJobApplication = async (
     throw createError("You have already applied for this job.", 409);
   }
 
-  // Reserve the subscription's daily application allowance.
-  const reservation = await reserveDailyApplicationSlot(userId);
+  // Reserve the subscription's total application allowance.
+const reservation = await reserveApplicationSlot(userId);
 
   try {
     return await Application.create({
@@ -323,11 +292,11 @@ export const submitJobApplication = async (
       coverLetter: coverLetter.trim(),
     });
   } catch (error) {
-    await releaseQuotaSafely(
-      releaseDailyApplicationSlot,
-      reservation,
-      "Daily Application"
-    );
+   await releaseQuotaSafely(
+  releaseApplicationSlot,
+  reservation,
+  "Application"
+);
 
     if (error.code === 11000) {
       throw createError("You have already applied for this job.", 409);

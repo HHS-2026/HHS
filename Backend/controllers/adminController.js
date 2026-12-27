@@ -16,6 +16,7 @@ import CompanyShortlistRequest from "../models/CompanyShortlistRequest.js";
 import {
   approveCompanyShortlistRequest,
   rejectCompanyShortlistRequest,
+  shortlistCompanyShortlistRequest,
 } from "../services/companyShortlistRequestService.js";
 
 import {
@@ -298,7 +299,7 @@ export const startCompanyReview = async (req, res, next) => {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       }
     );
@@ -459,7 +460,7 @@ export const startRecruiterReview = async (req, res, next) => {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       }
     );
@@ -530,11 +531,11 @@ export const reviewRecruiter = async (req, res, next) => {
       });
     }
 
-    if (
-      !["not_submitted", "under_review"].includes(
-        recruiter.verificationStatus
-      )
-    ) {
+   if (
+  !["pending", "under_review"].includes(
+    recruiter.verificationStatus
+  )
+) {
       return res.status(409).json({
         success: false,
         message: "Recruiter cannot be reviewed in its current status.",
@@ -720,7 +721,7 @@ export const getCandidateById = async (req, res, next) => {
         message: "Candidate not found.",
       });
     }
-
+ 
     const planMeta = getCandidatePlanMeta(candidate.user);
     const assignedProjects = normalizeAssignedProjects(candidate);
 
@@ -870,26 +871,7 @@ export const assignProjectToCandidate = async (req, res, next) => {
       });
     }
 
-    // Check assignment window, if the plan has one
-    const windowDays = features.projectAssignmentWindowDays;
-
-    if (windowDays !== null && windowDays !== undefined) {
-      const windowEnd =
-        new Date(subscription.startsAt).getTime() +
-        Number(windowDays) * 24 * 60 * 60 * 1000;
-
-      if (
-        !Number.isFinite(windowEnd) ||
-        Number(windowDays) <= 0 ||
-        now.getTime() > windowEnd
-      ) {
-        return res.status(403).json({
-          success: false,
-          message: "Your project assignment period has expired.",
-        });
-      }
-    }
-
+    
     // Atomically reserve one project assignment
     const reserved = await Subscription.findOneAndUpdate(
       {
@@ -1564,7 +1546,7 @@ export const getAdminShortlistRequests = async (req, res, next) => {
     const allowedStatuses = [
       "Pending",
       "Processing",
-      "Approved",
+      "Shortlisted",
       "Rejected",
     ];
 
@@ -1630,7 +1612,7 @@ export const approveAdminShortlistRequest = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      message: "Candidate shortlisted successfully.",
+      message: "Shortlist request moved to processing successfully.",
       data: request,
     });
   } catch (error) {
@@ -1652,6 +1634,27 @@ export const rejectAdminShortlistRequest = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: "Shortlist request rejected successfully.",
+      data: request,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Admin finally shortlists a company-requested candidate
+export const shortlistAdminRequest = async (req, res, next) => {
+  try {
+    const { message = "" } = req.body || {};
+
+    const request = await shortlistCompanyShortlistRequest(
+      req.user.id,
+      req.params.requestId,
+      message,
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Candidate shortlisted successfully.",
       data: request,
     });
   } catch (error) {

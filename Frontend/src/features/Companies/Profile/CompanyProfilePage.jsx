@@ -163,6 +163,7 @@ const [selectedRecruiterId, setSelectedRecruiterId] = useState(null);
     evidenceFile: null,
     applicantIdentityEvidence: null,
   });
+  
 
   // const [recruiterId, setRecruiterId] = useState(null);
 
@@ -346,7 +347,7 @@ async function handleSaveRecruiterDraft() {
       ? await updateRecruiterDraft(selectedRecruiterId, recruiter)
       : await saveRecruiterDraft(recruiter);
 
-    const savedRecruiter = result;
+    const savedRecruiter = result.recruiter ?? result;
 
     setRecruiterProfiles((current) => {
       const exists = current.some(
@@ -749,6 +750,17 @@ setRecruiterProfiles((current) =>
                           }))
                         }
                       />
+
+                      {existingDocuments.evidenceFile?.url && (
+  <a
+    href={existingDocuments.evidenceFile.url}
+    target="_blank"
+    rel="noreferrer"
+    className="existing-document-link"
+  >
+    View Uploaded Document
+  </a>
+)}
                     </div>
 
                     <label className="company-profile-field company-profile-field-wide">
@@ -800,6 +812,16 @@ setRecruiterProfiles((current) =>
                           }))
                         }
                       />
+                      {existingDocuments.applicantIdentityEvidence?.url && (
+  <a
+    href={existingDocuments.applicantIdentityEvidence.url}
+    target="_blank"
+    rel="noreferrer"
+    className="existing-document-link"
+  >
+    View Uploaded Document
+  </a>
+)}
                     </div>
 
                     <p className="company-profile-verification-copy">

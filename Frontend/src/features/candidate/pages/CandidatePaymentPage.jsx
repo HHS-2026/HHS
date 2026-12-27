@@ -16,6 +16,11 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000/api"
 ).replace(/\/api\/?$/, "");
 
+const getScreenshotUrl = (url) => {
+  if (!url) return "";
+  return /^https?:\/\//i.test(url) ? url : `${API_BASE_URL}${url}`;
+};
+
 const MAX_SCREENSHOT_SIZE = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -101,8 +106,10 @@ const extractPlanMeta = (plan) => {
   };
 
   const price = `${plan.currency || "USD"} ${Number(
-    plan.price || 0
-  ).toFixed(2)}`;
+ plan.price || 0
+).toLocaleString("en-PK", {
+  maximumFractionDigits: 0,
+})}`;
 
   const featureList = [
     `Mock Interviews: ${features.mockInterviewLimit ?? 0}`,
@@ -114,9 +121,9 @@ const extractPlanMeta = (plan) => {
     }`,
     `Internship Duration: ${features.internshipDurationDays ?? 0} days`,
     `Daily Job Applications: ${
-      features.unlimitedDailyJobApplications
+      features.unlimitedJobApplications
         ? "Unlimited"
-        : features.dailyJobApplicationLimit ?? 0
+        : features.jobApplicationLimit ?? 0
     }`,
     `Weekly Competitions: ${features.weeklyCompetitionLimit ?? 0}`,
   ];
@@ -810,9 +817,7 @@ function CandidatePaymentPage() {
           ) : (
             <div className="candidate-payment-history-list">
               {payments.map((payment) => {
-                const fullImageUrl = payment.screenshot?.url
-                  ? `${API_BASE_URL}${payment.screenshot.url}`
-                  : "";
+              const fullImageUrl = getScreenshotUrl(payment.screenshot?.url);
                 const statusLower = String(payment.status || "Pending")
                   .trim()
                   .toLowerCase();

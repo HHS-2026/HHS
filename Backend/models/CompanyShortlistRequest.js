@@ -35,7 +35,7 @@ const companyShortlistRequestSchema = new Schema(
 
     status: {
       type: String,
-      enum: ["Pending", "Processing", "Approved", "Rejected"],
+      enum: ["Pending", "Processing", "Shortlisted", "Rejected"],
       default: "Pending",
     },
 

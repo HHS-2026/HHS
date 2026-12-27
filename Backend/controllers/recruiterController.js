@@ -1,5 +1,7 @@
 
-import path from "path";
+import uploadToCloudinary from "../utils/uploadToCloudinary.js";
+import cloudinary from "../config/cloudinary.js";
+import Recruiter from "../models/Recruiter.js";
 
 import {
   getRecruiterProfiles,
@@ -10,11 +12,24 @@ import {
 } from "../services/recruiterService.js";
 
 // Uploaded file ka metadata prepare karna
-const getDocumentData = (file) => {
+const getDocumentData = async (file, folder) => {
   if (!file) return undefined;
 
+  const resourceType =
+    file.mimetype === "application/pdf" ? "raw" : "image";
+
+  const result = await uploadToCloudinary(file, {
+    folder,
+    resource_type: resourceType,
+    type: "authenticated",
+  });
+
   return {
-    storageKey: path.relative(process.cwd(), file.path),
+    storageKey: "",
+    publicId: result.public_id,
+    url: result.secure_url,
+    resourceType,
+    deliveryType: result.type,
     originalName: file.originalname,
     mimeType: file.mimetype,
     size: file.size,
@@ -49,24 +64,49 @@ const getRecruiterFormData = (body = {}) => {
 };
 
 // Uploaded documents ko profile data mein add karna
-const addRecruiterDocuments = (req, profileData) => {
-  const affiliationProof = getDocumentData(
-    req.files?.affiliationProof?.[0]
-  );
-
-  const identityEvidence = getDocumentData(
-    req.files?.identityEvidence?.[0]
+const addRecruiterDocuments = async (
+  req,
+  profileData,
+  uploadedDocuments
+) => {
+  const affiliationProof = await getDocumentData(
+    req.files?.affiliationProof?.[0],
+    "hhs/recruiters/affiliation-proofs"
   );
 
   if (affiliationProof) {
+    uploadedDocuments.push(affiliationProof);
     profileData.affiliationProof = affiliationProof;
   }
 
+  const identityEvidence = await getDocumentData(
+    req.files?.identityEvidence?.[0],
+    "hhs/recruiters/identity-documents"
+  );
+
   if (identityEvidence) {
+    uploadedDocuments.push(identityEvidence);
     profileData.identityEvidence = identityEvidence;
   }
 
   return profileData;
+};
+
+const deleteCloudinaryDocuments = async (documents = []) => {
+  await Promise.all(
+    documents.map(async (document) => {
+      if (!document?.publicId) return;
+
+      try {
+        await cloudinary.uploader.destroy(document.publicId, {
+          resource_type: document.resourceType || "raw",
+          type: document.deliveryType || "authenticated",
+        });
+      } catch (error) {
+        console.error("Cloudinary document cleanup failed:", error.message);
+      }
+    })
+  );
 };
 
 // GET /api/recruiters/me
@@ -110,10 +150,12 @@ export const getMyRecruiterProfile = async (req, res, next) => {
 
 // POST /api/recruiters/profile
 export const saveMyRecruiterDraft = async (req, res, next) => {
+  const uploadedDocuments = [];
+
   try {
     const profileData = getRecruiterFormData(req.body);
 
-    addRecruiterDocuments(req, profileData);
+    await addRecruiterDocuments(req, profileData, uploadedDocuments);
 
     const recruiter = await saveRecruiterDraft(
       req.user.id,
@@ -122,20 +164,36 @@ export const saveMyRecruiterDraft = async (req, res, next) => {
 
     return res.status(201).json({
       success: true,
-      message: "Recruiter profile saved successfully.",
-      data: recruiter,
+      message: "Recruiter draft saved successfully.",
+      recruiter,
     });
   } catch (error) {
+    await deleteCloudinaryDocuments(uploadedDocuments);
     next(error);
   }
 };
 
 // PUT /api/recruiters/profile/:id
 export const updateMyRecruiterDraft = async (req, res, next) => {
+  const uploadedDocuments = [];
+
   try {
     const profileData = getRecruiterFormData(req.body);
+    const existingRecruiter = await getRecruiterProfile(
+  req.user.id,
+  req.params.id
+);
 
-    addRecruiterDocuments(req, profileData);
+const oldDocuments = [];
+
+if (req.files?.affiliationProof?.[0] && existingRecruiter?.affiliationProof) {
+  oldDocuments.push(existingRecruiter.affiliationProof);
+}
+
+if (req.files?.identityEvidence?.[0] && existingRecruiter?.identityEvidence) {
+  oldDocuments.push(existingRecruiter.identityEvidence);
+}
+    await addRecruiterDocuments(req, profileData, uploadedDocuments);
 
     const recruiter = await updateRecruiterDraft(
       req.user.id,
@@ -143,12 +201,14 @@ export const updateMyRecruiterDraft = async (req, res, next) => {
       profileData
     );
 
+    await deleteCloudinaryDocuments(oldDocuments);
     return res.status(200).json({
       success: true,
-      message: "Recruiter profile updated successfully.",
-      data: recruiter,
+      message: "Recruiter draft updated successfully.",
+      recruiter,
     });
   } catch (error) {
+    await deleteCloudinaryDocuments(uploadedDocuments);
     next(error);
   }
 };
