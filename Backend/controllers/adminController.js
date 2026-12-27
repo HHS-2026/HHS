@@ -1219,24 +1219,29 @@ export const getSubmittedProjectsForFeedback = async (req, res, next) => {
           deadline: item.deadline || null,
           submission: {
             link: item.submission.link || "",
-            zipFile: item.submission.zipFile?.filename
-              ? {
-                  filename: item.submission.zipFile.filename,
-                  originalName:
-                    item.submission.zipFile.originalName ||
-                    item.submission.zipFile.filename,
-                  size: item.submission.zipFile.size || 0,
-                  url: `/project-submissions/zips/${item.submission.zipFile.filename}`,
-                }
-              : null,
+            zipFile:
+              item.submission.zipFile?.url || item.submission.zipFile?.filename
+                ? {
+                    filename: item.submission.zipFile.filename || "",
+                    originalName:
+                      item.submission.zipFile.originalName ||
+                      item.submission.zipFile.filename ||
+                      "source-code.zip",
+                    size: item.submission.zipFile.size || 0,
+                    url:
+                      item.submission.zipFile.url ||
+                      `/project-submissions/zips/${item.submission.zipFile.filename}`,
+                  }
+                : null,
             images: Array.isArray(item.submission.images)
               ? item.submission.images
-                  .filter((img) => img?.filename)
+                  .filter((img) => img?.url || img?.filename)
                   .map((img) => ({
-                    filename: img.filename,
-                    originalName: img.originalName || img.filename,
+                    filename: img.filename || "",
+                    originalName: img.originalName || img.filename || "image",
                     size: img.size || 0,
-                    url: `/project-submissions/images/${img.filename}`,
+                    url:
+                      img.url || `/project-submissions/images/${img.filename}`,
                   }))
               : [],
             submittedAt: item.submission.submittedAt,

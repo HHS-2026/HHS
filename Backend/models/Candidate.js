@@ -529,13 +529,17 @@ resume: {
               filename: { type: String, default: "" },
               originalName: { type: String, default: "" },
               size: { type: Number, default: 0 },
+              url: { type: String, default: "" },
+              publicId: { type: String, default: "" },
             },
             images: {
               type: [
                 {
-                  filename: { type: String, required: true },
+                  filename: { type: String, default: "" },
                   originalName: { type: String, default: "" },
                   size: { type: Number, default: 0 },
+                  url: { type: String, default: "" },
+                  publicId: { type: String, default: "" },
                 },
               ],
               default: [],

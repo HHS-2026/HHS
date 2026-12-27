@@ -1,36 +1,10 @@
 import multer from "multer";
 import path from "path";
-import fs from "fs";
-import crypto from "crypto";
-
-const uploadRoot = path.resolve("uploads/candidates/project-submissions");
-const zipsDir = path.join(uploadRoot, "zips");
-const imagesDir = path.join(uploadRoot, "images");
-
-fs.mkdirSync(zipsDir, { recursive: true });
-fs.mkdirSync(imagesDir, { recursive: true });
 
 const allowedImageMimeTypes = ["image/jpeg", "image/png", "image/webp"];
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB max
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    if (file.fieldname === "sourceCodeZip") {
-      return cb(null, zipsDir);
-    }
-
-    if (file.fieldname === "images") {
-      return cb(null, imagesDir);
-    }
-
-    return cb(new Error("Invalid upload field."));
-  },
-
-  filename: (req, file, cb) => {
-    const extension = path.extname(file.originalname).toLowerCase();
-    cb(null, `${crypto.randomUUID()}${extension}`);
-  },
-});
+const storage = multer.memoryStorage();
 
 const fileFilter = (req, file, cb) => {
   if (file.fieldname === "sourceCodeZip") {

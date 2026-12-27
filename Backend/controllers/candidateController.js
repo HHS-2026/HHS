@@ -15,6 +15,10 @@ import fs from "fs/promises";
 import path from "path";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
+import {
+  uploadBufferToCloudinary,
+  deleteFromCloudinary,
+} from "../config/cloudinary.js";
 
 // GET: Logged-in candidate profile
 export const getMyCandidateProfile = async (req, res, next) => {
@@ -382,23 +386,29 @@ const formatProjectSubmission = (submission) => {
 
   return {
     link: submission.link || "",
-    zipFile: submission.zipFile?.filename
-      ? {
-          filename: submission.zipFile.filename,
-          originalName:
-            submission.zipFile.originalName || submission.zipFile.filename,
-          size: submission.zipFile.size || 0,
-          url: `/project-submissions/zips/${submission.zipFile.filename}`,
-        }
-      : null,
+    zipFile:
+      submission.zipFile?.url || submission.zipFile?.filename
+        ? {
+            filename: submission.zipFile.filename || "",
+            originalName:
+              submission.zipFile.originalName ||
+              submission.zipFile.filename ||
+              "source-code.zip",
+            size: submission.zipFile.size || 0,
+            url:
+              submission.zipFile.url ||
+              `/project-submissions/zips/${submission.zipFile.filename}`,
+          }
+        : null,
     images: Array.isArray(submission.images)
       ? submission.images
-          .filter((img) => img?.filename)
+          .filter((img) => img?.url || img?.filename)
           .map((img) => ({
-            filename: img.filename,
-            originalName: img.originalName || img.filename,
+            filename: img.filename || "",
+            originalName: img.originalName || img.filename || "image",
             size: img.size || 0,
-            url: `/project-submissions/images/${img.filename}`,
+            url:
+              img.url || `/project-submissions/images/${img.filename}`,
           }))
       : [],
     submittedAt: submission.submittedAt,
@@ -611,47 +621,101 @@ export const submitMyAssignedProject = async (req, res, next) => {
       }
     }
 
-    // Delete any previous submission files from disk before overwriting
-    const oldZip = entry.submission?.zipFile?.filename;
-    const oldImages = Array.isArray(entry.submission?.images)
-      ? entry.submission.images.map((img) => img?.filename).filter(Boolean)
+    // Upload new files to Cloudinary before deleting previous assets
+    let uploadedZip = null;
+    const uploadedImages = [];
+
+    try {
+      if (zipUpload) {
+        const zipResult = await uploadBufferToCloudinary(zipUpload.buffer, {
+          folder: "hhs/project-submissions/zips",
+          resource_type: "raw",
+          public_id: `${randomBytes(16).toString("hex")}.zip`,
+        });
+
+        uploadedZip = {
+          filename: zipResult.public_id,
+          originalName: zipUpload.originalname,
+          size: zipUpload.size,
+          url: zipResult.secure_url,
+          publicId: zipResult.public_id,
+        };
+      }
+
+      if (imageUploads.length > 0) {
+        const results = await Promise.all(
+          imageUploads.map(async (img) => {
+            const imgResult = await uploadBufferToCloudinary(img.buffer, {
+              folder: "hhs/project-submissions/images",
+              resource_type: "image",
+            });
+
+            return {
+              filename: imgResult.public_id,
+              originalName: img.originalname,
+              size: img.size,
+              url: imgResult.secure_url,
+              publicId: imgResult.public_id,
+            };
+          }),
+        );
+
+        uploadedImages.push(...results);
+      }
+    } catch (uploadError) {
+      if (uploadedZip?.publicId) {
+        await deleteFromCloudinary(uploadedZip.publicId, "raw");
+      }
+      await Promise.all(
+        uploadedImages.map((img) =>
+          deleteFromCloudinary(img.publicId, "image"),
+        ),
+      );
+      throw uploadError;
+    }
+
+    // Delete any previous submission files
+    const oldZipObj = entry.submission?.zipFile;
+    const oldImageObjs = Array.isArray(entry.submission?.images)
+      ? entry.submission.images
       : [];
 
     const submissionRoot = path.resolve(
       "uploads/candidates/project-submissions",
     );
 
-    if (oldZip) {
+    if (oldZipObj?.publicId) {
+      await deleteFromCloudinary(oldZipObj.publicId, "raw");
+    } else if (oldZipObj?.filename) {
       await fs
-        .unlink(path.join(submissionRoot, "zips", oldZip))
+        .unlink(path.join(submissionRoot, "zips", oldZipObj.filename))
         .catch(() => {});
     }
+
     await Promise.all(
-      oldImages.map((filename) =>
-        fs
-          .unlink(path.join(submissionRoot, "images", filename))
-          .catch(() => {}),
-      ),
+      oldImageObjs.map((img) => {
+        if (img?.publicId) {
+          return deleteFromCloudinary(img.publicId, "image");
+        }
+        if (img?.filename) {
+          return fs
+            .unlink(path.join(submissionRoot, "images", img.filename))
+            .catch(() => {});
+        }
+        return Promise.resolve();
+      }),
     );
 
     const newSubmission = {
       link: rawLink,
-      zipFile: zipUpload
-        ? {
-            filename: zipUpload.filename,
-            originalName: zipUpload.originalname,
-            size: zipUpload.size,
-          }
-        : {
-            filename: "",
-            originalName: "",
-            size: 0,
-          },
-      images: imageUploads.map((img) => ({
-        filename: img.filename,
-        originalName: img.originalname,
-        size: img.size,
-      })),
+      zipFile: uploadedZip || {
+        filename: "",
+        originalName: "",
+        size: 0,
+        url: "",
+        publicId: "",
+      },
+      images: uploadedImages,
       submittedAt: new Date(),
       feedback: entry.submission?.feedback || {
         comment: "",

@@ -11,6 +11,9 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000/api"
 ).replace(/\/api\/?$/, "");
 
+const resolveFileUrl = (url = "") =>
+  /^https?:\/\//i.test(url) ? url : `${API_BASE_URL}${url}`;
+
 const MAX_IMAGES = 10;
 const MAX_ZIP_SIZE = 10 * 1024 * 1024; // 10 MB
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
@@ -636,7 +639,9 @@ function CompanyProjectsPage() {
                     <div className="candidate-hhs-submitted-item">
                       <span>Source Code ZIP</span>
                       <a
-                        href={`${API_BASE_URL}${selectedProject.submission.zipFile.url}`}
+                        href={resolveFileUrl(
+                          selectedProject.submission.zipFile.url
+                        )}
                         target="_blank"
                         rel="noopener noreferrer"
                         download={
@@ -668,14 +673,14 @@ function CompanyProjectsPage() {
                         {selectedProject.submission.images.map((img, idx) => (
                           <a
                             key={img.filename || idx}
-                            href={`${API_BASE_URL}${img.url}`}
+                            href={resolveFileUrl(img.url)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="candidate-hhs-submitted-thumb"
                             title={img.originalName}
                           >
                             <img
-                              src={`${API_BASE_URL}${img.url}`}
+                              src={resolveFileUrl(img.url)}
                               alt={
                                 img.originalName || `Project image ${idx + 1}`
                               }

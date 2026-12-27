@@ -13,6 +13,9 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000/api"
 ).replace(/\/api\/?$/, "");
 
+const resolveFileUrl = (url = "") =>
+  /^https?:\/\//i.test(url) ? url : `${API_BASE_URL}${url}`;
+
 const formatDateTime = (value) => {
   if (!value) return "—";
   const date = new Date(value);
@@ -368,7 +371,7 @@ function AdminProjectFeedbackPage() {
                         )}
                         {item.submission?.zipFile?.url && (
                           <a
-                            href={`${API_BASE_URL}${item.submission.zipFile.url}`}
+                            href={resolveFileUrl(item.submission.zipFile.url)}
                             target="_blank"
                             rel="noopener noreferrer"
                             download={item.submission.zipFile.originalName}
@@ -480,7 +483,7 @@ function AdminProjectFeedbackPage() {
                   <div className="admin-pf-sub-row">
                     <span>Source Code ZIP:</span>
                     <a
-                      href={`${API_BASE_URL}${selectedItem.submission.zipFile.url}`}
+                      href={resolveFileUrl(selectedItem.submission.zipFile.url)}
                       target="_blank"
                       rel="noopener noreferrer"
                       download={selectedItem.submission.zipFile.originalName}
@@ -499,13 +502,13 @@ function AdminProjectFeedbackPage() {
                     {selectedItem.submission.images.map((img, idx) => (
                       <a
                         key={img.filename || idx}
-                        href={`${API_BASE_URL}${img.url}`}
+                        href={resolveFileUrl(img.url)}
                         target="_blank"
                         rel="noopener noreferrer"
                         title={img.originalName}
                       >
                         <img
-                          src={`${API_BASE_URL}${img.url}`}
+                          src={resolveFileUrl(img.url)}
                           alt={img.originalName || `Submission ${idx + 1}`}
                         />
                       </a>
