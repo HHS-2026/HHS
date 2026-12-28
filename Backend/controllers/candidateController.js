@@ -11,14 +11,11 @@ import CandidateProject from "../models/CandidateProject.js";
 import User from "../models/User.js";
 import "../models/Plan.js";
 import "../models/Project.js";
-import fs from "fs/promises";
-import path from "path";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
-import {
-  uploadBufferToCloudinary,
-  deleteFromCloudinary,
-} from "../config/cloudinary.js";
+import uploadToCloudinary from "../utils/uploadToCloudinary.js";
+import cloudinary from "../config/cloudinary.js";
+
 
 // GET: Logged-in candidate profile
 export const getMyCandidateProfile = async (req, res, next) => {
@@ -97,6 +94,9 @@ export const publishMyCandidateProfile = async (req, res, next) => {
 };
 
 export const uploadMyCandidatePhoto = async (req, res, next) => {
+  let uploadedPublicId = null;
+  let photoSaved = false;
+
   try {
     if (!req.file) {
       return res.status(400).json({
@@ -105,17 +105,57 @@ export const uploadMyCandidatePhoto = async (req, res, next) => {
       });
     }
 
+    const candidate = await Candidate.findOne({ user: req.user.id });
+
+    if (!candidate) {
+      return res.status(404).json({
+        success: false,
+        message: "Candidate profile not found. Please save your profile first.",
+      });
+    }
+
+    const result = await uploadToCloudinary(req.file, {
+      folder: "hhs/candidates/profile-photos",
+      resource_type: "image",
+    });
+
+    uploadedPublicId = result.public_id;
+
+    const oldPublicId = candidate.photo;
+
+    candidate.photo = result.public_id;
+    candidate.photoUrl = result.secure_url;
+
+    await candidate.save();
+    photoSaved = true;
+
+    // Purani Cloudinary photo delete karo
+    if (
+      oldPublicId &&
+      oldPublicId.startsWith("hhs/candidates/profile-photos/")
+    ) {
+      try {
+        await cloudinary.uploader.destroy(oldPublicId, {
+          resource_type: "image",
+        });
+      } catch (error) {
+        console.error("Old candidate photo cleanup failed:", error.message);
+      }
+    }
+
     return res.status(200).json({
       success: true,
       message: "Profile photo uploaded successfully.",
       data: {
-        photo: req.file.filename,
-        photoUrl: `/candidate-photos/${req.file.filename}`,
+        photo: candidate.photo,
+        photoUrl: candidate.photoUrl,
       },
     });
   } catch (error) {
-    if (req.file?.path) {
-      await fs.unlink(req.file.path).catch(() => {});
+    if (uploadedPublicId && !photoSaved) {
+      await cloudinary.uploader
+        .destroy(uploadedPublicId, { resource_type: "image" })
+        .catch(() => {});
     }
 
     next(error);
@@ -124,6 +164,8 @@ export const uploadMyCandidatePhoto = async (req, res, next) => {
 
 // POST: Upload or replace candidate resume
 export const uploadMyCandidateResume = async (req, res, next) => {
+  let uploadedPublicId = null;
+
   try {
     if (!req.file) {
       return res.status(400).json({
@@ -137,40 +179,40 @@ export const uploadMyCandidateResume = async (req, res, next) => {
     });
 
     if (!candidate) {
-      await fs.unlink(req.file.path).catch(() => {});
-
       return res.status(404).json({
         success: false,
         message: "Candidate profile not found.",
       });
     }
 
-    // Keep the old filename so its file can be removed after saving.
-    const oldFileName = candidate.resume?.fileName;
+    const result = await uploadToCloudinary(req.file, {
+      folder: "hhs/candidates/resumes",
+      resource_type: "raw",
+    });
+
+    uploadedPublicId = result.public_id;
+
+    const oldPublicId = candidate.resume?.publicId;
 
     candidate.resume = {
-      fileName: req.file.filename,
+      fileName: result.public_id,
       originalName: req.file.originalname,
       mimeType: req.file.mimetype,
       fileSize: req.file.size,
       uploadedAt: new Date(),
+      publicId: result.public_id,
+      url: result.secure_url,
     };
 
-    // Save new resume metadata in MongoDB.
     await candidate.save();
 
-    // Remove the previous resume only after the new one is saved.
-    if (oldFileName) {
-      const oldFilePath = path.resolve(
-        "uploads/candidates/resumes",
-        path.basename(oldFileName),
-      );
-
-      await fs.unlink(oldFilePath).catch((error) => {
-        if (error.code !== "ENOENT") {
+    // Delete old Cloudinary resume only after the new resume is saved.
+    if (oldPublicId) {
+      await cloudinary.uploader
+        .destroy(oldPublicId, { resource_type: "raw" })
+        .catch((error) => {
           console.error("Old resume cleanup failed:", error.message);
-        }
-      });
+        });
     }
 
     return res.status(200).json({
@@ -181,15 +223,16 @@ export const uploadMyCandidateResume = async (req, res, next) => {
       },
     });
   } catch (error) {
-    // Remove the newly uploaded file if saving fails.
-    if (req.file?.path) {
-      await fs.unlink(req.file.path).catch(() => {});
+    // Clean up the newly uploaded file if saving fails.
+    if (uploadedPublicId) {
+      await cloudinary.uploader
+        .destroy(uploadedPublicId, { resource_type: "raw" })
+        .catch(() => {});
     }
 
     next(error);
   }
 };
-
 // PATCH: Update candidate privacy settings
 export const updateMyPrivacySettings = async (req, res, next) => {
   try {
@@ -395,11 +438,10 @@ const formatProjectSubmission = (submission) => {
               submission.zipFile.filename ||
               "source-code.zip",
             size: submission.zipFile.size || 0,
-            url:
-              submission.zipFile.url ||
-              `/project-submissions/zips/${submission.zipFile.filename}`,
+            url: submission.zipFile.url || "",
           }
         : null,
+
     images: Array.isArray(submission.images)
       ? submission.images
           .filter((img) => img?.url || img?.filename)
@@ -407,8 +449,7 @@ const formatProjectSubmission = (submission) => {
             filename: img.filename || "",
             originalName: img.originalName || img.filename || "image",
             size: img.size || 0,
-            url:
-              img.url || `/project-submissions/images/${img.filename}`,
+            url: img.url || "",
           }))
       : [],
     submittedAt: submission.submittedAt,
@@ -510,20 +551,12 @@ export const getMyAssignedProjects = async (req, res, next) => {
 };
 
 export const submitMyAssignedProject = async (req, res, next) => {
-  const cleanupReqFiles = async () => {
-    const allFiles = Object.values(req.files || {}).flat();
-    await Promise.all(
-      allFiles.map((file) =>
-        file?.path ? fs.unlink(file.path).catch(() => {}) : Promise.resolve(),
-      ),
-    );
-  };
+  const uploadedFiles = [];
 
   try {
     const { projectId } = req.params;
 
     if (!mongoose.isValidObjectId(projectId)) {
-      await cleanupReqFiles();
       return res.status(400).json({
         success: false,
         message: "Invalid project ID.",
@@ -535,7 +568,6 @@ export const submitMyAssignedProject = async (req, res, next) => {
 
     if (rawLink) {
       if (rawLink.length > 1000) {
-        await cleanupReqFiles();
         return res.status(400).json({
           success: false,
           message: "Project link cannot exceed 1000 characters.",
@@ -544,11 +576,14 @@ export const submitMyAssignedProject = async (req, res, next) => {
 
       try {
         const parsedUrl = new URL(rawLink);
-        if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+
+        if (
+          parsedUrl.protocol !== "http:" &&
+          parsedUrl.protocol !== "https:"
+        ) {
           throw new Error("Invalid protocol");
         }
       } catch {
-        await cleanupReqFiles();
         return res.status(400).json({
           success: false,
           message: "Please enter a valid HTTP or HTTPS project link.",
@@ -567,14 +602,15 @@ export const submitMyAssignedProject = async (req, res, next) => {
       });
     }
 
-    const candidate = await Candidate.findOne({ user: req.user.id })
+    const candidate = await Candidate.findOne({
+      user: req.user.id,
+    })
       .select(
         "assignedProject assignedProjectAt assignedProjectDeadline assignedProjects",
       )
       .lean();
 
     if (!candidate) {
-      await cleanupReqFiles();
       return res.status(404).json({
         success: false,
         message: "Candidate profile not found.",
@@ -595,11 +631,11 @@ export const submitMyAssignedProject = async (req, res, next) => {
         assignedAt: candidate.assignedProjectAt || new Date(),
         deadline: candidate.assignedProjectDeadline || null,
       });
+
       entry = assignedProjects[assignedProjects.length - 1];
     }
 
     if (!entry) {
-      await cleanupReqFiles();
       return res.status(404).json({
         success: false,
         message: "This project is not assigned to your account.",
@@ -607,12 +643,14 @@ export const submitMyAssignedProject = async (req, res, next) => {
     }
 
     if (entry.submission?.submittedAt) {
-      const submittedTime = new Date(entry.submission.submittedAt).getTime();
+      const submittedTime = new Date(
+        entry.submission.submittedAt,
+      ).getTime();
+
       if (
         !Number.isNaN(submittedTime) &&
         Date.now() - submittedTime > SUBMISSION_EDIT_WINDOW_MS
       ) {
-        await cleanupReqFiles();
         return res.status(403).json({
           success: false,
           message:
@@ -621,101 +659,93 @@ export const submitMyAssignedProject = async (req, res, next) => {
       }
     }
 
-    // Upload new files to Cloudinary before deleting previous assets
-    let uploadedZip = null;
-    const uploadedImages = [];
+    // Upload new files to Cloudinary before deleting previous assets.
+ let newZip = entry.submission?.zipFile || {
+  filename: "",
+  originalName: "",
+  size: 0,
+  publicId: "",
+  url: "",
+};
+
+let newImages = [...(entry.submission?.images || [])];
 
     try {
       if (zipUpload) {
-        const zipResult = await uploadBufferToCloudinary(zipUpload.buffer, {
-          folder: "hhs/project-submissions/zips",
+        const zipResult = await uploadToCloudinary(zipUpload, {
+          folder: "hhs/candidates/project-submissions/zips",
           resource_type: "raw",
-          public_id: `${randomBytes(16).toString("hex")}.zip`,
         });
 
-        uploadedZip = {
+        uploadedFiles.push({
+          publicId: zipResult.public_id,
+          resourceType: "raw",
+        });
+
+        newZip = {
           filename: zipResult.public_id,
           originalName: zipUpload.originalname,
           size: zipUpload.size,
-          url: zipResult.secure_url,
           publicId: zipResult.public_id,
+          url: zipResult.secure_url,
         };
+       
       }
 
       if (imageUploads.length > 0) {
         const results = await Promise.all(
           imageUploads.map(async (img) => {
-            const imgResult = await uploadBufferToCloudinary(img.buffer, {
-              folder: "hhs/project-submissions/images",
+            const imgResult = await uploadToCloudinary(img, {
+              folder: "hhs/candidates/project-submissions/images",
               resource_type: "image",
+            });
+
+            uploadedFiles.push({
+              publicId: imgResult.public_id,
+              resourceType: "image",
             });
 
             return {
               filename: imgResult.public_id,
               originalName: img.originalname,
               size: img.size,
-              url: imgResult.secure_url,
               publicId: imgResult.public_id,
+              url: imgResult.secure_url,
             };
           }),
         );
 
-        uploadedImages.push(...results);
+        newImages = results;
       }
     } catch (uploadError) {
-      if (uploadedZip?.publicId) {
-        await deleteFromCloudinary(uploadedZip.publicId, "raw");
-      }
       await Promise.all(
-        uploadedImages.map((img) =>
-          deleteFromCloudinary(img.publicId, "image"),
+        uploadedFiles.map((file) =>
+          cloudinary.uploader
+            .destroy(file.publicId, {
+              resource_type: file.resourceType,
+            })
+            .catch(() => {}),
         ),
       );
+
+      uploadedFiles.length = 0;
       throw uploadError;
     }
 
-    // Delete any previous submission files
-    const oldZipObj = entry.submission?.zipFile;
-    const oldImageObjs = Array.isArray(entry.submission?.images)
+    // Keep previous submission files until the new submission is saved.
+    const oldZipPublicId = entry.submission?.zipFile?.publicId;
+
+    const oldImagePublicIds = Array.isArray(entry.submission?.images)
       ? entry.submission.images
+          .map((img) => img?.publicId)
+          .filter(Boolean)
       : [];
 
-    const submissionRoot = path.resolve(
-      "uploads/candidates/project-submissions",
-    );
-
-    if (oldZipObj?.publicId) {
-      await deleteFromCloudinary(oldZipObj.publicId, "raw");
-    } else if (oldZipObj?.filename) {
-      await fs
-        .unlink(path.join(submissionRoot, "zips", oldZipObj.filename))
-        .catch(() => {});
-    }
-
-    await Promise.all(
-      oldImageObjs.map((img) => {
-        if (img?.publicId) {
-          return deleteFromCloudinary(img.publicId, "image");
-        }
-        if (img?.filename) {
-          return fs
-            .unlink(path.join(submissionRoot, "images", img.filename))
-            .catch(() => {});
-        }
-        return Promise.resolve();
-      }),
-    );
 
     const newSubmission = {
       link: rawLink,
-      zipFile: uploadedZip || {
-        filename: "",
-        originalName: "",
-        size: 0,
-        url: "",
-        publicId: "",
-      },
-      images: uploadedImages,
+      zipFile: newZip,
+      images: newImages,
       submittedAt: new Date(),
       feedback: entry.submission?.feedback || {
         comment: "",
@@ -732,6 +762,27 @@ export const submitMyAssignedProject = async (req, res, next) => {
       { runValidators: true },
     );
 
+    // Delete old Cloudinary files only after MongoDB saves the new submission.
+   if (zipUpload && oldZipPublicId) {
+  await cloudinary.uploader
+    .destroy(oldZipPublicId, { resource_type: "raw" })
+    .catch((error) => {
+      console.error("Old project ZIP cleanup failed:", error.message);
+    });
+}
+
+   if (imageUploads.length > 0) {
+  await Promise.all(
+    oldImagePublicIds.map((publicId) =>
+      cloudinary.uploader
+        .destroy(publicId, { resource_type: "image" })
+        .catch((error) => {
+          console.error("Old project image cleanup failed:", error.message);
+        }),
+    ),
+  );
+}
+
     return res.status(200).json({
       success: true,
       message: "Project submitted successfully.",
@@ -741,7 +792,17 @@ export const submitMyAssignedProject = async (req, res, next) => {
       },
     });
   } catch (error) {
-    await cleanupReqFiles();
+    // Remove newly uploaded files if the submission fails.
+    await Promise.all(
+      uploadedFiles.map((file) =>
+        cloudinary.uploader
+          .destroy(file.publicId, {
+            resource_type: file.resourceType,
+          })
+          .catch(() => {}),
+      ),
+    );
+
     next(error);
   }
 };

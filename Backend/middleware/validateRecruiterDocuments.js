@@ -1,7 +1,6 @@
 
-import fs from "fs/promises";
 import path from "path";
-import { fileTypeFromFile } from "file-type";
+import { fileTypeFromBuffer } from "file-type";
 
 const allowedTypes = {
   "application/pdf": [".pdf"],
@@ -18,7 +17,7 @@ export const validateRecruiterDocuments = async (
 
   try {
     for (const file of files) {
-      const detectedType = await fileTypeFromFile(file.path);
+      const detectedType = await fileTypeFromBuffer(file.buffer);
 
       if (!detectedType) {
         throw new Error("Invalid or unsupported document.");
@@ -41,15 +40,9 @@ export const validateRecruiterDocuments = async (
 
     next();
   } catch (error) {
-    await Promise.all(
-      files.map((file) =>
-        fs.unlink(file.path).catch(() => {})
-      )
-    );
-
     return res.status(400).json({
       success: false,
-      message: error.message,
+      message: error.message || "Recruiter document validation failed.",
     });
   }
 };

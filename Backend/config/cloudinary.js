@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { v2 as cloudinary } from "cloudinary";
 import stream from "stream";
 
@@ -10,7 +11,7 @@ const ensureCloudinaryConfigured = () => {
 
   if (!cloudName || !apiKey || !apiSecret) {
     const error = new Error(
-      "Cloudinary is not configured. Please set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in Backend/.env."
+      "Cloudinary is not configured. Please set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in Backend/.env.",
     );
     error.statusCode = 500;
     throw error;
@@ -41,7 +42,7 @@ export const uploadBufferToCloudinary = (buffer, options = {}) => {
       (error, result) => {
         if (error) return reject(error);
         resolve(result);
-      }
+      },
     );
 
     const readable = new stream.PassThrough();
@@ -52,7 +53,7 @@ export const uploadBufferToCloudinary = (buffer, options = {}) => {
 
 export const deleteFromCloudinary = async (
   publicId,
-  resourceType = "image"
+  resourceType = "image",
 ) => {
   if (!publicId) return;
 
@@ -64,4 +65,5 @@ export const deleteFromCloudinary = async (
   }
 };
 
+ensureCloudinaryConfigured();
 export default cloudinary;

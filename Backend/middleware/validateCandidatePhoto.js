@@ -1,6 +1,5 @@
 
-import { fileTypeFromFile } from "file-type";
-import fs from "fs/promises";
+import { fileTypeFromBuffer } from "file-type";
 import path from "path";
 
 const allowedTypes = {
@@ -20,7 +19,7 @@ export const validateCandidatePhoto = async (req, res, next) => {
   }
 
   try {
-    const detectedType = await fileTypeFromFile(file.path);
+    const detectedType = await fileTypeFromBuffer(file.buffer);
 
     if (!detectedType) {
       throw new Error("Invalid or unsupported image file.");
@@ -46,15 +45,7 @@ export const validateCandidatePhoto = async (req, res, next) => {
 
     next();
   } catch (error) {
-    try {
-      await fs.unlink(file.path);
-    } catch (cleanupError) {
-      if (cleanupError.code !== "ENOENT") {
-        console.error("Photo cleanup failed:", cleanupError.message);
-      }
-    }
-
-    res.status(400).json({
+    return res.status(400).json({
       success: false,
       message: error.message || "Profile photo validation failed.",
     });

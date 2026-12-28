@@ -14,6 +14,92 @@ const createError = (message, statusCode = 400) => {
   return error;
 };
 
+const reserveCompanyShortlistSlot = async (userId) => {
+  const now = new Date();
+
+  const subscription = await Subscription.findOne({
+    user: userId,
+    status: "Active",
+    "planSnapshot.type": "Companies",
+    startsAt: { $lte: now },
+    $or: [
+      { expiresAt: null },
+      { expiresAt: { $gt: now } },
+    ],
+  })
+    .sort({ startsAt: -1, createdAt: -1 })
+    .select("_id planSnapshot.features")
+    .lean();
+
+  if (!subscription) {
+    throw createError("No active company subscription found.", 403);
+  }
+
+  const shortlistLimit = Number(
+    subscription.planSnapshot?.features?.candidateShortlistLimit
+  );
+
+  if (!Number.isInteger(shortlistLimit) || shortlistLimit <= 0) {
+    throw createError(
+      "Your current plan does not allow candidate shortlisting.",
+      403
+    );
+  }
+
+  const reserved = await Subscription.findOneAndUpdate(
+    {
+      _id: subscription._id,
+      status: "Active",
+      startsAt: { $lte: now },
+      $and: [
+        {
+          $or: [
+            { expiresAt: null },
+            { expiresAt: { $gt: now } },
+          ],
+        },
+      ],
+      $expr: {
+        $lt: [
+          { $ifNull: ["$usage.candidateShortlistsUsed", 0] },
+          shortlistLimit,
+        ],
+      },
+    },
+    {
+      $inc: {
+        "usage.candidateShortlistsUsed": 1,
+      },
+    },
+    { returnDocument: "after" }
+  );
+
+  if (!reserved) {
+    throw createError(
+      `You have reached your candidate shortlist limit (${shortlistLimit}).`,
+      403
+    );
+  }
+
+  return reserved._id;
+};
+
+const releaseCompanyShortlistSlot = async (subscriptionId) => {
+  if (!subscriptionId) return;
+
+  await Subscription.updateOne(
+    {
+      _id: subscriptionId,
+      "usage.candidateShortlistsUsed": { $gt: 0 },
+    },
+    {
+      $inc: {
+        "usage.candidateShortlistsUsed": -1,
+      },
+    }
+  );
+};
+
 // Company sends a request to HHS Admin to shortlist a candidate
 export const createCompanyShortlistRequest = async (userId, applicationId) => {
   if (!mongoose.Types.ObjectId.isValid(applicationId)) {
@@ -143,14 +229,12 @@ export const createCompanyShortlistRequest = async (userId, applicationId) => {
   return shortlistRequest;
 };
 
-// Admin approves a company shortlist request
+// Admin accepts a company shortlist request for review
 export const approveCompanyShortlistRequest = async (
   adminUserId,
   requestId,
   message = "",
 ) => {
-  let originalApplicationStatus = null;
-
   if (!mongoose.isValidObjectId(requestId)) {
     throw createError("Invalid shortlist request ID.", 400);
   }
@@ -159,214 +243,203 @@ export const approveCompanyShortlistRequest = async (
     throw createError("Invalid admin response message.", 400);
   }
 
-  // Claim the request to prevent simultaneous approvals.
-  const request = await CompanyShortlistRequest.findOneAndUpdate(
+  const processingRequest = await CompanyShortlistRequest.findOneAndUpdate(
     {
       _id: requestId,
       status: "Pending",
       quotaConsumed: false,
     },
     {
-      $set: { status: "Processing" },
+      $set: {
+        status: "Processing",
+        adminResponse: {
+          message: message.trim(),
+          reviewedBy: null,
+          reviewedAt: null,
+        },
+      },
     },
-    { new: true },
+    {
+      returnDocument: "after",
+      runValidators: true,
+    }
   );
 
-  if (!request) {
+  if (!processingRequest) {
     throw createError(
       "This request is no longer pending or has already been processed.",
       409,
     );
   }
 
-  let subscriptionId = null;
+  return processingRequest;
+};
+
+
+// Admin finally shortlists a candidate after reviewing the request
+export const shortlistCompanyShortlistRequest = async (
+  adminUserId,
+  requestId,
+  message = "",
+) => {
+  if (!mongoose.isValidObjectId(requestId)) {
+    throw createError("Invalid shortlist request ID.", 400);
+  }
+
+  if (typeof message !== "string" || message.length > 2000) {
+    throw createError("Invalid admin response message.", 400);
+  }
+
+  const shortlistRequest = await CompanyShortlistRequest.findOne({
+    _id: requestId,
+    status: "Processing",
+    quotaConsumed: false,
+  }).lean();
+
+  if (!shortlistRequest) {
+    throw createError(
+      "This request is not in Processing status or has already been processed.",
+      409,
+    );
+  }
+
+  const [company, application] = await Promise.all([
+    Company.findById(shortlistRequest.company)
+      .select("user")
+      .lean(),
+
+    Application.findOne({
+      _id: shortlistRequest.application,
+      company: shortlistRequest.company,
+      candidate: shortlistRequest.candidate,
+    }).lean(),
+  ]);
+
+  if (!company) {
+    throw createError("Company not found.", 404);
+  }
+
+  if (!application) {
+    throw createError("Application not found.", 404);
+  }
+
+  if (!["Pending", "Under Review", "On-Hold"].includes(application.status)) {
+    throw createError(
+      "This application cannot be shortlisted in its current status.",
+      409,
+    );
+  }
+
+  let reservedSubscriptionId = null;
   let applicationUpdated = false;
 
+  const now = new Date();
+
   try {
-   const company = await Company.findById(request.company);
-
-if (!company) {
-  throw createError("Company not found.", 404);
-}
-
-const application = await Application.findOne({
-  _id: request.application,
-  company: request.company,
-});
-
-    if (
-      !application ||
-      ["Shortlisted", "Rejected", "Hired"].includes(application.status) ||
-      application.shortlistQuotaConsumed
-    ) {
-      throw createError(
-        "This application is no longer eligible for admin shortlisting.",
-        409,
-      );
-    }
-
-    originalApplicationStatus = application.status;
-
-  
-
-    const now = new Date();
-
-    const subscription = await Subscription.findOne({
-      user: company.user,
-      status: "Active",
-      "planSnapshot.type": "Companies",
-      startsAt: { $lte: now },
-      $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
-    })
-      .sort({ startsAt: -1, createdAt: -1 })
-      .select("_id planSnapshot.features")
-      .lean();
-
-    if (!subscription) {
-      throw createError("Company has no active subscription.", 403);
-    }
-
-    const shortlistLimit = Number(
-      subscription.planSnapshot?.features?.candidateShortlistLimit,
+    // Reserve quota only at the final Shortlisted decision
+    reservedSubscriptionId = await reserveCompanyShortlistSlot(
+      company.user,
     );
 
-    if (!Number.isInteger(shortlistLimit) || shortlistLimit <= 0) {
-      throw createError(
-        "This company's plan does not allow candidate shortlisting.",
-        403,
-      );
-    }
-
-    // Reserve exactly one shortlist slot.
-    const reserved = await Subscription.findOneAndUpdate(
-      {
-        _id: subscription._id,
-        status: "Active",
-        startsAt: { $lte: now },
-        $and: [
-          {
-            $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
-          },
-        ],
-        $expr: {
-          $lt: [
-            { $ifNull: ["$usage.candidateShortlistsUsed", 0] },
-            shortlistLimit,
-          ],
-        },
-      },
-      {
-        $inc: {
-          "usage.candidateShortlistsUsed": 1,
-        },
-      },
-      { new: true },
-    );
-
-    if (!reserved) {
-      throw createError(
-        `Company has reached its shortlist limit (${shortlistLimit}).`,
-        403,
-      );
-    }
-
-    subscriptionId = reserved._id;
-
-    // Shortlist only if the application is still eligible.
+    // Atomically update the application to prevent duplicate shortlisting
     const updatedApplication = await Application.findOneAndUpdate(
       {
-        _id: request.application,
-        company: request.company,
-        status: originalApplicationStatus,
+        _id: application._id,
+        company: company._id,
+        candidate: shortlistRequest.candidate,
+        status: { $in: ["Pending", "Under Review", "On-Hold"] },
         shortlistQuotaConsumed: { $ne: true },
       },
       {
         $set: {
           status: "Shortlisted",
-          statusUpdatedAt: new Date(),
+          statusUpdatedAt: now,
           shortlistQuotaConsumed: true,
         },
       },
-      { new: true, runValidators: true },
+      {
+        returnDocument: "after",
+        runValidators: true,
+      },
     );
 
     if (!updatedApplication) {
       throw createError(
-        "This application is no longer eligible for admin shortlisting.",
+        "This application has already been processed.",
         409,
       );
     }
 
     applicationUpdated = true;
 
-    const approvedRequest = await CompanyShortlistRequest.findOneAndUpdate(
-      {
-        _id: requestId,
-        status: "Processing",
-        quotaConsumed: false,
-      },
-      {
-        $set: {
-          status: "Approved",
-          quotaConsumed: true,
-          adminResponse: {
-            message: message.trim(),
-            reviewedBy: adminUserId,
-            reviewedAt: new Date(),
-          },
-        },
-      },
-      { new: true },
-    );
-
-    if (!approvedRequest) {
-      throw createError("Could not finalize the shortlist request.", 409);
-    }
-
-    return approvedRequest;
-  } catch (error) {
-    // Roll back application status if it was updated.
-    if (applicationUpdated) {
-      await Application.updateOne(
+    // Complete the shortlist request
+    const shortlistedRequest =
+      await CompanyShortlistRequest.findOneAndUpdate(
         {
-          _id: request.application,
-          company: request.company,
-          status: "Shortlisted",
-          shortlistQuotaConsumed: true,
+          _id: requestId,
+          status: "Processing",
+          quotaConsumed: false,
         },
         {
           $set: {
-            status: originalApplicationStatus,
-            statusUpdatedAt: new Date(),
-            shortlistQuotaConsumed: false,
+            status: "Shortlisted",
+            quotaConsumed: true,
+            adminResponse: {
+              message: message.trim(),
+              reviewedBy: adminUserId,
+              reviewedAt: now,
+            },
           },
         },
+        {
+          returnDocument: "after",
+          runValidators: true,
+        },
+      );
+
+    if (!shortlistedRequest) {
+      throw createError(
+        "The shortlist request has already been processed.",
+        409,
       );
     }
 
-    // Release reserved quota if approval failed.
-    if (subscriptionId) {
-      await Subscription.updateOne(
+    // Final operation succeeded; keep the reserved quota
+    reservedSubscriptionId = null;
+
+    return shortlistedRequest;
+  } catch (error) {
+    // Roll back only the application update made by this operation
+    if (applicationUpdated) {
+      await Application.updateOne(
         {
-          _id: subscriptionId,
-          "usage.candidateShortlistsUsed": { $gt: 0 },
+          _id: application._id,
+          status: "Shortlisted",
+          shortlistQuotaConsumed: true,
+          statusUpdatedAt: now,
         },
         {
-          $inc: {
-            "usage.candidateShortlistsUsed": -1,
+          $set: {
+            status: application.status,
+            statusUpdatedAt: application.statusUpdatedAt || null,
+            shortlistQuotaConsumed:
+              application.shortlistQuotaConsumed || false,
           },
         },
-      );
+      ).catch(() => {});
     }
 
-    await CompanyShortlistRequest.updateOne(
-      { _id: requestId, status: "Processing" },
-      { $set: { status: "Pending" } },
-    );
+    // Release quota if the final operation failed
+    if (reservedSubscriptionId) {
+      await releaseCompanyShortlistSlot(
+        reservedSubscriptionId,
+      ).catch(() => {});
+    }
 
     throw error;
   }
 };
+
 
 // Admin rejects a company shortlist request
 export const rejectCompanyShortlistRequest = async (
@@ -385,7 +458,7 @@ export const rejectCompanyShortlistRequest = async (
   const rejectedRequest = await CompanyShortlistRequest.findOneAndUpdate(
     {
       _id: requestId,
-      status: "Pending",
+      status: "Processing",
       quotaConsumed: false,
     },
     {
@@ -399,7 +472,7 @@ export const rejectCompanyShortlistRequest = async (
       },
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     }
   );
@@ -412,4 +485,22 @@ export const rejectCompanyShortlistRequest = async (
   }
 
   return rejectedRequest;
+};
+
+// Get shortlist requests submitted by the logged-in company
+export const getMyCompanyShortlistRequests = async (userId) => {
+  const company = await Company.findOne({ user: userId });
+
+  if (!company) {
+    throw createError("Company profile not found.", 404);
+  }
+
+  const requests = await CompanyShortlistRequest.find({
+    company: company._id,
+  })
+    .select("application status adminResponse")
+    .populate("application", "_id")
+    .sort({ updatedAt: -1 });
+
+  return requests;
 };

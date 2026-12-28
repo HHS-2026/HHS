@@ -8,15 +8,16 @@ import {
 const formatCompanyResponse = (company) => {
   const data = company.toObject();
 
-  const formatDocument = (document) => {
-    if (!document) return null;
+ const formatDocument = (document) => {
+  if (!document) return null;
 
-    return {
-      originalName: document.originalName,
-      mimeType: document.mimeType,
-      size: document.size,
-    };
+  return {
+    originalName: document.originalName,
+    mimeType: document.mimeType,
+    size: document.size,
+    url: document.url || "",
   };
+};
 
   return {
     id: data._id,

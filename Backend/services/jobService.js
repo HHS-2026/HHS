@@ -89,9 +89,9 @@ startsAt: { $lte: now },
         "usage.jobDisplaysUsed": 1,
       },
     },
-    {
-      new: true,
-    }
+   {
+  returnDocument: "after",
+}
   );
 
   if (subscription) {
@@ -338,7 +338,7 @@ export const publishCompanyJob = async (userId, jobId) => {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       }
     );

@@ -26,6 +26,7 @@ rejectAdminShortlistRequest,
 getAdminInterviewRequests,
   approveAdminInterviewRequest,
   rejectAdminInterviewRequest,
+  shortlistAdminRequest,
 } from "../controllers/adminController.js";
 
 import {
@@ -204,6 +205,11 @@ router.patch(
 router.patch(
   "/shortlist-requests/:requestId/reject",
   rejectAdminShortlistRequest
+);
+
+router.patch(
+  "/shortlist-requests/:requestId/shortlist",
+  shortlistAdminRequest
 );
 
 // Company interview requests for Admin

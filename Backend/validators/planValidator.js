@@ -9,7 +9,7 @@ export const validatePlanPayload = (body) => {
   const detail = typeof body?.detail === "string" ? body.detail.trim() : "";
 
   const price = Number(body?.price ?? 0);
-  const currency = String(body?.currency || "USD").trim().toUpperCase();
+const currency = String(body?.currency || "PKR").trim().toUpperCase();
   const billingInterval = String(
     body?.billingInterval || "lifetime"
   ).trim();
@@ -35,13 +35,13 @@ export const validatePlanPayload = (body) => {
       rawFeatures.internshipDurationDays ?? 0
     ),
 
-    dailyJobApplicationLimit:
-      rawFeatures.dailyJobApplicationLimit == null
-        ? null
-        : Number(rawFeatures.dailyJobApplicationLimit),
+    jobApplicationLimit:
+  rawFeatures.jobApplicationLimit == null
+    ? null
+    : Number(rawFeatures.jobApplicationLimit),
 
-    unlimitedDailyJobApplications:
-      rawFeatures.unlimitedDailyJobApplications === true,
+unlimitedJobApplications:
+  rawFeatures.unlimitedJobApplications === true,
 
     weeklyCompetitionLimit: Number(
       rawFeatures.weeklyCompetitionLimit ?? 0
@@ -84,9 +84,9 @@ export const validatePlanPayload = (body) => {
     errors.push("Plan price must be a valid non-negative number.");
   }
 
-  if (currency !== "USD") {
-    errors.push("Currency must be USD.");
-  }
+ if (currency !== "PKR") {
+  errors.push("Currency must be PKR.");
+}
 
   if (!BILLING_INTERVALS.includes(billingInterval)) {
     errors.push("Invalid billing interval.");
@@ -100,14 +100,14 @@ export const validatePlanPayload = (body) => {
     }
   }
 
-  if (
-    features.unlimitedDailyJobApplications &&
-    features.dailyJobApplicationLimit !== null
-  ) {
-    errors.push(
-      "Unlimited daily applications must not have a numeric daily limit."
-    );
-  }
+if (
+  features.unlimitedJobApplications &&
+  features.jobApplicationLimit !== null
+) {
+  errors.push(
+    "Unlimited job applications must not have a numeric limit."
+  );
+}
 
   if (
     features.unlimitedJobDisplays &&

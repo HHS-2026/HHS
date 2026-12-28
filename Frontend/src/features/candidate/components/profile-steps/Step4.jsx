@@ -7,9 +7,8 @@ import Divider from "../../../../shared/components/ui/Divider";
 import  TextareaInput from"../../../../shared/components/forms/TextareaInput";
 import Field from "../../../../shared/components/forms/Field";
 import SelectInput from "../../../../shared/components/forms/SelectInput";
-import { uploadCandidateResume } from "../../services/candidateService";
 
-function Step4({ data, setData,onBeforeResumeUpload }) {
+function Step4({ data, setData }) {
   const [mode, setMode] = useState(data.resumeMode || 'upload');
   const [drag, setDrag] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -19,8 +18,8 @@ const [uploadSuccess, setUploadSuccess] = useState("");
   const upd = (k, v) => setData(d => ({ ...d, [k]:v }));
   const setMode2 = m => { setMode(m); upd('resumeMode', m); };
 
- const handleDrop = async (file) => {
-  if (!file || uploading) return;
+const handleDrop = (file) => {
+  if (!file) return;
 
   setUploadError("");
   setUploadSuccess("");
@@ -38,40 +37,14 @@ const [uploadSuccess, setUploadSuccess] = useState("");
     return;
   }
 
-  try {
-    setUploading(true);
+  setData((previous) => ({
+    ...previous,
+    resumeFile: file.name,
+    resumeFileObject: file,
+    resumeUploaded: false,
+  }));
 
-       if (onBeforeResumeUpload) {
-    const saved = await onBeforeResumeUpload();
-
-    if (saved === false) {
-      setUploadError("Please save your profile before uploading your resume.");
-      return;
-    }
-  }
-
-
-    const result = await uploadCandidateResume(file);
-
-    const resume = result.resume;
-
-    setData((previous) => ({
-      ...previous,
-      resume,
-      resumeFile: resume.originalName,
-      resumeUploaded: true,
-    }));
-
-    setUploadSuccess("Resume uploaded successfully.");
-  } catch (error) {
-    setUploadError(error.message || "Resume upload failed.");
-  } finally {
-    setUploading(false);
-
-    if (fileRef.current) {
-      fileRef.current.value = "";
-    }
-  }
+  setUploadSuccess("Resume selected. Click Save Profile to upload it.");
 };
 
   const coverWords = (data.coverLetter||'').trim().split(/\s+/).filter(Boolean).length;
@@ -114,11 +87,8 @@ const [uploadSuccess, setUploadSuccess] = useState("");
 onDrop={(e) => {
   e.preventDefault();
   setDrag(false);
-
-  if (!uploading) {
-    handleDrop(e.dataTransfer.files[0]);
-  }
-}}            onClick={() => !uploading && fileRef.current?.click()}
+  handleDrop(e.dataTransfer.files[0]);
+}}           onClick={() => fileRef.current?.click()}
             style={{
               border:`2px dashed ${drag ? '#3ddc84' : '#252525'}`,
               borderRadius:14, padding:'52px 24px', textAlign:'center', cursor:'pointer',
@@ -126,11 +96,7 @@ onDrop={(e) => {
               transition:'all .2s', animation: drag ? 'glowPulse .8s ease' : 'none',
             }}>
             <div style={{ fontSize:40, marginBottom:14 }}>📄</div>
-            {uploading && (
-  <p style={{ color: "#aaa", fontSize: 12 }}>
-    Uploading resume, please wait...
-  </p>
-)}
+         
 
 {uploadError && (
   <p style={{ color: "#ff5555", fontSize: 12 }}>
@@ -155,7 +121,7 @@ onDrop={(e) => {
   </div>
 
   <div style={{ fontSize: 12, color: "#888" }}>
-    {uploading ? "Uploading..." : "Click to replace"}
+   Click to replace
   </div>
 </>
             ) : (
@@ -169,14 +135,17 @@ onDrop={(e) => {
   ref={fileRef}
   type="file"
   accept=".pdf,.doc,.docx"
-  disabled={uploading}
-  onChange={(e) => handleDrop(e.target.files[0])}
+ 
+ onChange={(e) => {
+  handleDrop(e.target.files[0]);
+  e.target.value = "";
+}}
   style={{ display: "none" }}
 />          <div style={{ textAlign:'center' }}>
 <PrimaryBtn
   size="sm"
   variant="ghost"
-  onClick={() => !uploading && fileRef.current?.click()}
+  onClick={() => fileRef.current?.click()}
 >
   Browse Files
 </PrimaryBtn>          </div>

@@ -54,13 +54,15 @@ const buildSubscriptionFeatures = (plan) => ({
   // Candidate features
   mockInterviewLimit: plan.features?.mockInterviewLimit ?? 0,
   projectAssignmentLimit: plan.features?.projectAssignmentLimit ?? 0,
-  projectAssignmentWindowDays:
-    plan.features?.projectAssignmentWindowDays ?? null,
+projectAssignmentWindowDays:
+  Number(plan.features?.projectAssignmentWindowDays) >= 1
+    ? Number(plan.features.projectAssignmentWindowDays)
+    : null,
   internshipDurationDays: plan.features?.internshipDurationDays ?? 0,
-  dailyJobApplicationLimit:
-    plan.features?.dailyJobApplicationLimit ?? null,
-  unlimitedDailyJobApplications:
-    plan.features?.unlimitedDailyJobApplications ?? false,
+  jobApplicationLimit:
+  plan.features?.jobApplicationLimit ?? null,
+unlimitedJobApplications:
+  plan.features?.unlimitedJobApplications ?? false,
   weeklyCompetitionLimit: plan.features?.weeklyCompetitionLimit ?? 0,
 
   // Company features
@@ -79,14 +81,120 @@ const buildInitialSubscriptionUsage = () => ({
   internshipEndsAt: null,
   weeklyCompetitionCount: 0,
   competitionWeekStart: null,
-  dailyJobApplicationCount: 0,
-  applicationDay: null,
+ jobApplicationsUsed: 0,
 
   // Company usage
   companyInterviewsUsed: 0,
   jobDisplaysUsed: 0,
   candidateShortlistsUsed: 0,
 });
+
+const getRemainingApplicationQuota = async (userId, now = new Date()) => {
+  const previousSubscriptions = await Subscription.find({
+    user: userId,
+    status: "Active",
+    "planSnapshot.type": "Candidate",
+    startsAt: { $lte: now },
+    $or: [
+      { expiresAt: null },
+      { expiresAt: { $gt: now } },
+    ],
+  })
+    .select("planSnapshot.features usage.jobApplicationsUsed")
+    .lean();
+
+  return previousSubscriptions.reduce((total, subscription) => {
+    const features = subscription.planSnapshot?.features || {};
+
+    // Unlimited quota ka finite remaining amount calculate nahi ho sakta.
+    if (features.unlimitedJobApplications === true) {
+      return total;
+    }
+
+    const limit = Number(features.jobApplicationLimit) || 0;
+    const used = Number(subscription.usage?.jobApplicationsUsed) || 0;
+
+    return total + Math.max(0, limit - used);
+  }, 0);
+};
+
+const getRemainingProjectQuota = async (userId, now = new Date()) => {
+  const previousSubscriptions = await Subscription.find({
+    user: userId,
+    status: "Active",
+    "planSnapshot.type": "Candidate",
+    startsAt: { $lte: now },
+    $or: [
+      { expiresAt: null },
+      { expiresAt: { $gt: now } },
+    ],
+  })
+    .select(
+      "planSnapshot.features.projectAssignmentLimit usage.projectsAssigned"
+    )
+    .lean();
+
+  return previousSubscriptions.reduce((total, subscription) => {
+    const features = subscription.planSnapshot?.features || {};
+
+    const limit = Number(features.projectAssignmentLimit) || 0;
+    const used = Number(subscription.usage?.projectsAssigned) || 0;
+
+    return total + Math.max(0, limit - used);
+  }, 0);
+};
+
+const getRemainingCompanyQuota = async (userId, now = new Date()) => {
+  const previousSubscriptions = await Subscription.find({
+    user: userId,
+    status: "Active",
+    "planSnapshot.type": "Companies",
+    startsAt: { $lte: now },
+    $or: [
+      { expiresAt: null },
+      { expiresAt: { $gt: now } },
+    ],
+  })
+    .select(
+      "planSnapshot.features usage.companyInterviewsUsed usage.jobDisplaysUsed usage.candidateShortlistsUsed"
+    )
+    .lean();
+
+  return previousSubscriptions.reduce(
+    (total, subscription) => {
+      const features = subscription.planSnapshot?.features || {};
+      const usage = subscription.usage || {};
+
+      total.companyInterviewLimit += Math.max(
+        0,
+        (Number(features.companyInterviewLimit) || 0) -
+          (Number(usage.companyInterviewsUsed) || 0)
+      );
+
+      // Unlimited job displays ka finite remaining quota calculate nahi hota.
+      if (features.unlimitedJobDisplays !== true) {
+        total.jobDisplayLimit += Math.max(
+          0,
+          (Number(features.jobDisplayLimit) || 0) -
+            (Number(usage.jobDisplaysUsed) || 0)
+        );
+      }
+
+      total.candidateShortlistLimit += Math.max(
+        0,
+        (Number(features.candidateShortlistLimit) || 0) -
+          (Number(usage.candidateShortlistsUsed) || 0)
+      );
+
+      return total;
+    },
+    {
+      companyInterviewLimit: 0,
+      jobDisplayLimit: 0,
+      candidateShortlistLimit: 0,
+    }
+  );
+};
 
 
 const formatAdminPayment = (
@@ -148,9 +256,7 @@ const formatAdminPayment = (
         "Payment Proof",
       mimeType: payment.screenshot?.mimeType || "",
       fileSize: payment.screenshot?.fileSize || 0,
-      url: payment.screenshot?.fileName
-        ? `/payment-screenshots/${payment.screenshot.fileName}`
-        : "",
+     url: payment.screenshot?.url || "",
     },
     reviewedAt: payment.reviewedAt || null,
     createdAt: payment.createdAt,
@@ -265,7 +371,6 @@ export const updateAdminPaymentStatus = async (req, res, next) => {
       });
     }
 
-    const previousStatus = normalizeStatus(payment.status);
     payment.status = nextStatus;
     payment.reviewedBy = req.user.id;
     payment.reviewedAt = new Date();
@@ -336,21 +441,56 @@ if (payment.user && nextStatus === "Approved") {
     !existingSubscription ||
     existingSubscription.status !== "Active"
   ) {
-    // Expire previous active subscriptions for this user.
-    await Subscription.updateMany(
-      {
-        user: payment.user,
-        status: "Active",
-      },
-      {
-        $set: {
-          status: "Expired",
-        },
-      }
-    );
+
+    // Calculate unused application quota before expiring old subscriptions.
+const carryForwardQuota = !isCompany
+  ? await getRemainingApplicationQuota(payment.user, startsAt)
+  : 0;
+
+  const projectCarryForward = !isCompany
+  ? await getRemainingProjectQuota(payment.user, startsAt)
+  : 0;
+
+const companyCarryForward = isCompany
+  ? await getRemainingCompanyQuota(payment.user, startsAt)
+  : null;
+   
 
    
 const features = buildSubscriptionFeatures(targetPlan);
+// Add previous unused quota to the new Candidate subscription.
+if (
+  !isCompany &&
+  features.unlimitedJobApplications !== true &&
+  Number.isInteger(features.jobApplicationLimit)
+) {
+  features.jobApplicationLimit += carryForwardQuota;
+}
+
+// Add previous unused project quota to the new Candidate subscription.
+if (
+  !isCompany &&
+  Number.isInteger(features.projectAssignmentLimit)
+) {
+  features.projectAssignmentLimit += projectCarryForward;
+}
+
+// Add previous unused quotas to the new Company subscription.
+if (isCompany && companyCarryForward) {
+  features.companyInterviewLimit +=
+    companyCarryForward.companyInterviewLimit;
+
+  if (
+    features.unlimitedJobDisplays !== true &&
+    Number.isInteger(features.jobDisplayLimit)
+  ) {
+    features.jobDisplayLimit +=
+      companyCarryForward.jobDisplayLimit;
+  }
+
+  features.candidateShortlistLimit +=
+    companyCarryForward.candidateShortlistLimit;
+}
 
     const planSnapshot = {
       title: targetPlan.title,
@@ -374,7 +514,7 @@ existingSubscription.usage = buildInitialSubscriptionUsage();
 
       await existingSubscription.save();
     } else {
-      await Subscription.create({
+     existingSubscription = await Subscription.create({
         user: payment.user,
         plan: targetPlan._id,
         payment: payment._id,
@@ -384,7 +524,22 @@ existingSubscription.usage = buildInitialSubscriptionUsage();
         expiresAt,
       });
     }
+
+     await Subscription.updateMany(
+  {
+    user: payment.user,
+    status: "Active",
+    _id: { $ne: existingSubscription._id },
+  },
+  {
+    $set: {
+      status: "Expired",
+    },
   }
+);
+  }
+
+ 
 
   // Keep User's assigned plan synchronized.
   await User.findByIdAndUpdate(payment.user, {
@@ -503,18 +658,17 @@ if (!targetPlan || targetPlan.type !== targetPlanType) {
 }
 
 
-    const dailyLimit = targetPlan.features?.dailyJobApplicationLimit;
-    const unlimited = targetPlan.features?.unlimitedDailyJobApplications;
-
+   const jobLimit = targetPlan.features?.jobApplicationLimit;
+const unlimited = targetPlan.features?.unlimitedJobApplications;
 
 if (!isCompany) {
   if (
     unlimited !== true &&
-    (!Number.isInteger(dailyLimit) || dailyLimit <= 0)
+    (!Number.isInteger(jobLimit) || jobLimit <= 0)
   ) {
     return res.status(400).json({
       success: false,
-      message: "The plan's daily job application limit is invalid.",
+      message: "The plan's total job application limit is invalid.",
     });
   }
 }
@@ -540,8 +694,53 @@ if (!isCompany) {
       targetPlan.billingInterval
     );
 
+    // Calculate unused application quota before expiring old subscriptions.
+const carryForwardQuota = !isCompany
+  ? await getRemainingApplicationQuota(payment.user, startsAt)
+  : 0;
+
+  const projectCarryForward = !isCompany
+  ? await getRemainingProjectQuota(payment.user, startsAt)
+  : 0;
+
+const companyCarryForward = isCompany
+  ? await getRemainingCompanyQuota(payment.user, startsAt)
+  : null;
  
 const features = buildSubscriptionFeatures(targetPlan);
+// Add previous unused quota to the new Candidate subscription.
+if (
+  !isCompany &&
+  features.unlimitedJobApplications !== true &&
+  Number.isInteger(features.jobApplicationLimit)
+) {
+  features.jobApplicationLimit += carryForwardQuota;
+}
+
+// Add previous unused project quota to the new Candidate subscription.
+if (
+  !isCompany &&
+  Number.isInteger(features.projectAssignmentLimit)
+) {
+  features.projectAssignmentLimit += projectCarryForward;
+}
+
+// Add previous unused quotas to the new Company subscription.
+if (isCompany && companyCarryForward) {
+  features.companyInterviewLimit +=
+    companyCarryForward.companyInterviewLimit;
+
+  if (
+    features.unlimitedJobDisplays !== true &&
+    Number.isInteger(features.jobDisplayLimit)
+  ) {
+    features.jobDisplayLimit +=
+      companyCarryForward.jobDisplayLimit;
+  }
+
+  features.candidateShortlistLimit +=
+    companyCarryForward.candidateShortlistLimit;
+}
 
 
     const planSnapshot = {
@@ -553,16 +752,6 @@ const features = buildSubscriptionFeatures(targetPlan);
       features,
     };
 
-    // Expire the previous active subscription.
-    await Subscription.updateMany(
-      {
-        user: payment.user,
-        status: "Active",
-      },
-      {
-        $set: { status: "Expired" },
-      }
-    );
 
     if (existingSubscription) {
       existingSubscription.plan = targetPlan._id;
@@ -584,6 +773,19 @@ const features = buildSubscriptionFeatures(targetPlan);
         expiresAt,
       });
     }
+
+    await Subscription.updateMany(
+  {
+    user: payment.user,
+    status: "Active",
+    _id: { $ne: existingSubscription._id },
+  },
+  {
+    $set: {
+      status: "Expired",
+    },
+  }
+);
 
     await User.findByIdAndUpdate(payment.user, {
       $set: {

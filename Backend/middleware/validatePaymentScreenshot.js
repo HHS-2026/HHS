@@ -1,5 +1,5 @@
-import { fileTypeFromFile } from "file-type";
-import fs from "fs/promises";
+
+import { fileTypeFromBuffer } from "file-type";
 import path from "path";
 
 const allowedTypes = {
@@ -19,7 +19,7 @@ export const validatePaymentScreenshot = async (req, res, next) => {
   }
 
   try {
-    const detectedType = await fileTypeFromFile(file.path);
+    const detectedType = await fileTypeFromBuffer(file.buffer);
 
     if (!detectedType) {
       throw new Error("Invalid or unsupported image file.");
@@ -28,7 +28,9 @@ export const validatePaymentScreenshot = async (req, res, next) => {
     const allowedExtensions = allowedTypes[detectedType.mime];
 
     if (!allowedExtensions) {
-      throw new Error("Only JPG, JPEG, PNG and WEBP payment proofs are allowed.");
+      throw new Error(
+        "Only JPG, JPEG, PNG and WEBP payment proofs are allowed."
+      );
     }
 
     if (file.mimetype !== detectedType.mime) {
@@ -37,7 +39,9 @@ export const validatePaymentScreenshot = async (req, res, next) => {
       );
     }
 
-    const originalExtension = path.extname(file.originalname).toLowerCase();
+    const originalExtension = path
+      .extname(file.originalname)
+      .toLowerCase();
 
     if (!allowedExtensions.includes(originalExtension)) {
       throw new Error(
@@ -47,14 +51,6 @@ export const validatePaymentScreenshot = async (req, res, next) => {
 
     next();
   } catch (error) {
-    try {
-      await fs.unlink(file.path);
-    } catch (cleanupError) {
-      if (cleanupError.code !== "ENOENT") {
-        console.error("Payment proof cleanup failed:", cleanupError.message);
-      }
-    }
-
     return res.status(400).json({
       success: false,
       message: error.message || "Payment proof validation failed.",

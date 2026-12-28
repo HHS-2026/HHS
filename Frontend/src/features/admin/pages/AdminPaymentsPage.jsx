@@ -14,6 +14,11 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000/api"
 ).replace(/\/api\/?$/, "");
 
+const getScreenshotUrl = (url) => {
+  if (!url) return "";
+  return /^https?:\/\//i.test(url) ? url : `${API_BASE_URL}${url}`;
+};
+
 const STATUS_OPTIONS = ["All", "Pending", "Approved", "Rejected"];
 const METHOD_OPTIONS = ["All", "Bank Transfer", "Easypaisa"];
 const ROLE_OPTIONS = ["All", "Candidate", "Company"];
@@ -60,6 +65,7 @@ function AdminPaymentsPage() {
       setError("");
 
       const response = await getAdminPayments();
+      console.log("Payment screenshot data:", response.data?.map(p => p.screenshot));
       const list = Array.isArray(response.data) ? response.data : [];
       setPayments(list);
     } catch (err) {
@@ -344,9 +350,7 @@ function AdminPaymentsPage() {
                     </tr>
                   ) : filteredPayments.length > 0 ? (
                     filteredPayments.map((payment) => {
-                      const proofUrl = payment.screenshot?.url
-                        ? `${API_BASE_URL}${payment.screenshot.url}`
-                        : "";
+                     const proofUrl = getScreenshotUrl(payment.screenshot?.url);
                       const statusLower = (
                         payment.status || "Pending"
                       ).toLowerCase();
@@ -591,13 +595,13 @@ function AdminPaymentsPage() {
             {viewingPayment.screenshot?.url && (
               <div className="admin-payment-modal-image-wrap">
                 <img
-                  src={`${API_BASE_URL}${viewingPayment.screenshot.url}`}
+                  src={getScreenshotUrl(viewingPayment.screenshot.url)}
                   alt={
                     viewingPayment.screenshot?.originalName || "Payment proof"
                   }
                 />
                 <a
-                  href={`${API_BASE_URL}${viewingPayment.screenshot.url}`}
+                 href={getScreenshotUrl(viewingPayment.screenshot.url)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="admin-payment-open-original"

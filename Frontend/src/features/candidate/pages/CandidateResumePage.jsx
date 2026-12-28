@@ -27,13 +27,14 @@ function CandidateResumePage() {
     ? `${candidate.firstName || ""} ${candidate.lastName || ""}`.trim()
     : "";
 
- const API_BASE_URL = (
+const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000/api"
 ).replace(/\/api\/?$/, "");
 
-const photoUrl = candidate?.photo
-  ? `${API_BASE_URL}/candidate-photos/${candidate.photo}`
-  : "";
+const photoUrl = candidate?.photoUrl ||
+  (candidate?.photo
+    ? `${API_BASE_URL}/candidate-photos/${candidate.photo}`
+    : "");
 
   return (
     <CandidateSectionPage

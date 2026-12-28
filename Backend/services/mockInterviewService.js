@@ -427,10 +427,10 @@ const { action } = payload;
           reviewedAt: new Date(),
         },
       },
-      {
-        new: true,
-        runValidators: true,
-      }
+     {
+  returnDocument: "after",
+  runValidators: true,
+}
     );
 
     if (!updatedRequest) {

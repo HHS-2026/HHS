@@ -82,9 +82,9 @@ const getPlanCardMeta = (plan) => {
     },
     {
       label: 'Daily Job Applications',
-      value: features.unlimitedDailyJobApplications
-        ? 'Unlimited'
-        : features.dailyJobApplicationLimit ?? 0,
+      value: features.unlimitedJobApplications
+  ? 'Unlimited'
+  : features.jobApplicationLimit ?? 0,
     },
     {
       label: 'Weekly Competitions',

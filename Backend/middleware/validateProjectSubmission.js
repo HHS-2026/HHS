@@ -7,16 +7,18 @@ const allowedImageTypes = {
   "image/webp": [".webp"],
 };
 
-const MAX_ZIP_SIZE = 10 * 1024 * 1024; // 10 MB
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
+const MAX_ZIP_SIZE = 10 * 1024 * 1024;
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
-const isEmptyZipSignature = (buffer) => {
+const isValidZipSignature = (buffer) => {
   if (!buffer || buffer.length < 4) return false;
+
   return (
     buffer[0] === 0x50 &&
     buffer[1] === 0x4b &&
-    buffer[2] === 0x05 &&
-    buffer[3] === 0x06
+    ((buffer[2] === 0x03 && buffer[3] === 0x04) ||
+      (buffer[2] === 0x05 && buffer[3] === 0x06) ||
+      (buffer[2] === 0x07 && buffer[3] === 0x08))
   );
 };
 
@@ -31,16 +33,12 @@ export const validateProjectSubmission = async (req, res, next) => {
       }
 
       const ext = path.extname(zipFile.originalname).toLowerCase();
+
       if (ext !== ".zip") {
         throw new Error("Only .zip files are allowed for source code.");
       }
 
-      const detected = await fileTypeFromBuffer(zipFile.buffer);
-      const isValidZip =
-        detected?.mime === "application/zip" ||
-        (!detected && isEmptyZipSignature(zipFile.buffer));
-
-      if (!isValidZip) {
+      if (!isValidZipSignature(zipFile.buffer)) {
         throw new Error("Invalid ZIP archive file.");
       }
     }
@@ -62,7 +60,9 @@ export const validateProjectSubmission = async (req, res, next) => {
         img.mimetype !== detected.mime ||
         !allowedExtensions.includes(originalExtension)
       ) {
-        throw new Error("Only valid JPG, JPEG, PNG and WEBP images are allowed.");
+        throw new Error(
+          "Only valid JPG, JPEG, PNG and WEBP images are allowed.",
+        );
       }
     }
 

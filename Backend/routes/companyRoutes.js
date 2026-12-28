@@ -27,6 +27,7 @@ import {
 
 import {
   sendShortlistRequest,
+  getMyShortlistRequests,
 } from "../controllers/companyShortlistRequestController.js";
 
 import {
@@ -84,6 +85,10 @@ router.post(
 router.get(
   "/interview-requests",
   getMyInterviewRequests
+);
+router.get(
+  "/shortlist-requests",
+  getMyShortlistRequests
 );
 
 

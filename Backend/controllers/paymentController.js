@@ -1,5 +1,5 @@
-import fs from "fs/promises";
-import path from "path";
+import uploadToCloudinary from "../utils/uploadToCloudinary.js";
+import cloudinary from "../config/cloudinary.js";
 import mongoose from "mongoose";
 
 import Payment, { PAYMENT_METHODS } from "../models/Payment.js";
@@ -8,7 +8,9 @@ import Company from "../models/Company.js";
 import Plan from "../models/Plan.js";
 
 const normalizePaymentStatus = (rawStatus) => {
-  const normalized = String(rawStatus || "Pending").trim().toLowerCase();
+  const normalized = String(rawStatus || "Pending")
+    .trim()
+    .toLowerCase();
   if (normalized === "approved") return "Approved";
   if (normalized === "rejected") return "Rejected";
   return "Pending";
@@ -30,9 +32,11 @@ const formatPayment = (payment) => ({
       payment.screenshot?.originalName || payment.screenshot?.fileName || "",
     mimeType: payment.screenshot?.mimeType || "",
     fileSize: payment.screenshot?.fileSize || 0,
-    url: payment.screenshot?.fileName
-      ? `/payment-screenshots/${payment.screenshot.fileName}`
-      : "",
+    url:
+      payment.screenshot?.url ||
+      (payment.screenshot?.fileName
+        ? `/payment-screenshots/${payment.screenshot.fileName}`
+        : ""),
   },
   createdAt: payment.createdAt,
   updatedAt: payment.updatedAt,
@@ -65,6 +69,7 @@ export const getMyPayments = async (req, res, next) => {
 
 // POST /api/candidates/payments
 export const createMyPayment = async (req, res, next) => {
+  let uploadedScreenshot = null;
   try {
     if (!req.file) {
       return res.status(400).json({
@@ -76,7 +81,6 @@ export const createMyPayment = async (req, res, next) => {
     const paymentMethod = normalizePaymentMethod(req.body?.paymentMethod);
 
     if (!PAYMENT_METHODS.includes(paymentMethod)) {
-      await fs.unlink(req.file.path).catch(() => {});
       return res.status(400).json({
         success: false,
         message:
@@ -118,6 +122,11 @@ export const createMyPayment = async (req, res, next) => {
         .lean();
     }
 
+    uploadedScreenshot = await uploadToCloudinary(req.file, {
+      folder: "hhs/payments/screenshots",
+      resource_type: "image",
+    });
+
     const payment = await Payment.create({
       user: req.user.id,
       payerRole: isCompanyUser ? "company" : "candidate",
@@ -127,7 +136,9 @@ export const createMyPayment = async (req, res, next) => {
       planTitle: matchedPlan?.title || rawPlanTitle,
       paymentMethod,
       screenshot: {
-        fileName: req.file.filename,
+        fileName: uploadedScreenshot.public_id,
+        publicId: uploadedScreenshot.public_id,
+        url: uploadedScreenshot.secure_url,
         originalName: req.file.originalname,
         mimeType: req.file.mimetype,
         fileSize: req.file.size,
@@ -141,8 +152,12 @@ export const createMyPayment = async (req, res, next) => {
       data: formatPayment(payment.toObject()),
     });
   } catch (error) {
-    if (req.file?.path) {
-      await fs.unlink(req.file.path).catch(() => {});
+    if (uploadedScreenshot?.public_id) {
+      await cloudinary.uploader
+        .destroy(uploadedScreenshot.public_id, { resource_type: "image" })
+        .catch((cleanupError) => {
+          console.error("Cloudinary screenshot cleanup failed:", cleanupError);
+        });
     }
     next(error);
   }
@@ -188,15 +203,23 @@ export const deleteMyPayment = async (req, res, next) => {
       });
     }
 
-    const fileName = payment.screenshot?.fileName;
+    const publicId = payment.screenshot?.publicId;
+    const legacyFileName = payment.screenshot?.fileName;
+    const isCloudinaryFile = Boolean(publicId);
+
     await payment.deleteOne();
 
-    if (fileName) {
-      const filePath = path.resolve(
-        "uploads/candidates/payment-screenshots",
-        path.basename(fileName)
-      );
-      await fs.unlink(filePath).catch(() => {});
+    if (publicId) {
+      try {
+        await cloudinary.uploader.destroy(publicId, {
+          resource_type: "image",
+        });
+      } catch (cleanupError) {
+        console.error(
+          "Cloudinary payment screenshot deletion failed:",
+          cleanupError,
+        );
+      }
     }
 
     return res.status(200).json({

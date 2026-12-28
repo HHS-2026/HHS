@@ -177,10 +177,16 @@ const candidateSchema = new Schema(
   ],
 },
 photo: {
-      type: String,
-      trim: true,
-      maxlength: 500,
-    },
+  type: String,
+  trim: true,
+  maxlength: 500,
+},
+photoUrl: {
+  type: String,
+  trim: true,
+  maxlength: 1000,
+  default: "",
+},
 
     // Resume document
 resume: {
@@ -209,6 +215,14 @@ resume: {
   },
   uploadedAt: {
     type: Date,
+  },
+  publicId: {
+    type: String,
+    trim: true,
+  },
+  url: {
+    type: String,
+    trim: true,
   },
 },
 
