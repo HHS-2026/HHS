@@ -15,7 +15,8 @@ import {
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from "../services/notificationService";
-import { subscribeToRealtimeNotifications } from "../services/socketClient";
+// Socket.IO disabled for Vercel serverless compatibility (kept commented for future use)
+// import { subscribeToRealtimeNotifications } from "../services/socketClient";
 import "./CandidateNotificationBell.css";
 
 function formatRelativeTime(value) {
@@ -119,6 +120,19 @@ function CandidateNotificationBell() {
     loadNotifications();
   }, [loadNotifications]);
 
+  // REST API polling fallback
+  useEffect(() => {
+    const POLL_INTERVAL_MS = 15000;
+    const intervalId = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        loadNotifications();
+      }
+    }, POLL_INTERVAL_MS);
+
+    return () => clearInterval(intervalId);
+  }, [loadNotifications]);
+
+  /* Socket.IO realtime listener disabled for Vercel serverless compatibility (kept for future use)
   useEffect(() => {
     const unsubscribe = subscribeToRealtimeNotifications((incoming) => {
       if (!incoming || !incoming._id) return;
@@ -141,6 +155,7 @@ function CandidateNotificationBell() {
 
     return unsubscribe;
   }, []);
+  */
 
   useEffect(() => {
     if (!liveToast) return undefined;

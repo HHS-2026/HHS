@@ -1,3 +1,7 @@
+// Socket.IO client disabled for Vercel serverless compatibility.
+// Kept commented below so it can be re-enabled in the future if needed.
+
+/*
 import { io } from "socket.io-client";
 
 const SOCKET_URL = (
@@ -60,29 +64,37 @@ function ensureSocketConnected() {
 
   return socketInstance;
 }
+*/
 
 export function subscribeToRealtimeNotifications(listener) {
-  notificationListeners.add(listener);
-  ensureSocketConnected();
-
-  return () => {
-    notificationListeners.delete(listener);
-  };
+  // Socket.IO disabled for Vercel serverless compatibility (kept commented for future use)
+  // notificationListeners.add(listener);
+  // ensureSocketConnected();
+  //
+  // return () => {
+  //   notificationListeners.delete(listener);
+  // };
+  void listener;
+  return () => {};
 }
 
 export function subscribeToRealtimeMessages(listener) {
-  messageListeners.add(listener);
-  ensureSocketConnected();
-
-  return () => {
-    messageListeners.delete(listener);
-  };
+  // Socket.IO disabled for Vercel serverless compatibility (kept commented for future use)
+  // messageListeners.add(listener);
+  // ensureSocketConnected();
+  //
+  // return () => {
+  //   messageListeners.delete(listener);
+  // };
+  void listener;
+  return () => {};
 }
 
 export function disconnectNotificationSocket() {
-  if (socketInstance) {
-    socketInstance.disconnect();
-    socketInstance = null;
-  }
-  activeToken = null;
+  // Socket.IO disabled for Vercel serverless compatibility (kept commented for future use)
+  // if (socketInstance) {
+  //   socketInstance.disconnect();
+  //   socketInstance = null;
+  // }
+  // activeToken = null;
 }

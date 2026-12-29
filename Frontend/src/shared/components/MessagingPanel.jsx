@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { MessageCircle, Search, Send } from "lucide-react";
 
-import { subscribeToRealtimeMessages } from "../../features/candidate/services/socketClient";
+// Socket.IO disabled for Vercel serverless compatibility (kept commented for future use)
+// import { subscribeToRealtimeMessages } from "../../features/candidate/services/socketClient";
 import {
   fetchConversationMessagesThunk,
   fetchMessageContactsThunk,
-  receiveRealtimeMessage,
+  //receiveRealtimeMessage,
   resetMessagesState,
   sendMessageThunk,
   setMessagesSearch,
@@ -128,6 +129,31 @@ function MessagingPanel({
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  // REST API polling fallback (replaces Socket.IO realtime listener)
+  useEffect(() => {
+    const POLL_INTERVAL_MS = 6000;
+    const intervalId = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      if (!sessionStorage.getItem("token")) return;
+
+      dispatch(fetchMessageContactsThunk({ loadContacts, silent: true }));
+
+      const currentConversationId = selectedRef.current?.conversationId;
+      if (currentConversationId) {
+        dispatch(
+          fetchConversationMessagesThunk({
+            conversationId: currentConversationId,
+            loadMessages,
+            silent: true,
+          })
+        );
+      }
+    }, POLL_INTERVAL_MS);
+
+    return () => clearInterval(intervalId);
+  }, [dispatch, loadContacts, loadMessages]);
+
+  /* Socket.IO realtime listener disabled for Vercel serverless compatibility (kept for future use)
   // Real-time Socket.IO incoming messages -> dispatch into Redux store
   useEffect(() => {
     const unsubscribe = subscribeToRealtimeMessages((payload) => {
@@ -187,6 +213,7 @@ function MessagingPanel({
 
     return unsubscribe;
   }, [dispatch, currentRole, loadContacts, acceptedConversationTypes]);
+  */
 
   const filteredContacts = useMemo(() => {
     const q = search.trim().toLowerCase();

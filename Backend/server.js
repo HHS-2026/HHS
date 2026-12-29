@@ -1,6 +1,7 @@
 
 import express from "express";
-import http from "http";
+// Socket.IO disabled for Vercel serverless compatibility (kept commented for future use)
+// import http from "http";
 import dotenv from "dotenv";
 import cors from "cors";
 import helmet from "helmet";
@@ -25,7 +26,8 @@ import candidateJobRoutes from "./routes/candidateJobRoutes.js";
 import recommendationRoutes from "./routes/recommendationRoutes.js";
 import { getPlans } from "./controllers/adminPlanController.js";
 import mockInterviewRoutes from "./routes/mockInterviewRoutes.js";
-import { initSocketServer } from "./socket/socketServer.js";
+// Socket.IO disabled for Vercel serverless compatibility (kept commented for future use)
+// import { initSocketServer } from "./socket/socketServer.js";
 
 dotenv.config();
 
@@ -55,6 +57,47 @@ const apiLimiter = rateLimit({
 });
 
 app.use("/api", apiLimiter);
+
+// Serverless-safe database + admin initialization (cached per warm instance)
+const initState = (globalThis.__hhsInitState ??= {
+  adminInitialized: false,
+  adminPromise: null,
+});
+
+const ensureReady = async () => {
+  await connectDB();
+
+  if (!initState.adminInitialized) {
+    if (!initState.adminPromise) {
+      initState.adminPromise = initializeAdmin()
+        .then(() => {
+          initState.adminInitialized = true;
+        })
+        .catch((err) => {
+          initState.adminPromise = null;
+          console.error("Admin initialization warning:", err.message);
+        });
+    }
+    await initState.adminPromise;
+  }
+};
+
+// Health-check route (no DB wait needed)
+app.get("/api/health", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "HHS backend is running",
+  });
+});
+
+app.use("/api", async (req, res, next) => {
+  try {
+    await ensureReady();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 app.use("/api/candidates", candidateRoutes);
 app.use('/api/auth', authRoutes)
@@ -107,18 +150,6 @@ app.use(
 
 
 
-// Health-check route
-app.get("/api/health", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "HHS backend is running",
-  });
-});
-
-
-
-
-
 // Global Error Handler
 app.use((err, req, res, next) => {
   console.error("API Error:", err);
@@ -136,7 +167,7 @@ app.use((err, req, res, next) => {
 
 
 
-// Connect database, then start server
+// Connect database, then start server (only for local/long-running Node environments)
 const startServer = async () => {
   try {
     if (!process.env.MONGODB_URI) {
@@ -147,11 +178,14 @@ const startServer = async () => {
     // Initialize Admin Account
     await initializeAdmin();
 
+    // Socket.IO disabled for Vercel serverless compatibility (kept commented for future use)
+    // const httpServer = http.createServer(app);
+    // initSocketServer(httpServer);
+    // httpServer.listen(PORT, () => {
+    //   console.log(`HHS backend running on port ${PORT}`);
+    // });
 
-    const httpServer = http.createServer(app);
-    initSocketServer(httpServer);
-
-    httpServer.listen(PORT, () => {
+    app.listen(PORT, () => {
       console.log(`HHS backend running on port ${PORT}`);
     });
   } catch (error) {
@@ -160,4 +194,8 @@ const startServer = async () => {
   }
 };
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+export default app;

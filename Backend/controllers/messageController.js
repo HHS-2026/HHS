@@ -7,7 +7,8 @@ import User from "../models/User.js";
 import Application from "../models/Application.js";
 import Conversation from "../models/Conversation.js";
 import Message from "../models/Message.js";
-import { emitToUser } from "../socket/socketServer.js";
+// Socket.IO disabled for Vercel serverless compatibility (kept commented for future use)
+// import { emitToUser } from "../socket/socketServer.js";
 
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 
@@ -46,7 +47,8 @@ const broadcastMessage = async (conversation, message) => {
     if (conversation.admin) recipients.add(conversation.admin.toString());
     if (company?.user) recipients.add(company.user.toString());
 
-    recipients.forEach((userId) => emitToUser(userId, "message:new", payload));
+    // Socket.IO disabled for Vercel serverless compatibility (kept commented for future use)
+    // recipients.forEach((userId) => emitToUser(userId, "message:new", payload));
   } catch (error) {
     console.error("Message broadcast failed:", error.message);
   }

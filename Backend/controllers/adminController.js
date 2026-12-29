@@ -10,7 +10,8 @@ import Project from "../models/Project.js";
 import Application from "../models/Application.js";
 import Subscription from "../models/Subscription.js";
 import Notification from "../models/Notification.js";
-import { emitToUser } from "../socket/socketServer.js";
+// Socket.IO disabled for Vercel serverless compatibility (kept commented for future use)
+// import { emitToUser } from "../socket/socketServer.js";
 import CompanyShortlistRequest from "../models/CompanyShortlistRequest.js";
 
 import {
@@ -974,11 +975,12 @@ export const assignProjectToCandidate = async (req, res, next) => {
           },
         });
 
-        emitToUser(
-          candidate.user,
-          "notification:new",
-          createdNotification.toObject()
-        );
+        // Socket.IO disabled for Vercel serverless compatibility (kept commented for future use)
+        // emitToUser(
+        //   candidate.user,
+        //   "notification:new",
+        //   createdNotification.toObject()
+        // );
       } catch (notificationError) {
         console.error(
           "Project assignment notification failed:",
@@ -1359,11 +1361,12 @@ export const addProjectSubmissionFeedback = async (req, res, next) => {
           },
         });
 
-        emitToUser(
-          candidate.user,
-          "notification:new",
-          createdNotification.toObject()
-        );
+        // Socket.IO disabled for Vercel serverless compatibility (kept commented for future use)
+        // emitToUser(
+        //   candidate.user,
+        //   "notification:new",
+        //   createdNotification.toObject()
+        // );
       } catch (notificationError) {
         console.error(
           "Project feedback notification failed:",

@@ -6,7 +6,8 @@ import Company from "../models/Company.js";
 import User from "../models/User.js";
 import Notification from "../models/Notification.js";
 import Subscription from "../models/Subscription.js";
-import { emitToUser } from "../socket/socketServer.js";
+// Socket.IO disabled for Vercel serverless compatibility (kept commented for future use)
+// import { emitToUser } from "../socket/socketServer.js";
 
 const createError = (message, statusCode = 400) => {
   const error = new Error(message);

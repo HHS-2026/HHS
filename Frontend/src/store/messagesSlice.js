@@ -137,9 +137,11 @@ const messagesSlice = createSlice({
   extraReducers: (builder) => {
     builder
       // Fetch Contacts
-      .addCase(fetchMessageContactsThunk.pending, (state) => {
-        state.loadingContacts = true;
-        state.error = "";
+      .addCase(fetchMessageContactsThunk.pending, (state, action) => {
+        if (!action.meta?.arg?.silent) {
+          state.loadingContacts = true;
+          state.error = "";
+        }
       })
       .addCase(fetchMessageContactsThunk.fulfilled, (state, action) => {
         state.loadingContacts = false;
@@ -156,13 +158,17 @@ const messagesSlice = createSlice({
       })
       .addCase(fetchMessageContactsThunk.rejected, (state, action) => {
         state.loadingContacts = false;
-        state.error = action.payload || "Failed to load users.";
+        if (!action.meta?.arg?.silent) {
+          state.error = action.payload || "Failed to load users.";
+        }
       })
 
       // Fetch Conversation Messages
-      .addCase(fetchConversationMessagesThunk.pending, (state) => {
-        state.loadingMessages = true;
-        state.error = "";
+      .addCase(fetchConversationMessagesThunk.pending, (state, action) => {
+        if (!action.meta?.arg?.silent) {
+          state.loadingMessages = true;
+          state.error = "";
+        }
       })
       .addCase(fetchConversationMessagesThunk.fulfilled, (state, action) => {
         const { conversationId, messages } = action.payload;
@@ -174,7 +180,9 @@ const messagesSlice = createSlice({
       })
       .addCase(fetchConversationMessagesThunk.rejected, (state, action) => {
         state.loadingMessages = false;
-        state.error = action.payload || "Failed to load messages.";
+        if (!action.meta?.arg?.silent) {
+          state.error = action.payload || "Failed to load messages.";
+        }
       })
 
       // Send Message
