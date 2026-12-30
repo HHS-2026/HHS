@@ -120,7 +120,7 @@ const extractPlanMeta = (plan) => {
         : `${features.projectAssignmentWindowDays} days`
     }`,
     `Internship Duration: ${features.internshipDurationDays ?? 0} days`,
-    `Daily Job Applications: ${
+    `Job Applications: ${
       features.unlimitedJobApplications
         ? "Unlimited"
         : features.jobApplicationLimit ?? 0

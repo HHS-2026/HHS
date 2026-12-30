@@ -81,7 +81,7 @@ const getPlanCardMeta = (plan) => {
       value: `${features.internshipDurationDays ?? 0} days`,
     },
     {
-      label: 'Daily Job Applications',
+      label: 'Job Applications',
       value: features.unlimitedJobApplications
   ? 'Unlimited'
   : features.jobApplicationLimit ?? 0,
