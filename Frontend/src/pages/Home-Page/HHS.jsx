@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import useScrollReveal from '../../hooks/useScrollReveal.js'
 import './HHS.css'
@@ -37,41 +37,88 @@ const formatJobSalary = (salary) => {
   return isNegotiable ? 'Negotiable' : 'Competitive'
 }
 
+const HERO_SEARCH_TAGS = [
+  'UI/UX Design',
+  'Software Engineer',
+  'Product Manager',
+  'Data Science',
+  'Marketing',
+  'Web Development',
+  'App Development',
+]
+
 const HHS = () => {
   useScrollReveal('.fade-up')
   const navigate = useNavigate()
 
   const [latestJobs, setLatestJobs] = useState([])
   const [jobsLoading, setJobsLoading] = useState(true)
+  const [jobsTotal, setJobsTotal] = useState(0)
+  const [searchInput, setSearchInput] = useState('')
+  const [locationInput, setLocationInput] = useState('')
+  const [activeSearch, setActiveSearch] = useState('')
+  const [activeLocation, setActiveLocation] = useState('')
 
-  useEffect(() => {
-    let isMounted = true
+  const fetchPublicJobs = useCallback(async ({ search = '', location = '' } = {}) => {
+    try {
+      setJobsLoading(true)
+      const params = new URLSearchParams({ limit: '6' })
+      if (search.trim()) params.set('search', search.trim())
+      if (location.trim()) params.set('location', location.trim())
 
-    const fetchLatestJobs = async () => {
-      try {
-        setJobsLoading(true)
-        const response = await fetch(`${API_URL}/jobs/public?limit=6`)
-        const result = await response.json().catch(() => ({}))
-        const jobs = Array.isArray(result?.data?.jobs) ? result.data.jobs : []
-        if (isMounted) {
-          setLatestJobs(jobs)
-        }
-      } catch {
-        if (isMounted) {
-          setLatestJobs([])
-        }
-      } finally {
-        if (isMounted) {
-          setJobsLoading(false)
-        }
-      }
-    }
+      const response = await fetch(`${API_URL}/jobs/public?${params.toString()}`)
+      const result = await response.json().catch(() => ({}))
+      const jobs = Array.isArray(result?.data?.jobs) ? result.data.jobs : []
+      const total = Number(result?.data?.pagination?.total ?? jobs.length)
 
-    fetchLatestJobs()
-    return () => {
-      isMounted = false
+      setLatestJobs(jobs)
+      setJobsTotal(total)
+    } catch {
+      setLatestJobs([])
+      setJobsTotal(0)
+    } finally {
+      setJobsLoading(false)
     }
   }, [])
+
+  useEffect(() => {
+    fetchPublicJobs()
+  }, [fetchPublicJobs])
+
+  const scrollToJobsSection = () => {
+    const el = document.getElementById('jobs')
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault()
+    const nextSearch = searchInput.trim()
+    const nextLocation = locationInput.trim()
+    setActiveSearch(nextSearch)
+    setActiveLocation(nextLocation)
+    fetchPublicJobs({ search: nextSearch, location: nextLocation })
+    scrollToJobsSection()
+  }
+
+  const handleTagClick = (tag) => {
+    setSearchInput(tag)
+    setActiveSearch(tag)
+    setActiveLocation(locationInput.trim())
+    fetchPublicJobs({ search: tag, location: locationInput.trim() })
+    scrollToJobsSection()
+  }
+
+  const handleClearSearch = () => {
+    setSearchInput('')
+    setLocationInput('')
+    setActiveSearch('')
+    setActiveLocation('')
+    fetchPublicJobs({ search: '', location: '' })
+  }
+
+  const hasActiveFilter = Boolean(activeSearch || activeLocation)
 
   const handleCompanyJobsAction = (e) => {
     e?.preventDefault()
@@ -117,7 +164,7 @@ const HHS = () => {
                 Connect with top employers and discover thousands of opportunities tailored to your skills and ambitions. Your career breakthrough starts here.
               </p>
 
-              <form className="search-wrapper" action="/candidates" method="get">
+              <form className="search-wrapper" onSubmit={handleSearchSubmit}>
                 <div className="search-input-group">
                   <svg className="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <circle cx="10.8" cy="10.8" r="6.3" />
@@ -129,6 +176,8 @@ const HHS = () => {
                     type="search"
                     className="search-input"
                     name="search"
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
                     placeholder="Job title, skill, or company"
                     aria-label="Job title, skill, or company"
                   />
@@ -145,6 +194,8 @@ const HHS = () => {
                     type="text"
                     className="search-input"
                     name="location"
+                    value={locationInput}
+                    onChange={(e) => setLocationInput(e.target.value)}
                     placeholder="City, state, or remote"
                     aria-label="City, state, or remote"
                     autoComplete="address-level2"
@@ -160,13 +211,23 @@ const HHS = () => {
               </form>
 
               <div className="hero-tags">
-                <span className="tag">UI/UX Design</span>
-                <span className="tag">Software Engineer</span>
-                <span className="tag">Product Manager</span>
-                <span className="tag">Data Science</span>
-                <span className="tag">Marketing</span>
-                <span className="tag">Web Development</span>
-                <span className="tag">App Development</span>
+                {HERO_SEARCH_TAGS.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    className="tag"
+                    onClick={() => handleTagClick(tag)}
+                    style={{
+                      cursor: 'pointer',
+                      borderColor:
+                        activeSearch.toLowerCase() === tag.toLowerCase()
+                          ? '#3ddc84'
+                          : undefined,
+                    }}
+                  >
+                    {tag}
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -265,9 +326,35 @@ const HHS = () => {
           <div className="row align-items-center mb-5">
             <div className="col-lg-7 fade-up">
               <p className="section-label">
-                <i className="fas fa-briefcase me-2" />Latest Openings
+                <i className="fas fa-briefcase me-2" />
+                {hasActiveFilter ? 'Search Results' : 'Latest Openings'}
               </p>
-              <h2 className="section-title">Featured Jobs</h2>
+              <h2 className="section-title">
+                {hasActiveFilter ? `Matching Jobs (${jobsTotal})` : 'Featured Jobs'}
+              </h2>
+              {hasActiveFilter && (
+                <p style={{ color: '#9ca3af', fontSize: '0.9rem', marginTop: '0.35rem', marginBottom: 0 }}>
+                  Showing results
+                  {activeSearch ? ` for "${activeSearch}"` : ''}
+                  {activeLocation ? ` in "${activeLocation}"` : ''}
+                  {' · '}
+                  <button
+                    type="button"
+                    onClick={handleClearSearch}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      color: '#3ddc84',
+                      cursor: 'pointer',
+                      textDecoration: 'underline',
+                      fontSize: 'inherit',
+                    }}
+                  >
+                    Clear search
+                  </button>
+                </p>
+              )}
             </div>
             <div className="col-lg-5 text-lg-end mt-3 mt-lg-0 fade-up">
               <Link
@@ -284,9 +371,22 @@ const HHS = () => {
               Loading latest jobs...
             </p>
           ) : latestJobs.length === 0 ? (
-            <p style={{ color: '#9ca3af', textAlign: 'center', padding: '2rem 0' }}>
-              No jobs posted yet.
-            </p>
+            <div style={{ color: '#9ca3af', textAlign: 'center', padding: '2rem 0' }}>
+              <p style={{ marginBottom: hasActiveFilter ? '0.75rem' : 0 }}>
+                {hasActiveFilter
+                  ? 'No jobs found matching your search.'
+                  : 'No jobs posted yet.'}
+              </p>
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  className="btn-apply btn-browse"
+                  onClick={handleClearSearch}
+                >
+                  Clear Search
+                </button>
+              )}
+            </div>
           ) : (
             <div className="jobs-grid">
               {latestJobs.map((job) => {

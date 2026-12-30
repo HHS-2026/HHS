@@ -410,14 +410,53 @@ export const getPublishedJobs = async ({
     ],
   };
 
-  if (search.trim()) {
-    filter.$and.push({
+  const trimmedSearch = search.trim();
+  const trimmedLocation = location.trim();
+
+  const escapeRegex = (text) =>
+    text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  const toFlexibleRegex = (text) =>
+    escapeRegex(text).replace(/[\s-]+/g, "[\\s-]*");
+
+  const companyIds = await Company.find({
+    verificationStatus: "approved",
+  }).distinct("_id");
+
+  filter.company = { $in: companyIds };
+
+  if (trimmedSearch) {
+    const flexibleSearch = toFlexibleRegex(trimmedSearch);
+
+    const matchedCompanyIds = await Company.find({
+      verificationStatus: "approved",
       $or: [
-        { title: { $regex: search.trim(), $options: "i" } },
-        { description: { $regex: search.trim(), $options: "i" } },
-        { requiredSkills: { $regex: search.trim(), $options: "i" } },
+        { brandName: { $regex: trimmedSearch, $options: "i" } },
+        { legalName: { $regex: trimmedSearch, $options: "i" } },
       ],
-    });
+    }).distinct("_id");
+
+    const searchConditions = [
+      { title: { $regex: trimmedSearch, $options: "i" } },
+      { description: { $regex: trimmedSearch, $options: "i" } },
+      { requiredSkills: { $regex: trimmedSearch, $options: "i" } },
+      { employmentType: { $regex: flexibleSearch, $options: "i" } },
+      { workMode: { $regex: flexibleSearch, $options: "i" } },
+    ];
+
+    if (/^on[\s-]*site$/i.test(trimmedSearch)) {
+      searchConditions.push({ workMode: "On-site" });
+    } else if (/^full[\s-]*time$/i.test(trimmedSearch)) {
+      searchConditions.push({ employmentType: "Full-time" });
+    } else if (/^part[\s-]*time$/i.test(trimmedSearch)) {
+      searchConditions.push({ employmentType: "Part-time" });
+    }
+
+    if (matchedCompanyIds.length > 0) {
+      searchConditions.push({ company: { $in: matchedCompanyIds } });
+    }
+
+    filter.$and.push({ $or: searchConditions });
   }
 
   if (employmentType) {
@@ -428,20 +467,33 @@ export const getPublishedJobs = async ({
     filter.workMode = workMode;
   }
 
-  if (location.trim()) {
-    filter.$and.push({
-      $or: [
-        { "location.city": { $regex: location.trim(), $options: "i" } },
-        { "location.country": { $regex: location.trim(), $options: "i" } },
-      ],
-    });
+  if (trimmedLocation) {
+    const flexibleLocation = toFlexibleRegex(trimmedLocation);
+    const locationConditions = [
+      { "location.city": { $regex: trimmedLocation, $options: "i" } },
+      { "location.country": { $regex: trimmedLocation, $options: "i" } },
+    ];
+
+    if (/^on[\s-]*site$/i.test(trimmedLocation)) {
+      locationConditions.push({ workMode: "On-site" });
+    } else if (/remote|hybrid/i.test(trimmedLocation)) {
+      locationConditions.push({
+        workMode: { $regex: flexibleLocation, $options: "i" },
+      });
+    }
+
+    if (/^full[\s-]*time$/i.test(trimmedLocation)) {
+      locationConditions.push({ employmentType: "Full-time" });
+    } else if (/^part[\s-]*time$/i.test(trimmedLocation)) {
+      locationConditions.push({ employmentType: "Part-time" });
+    } else if (/contract|internship|freelance/i.test(trimmedLocation)) {
+      locationConditions.push({
+        employmentType: { $regex: flexibleLocation, $options: "i" },
+      });
+    }
+
+    filter.$and.push({ $or: locationConditions });
   }
-
-  const companyIds = await Company.find({
-    verificationStatus: "approved",
-  }).distinct("_id");
-
-  filter.company = { $in: companyIds };
 
   const [jobs, total] = await Promise.all([
     Job.find(filter)
